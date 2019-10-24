@@ -89,7 +89,7 @@ import time
 #  (Offline Mode)               All user I/Os (except persisted sysCONFIG ports)
 #                               are tri-stated. User logic ceases to function,
 #                               UFM remains accessible, and the device enters
-#                               �Offline� access mode. (The subsequent commands
+#                               Offline access mode. (The subsequent commands
 #                               in this table require the interface to be
 #                               enabled.)
 #
@@ -268,3 +268,4 @@ class XO2pif(object):
 
     def pifClose(self, handle):
         pass
+
