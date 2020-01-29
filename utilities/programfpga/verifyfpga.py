@@ -18,7 +18,6 @@ from pifglobs import *
 
 traceFile = None
 DEVICE_NAME_TAG = 'NOTE DEVICE NAME:'
-PACKAGE_TAG = 'TQFP144'
 
 ##---------------------------------------------------------
 def print4(v):
@@ -168,7 +167,7 @@ def readJedecFile(fname, dev):
     # check JEDEC for, e.g., NOTE DEVICE NAME:  LCMXO2-7000HC-4TQFP144*
     if DEVICE_NAME_TAG in line:
       jedecID = line.strip()
-      correctDevice = (dev in line) and (PACKAGE_TAG in line)
+      correctDevice = (dev in line)
       if not correctDevice:
         break
 
