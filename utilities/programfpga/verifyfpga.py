@@ -13,14 +13,11 @@
 import sys, pifglobs, xo2pif
 from pifglobs import *
 
-# import rpdb2
-# rpdb2.start_embedded_debugger('pw')
-
 traceFile = None
 DEVICE_NAME_TAG = 'NOTE DEVICE NAME:'
 
 ##---------------------------------------------------------
-def print4(v):
+def as4hex(v):
   s = ''
   for i in range(0, 4):
     if i==0:
@@ -28,7 +25,7 @@ def print4(v):
     else:
       s+= '.'
     s += ('%02X' % v[i])
-  print(s)
+  return s
 
 ##---------------------------------------------------------
 def showDeviceID(handle):
@@ -40,7 +37,7 @@ def showDeviceID(handle):
     return "failed"
 
   deviceID = dw
-  print('XO2 Device ID: %08x' % deviceID) ,
+  print(f'XO2 Device ID: {deviceID:#010x}', end='')
 
   s = UNRECOGNIZED
   ok = (deviceID & 0xffff0fff) == (0x012ba043 & 0xffff0fff)
@@ -118,12 +115,10 @@ def showUsercode(handle):
   res = pifglobs.pif.pifEnableCfgInterfaceTransparent(handle)
   res, buff = pifglobs.pif.pifGetUsercode(handle)
   res = pifglobs.pif.pifDisableCfgInterface(handle)
-  print("XO2 usercode from Flash: ") ,
-  print4(buff)
+  print(f'XO2 usercode from Flash: {as4hex(buff)}')
 
   res, buff = pifglobs.pif.pifGetUsercode(handle)
-  print("XO2 usercode from SRAM : ") ,
-  print4(buff)
+  print(f'XO2 usercode from SRAM: {as4hex(buff)}')
 
 ##---------------------------------------------------------
 def processLine(line):
@@ -152,14 +147,14 @@ def readJedecFile(fname, dev):
   correctDevice = False
   jedecID = None
   f = open(fname, 'r')
-  print('starting to read JEDEC file ') ,
+  print('starting to read JEDEC file ')
   lnum = 0;
   state = 'initial'
 
   for line in f:
     lnum += 1
     if (lnum % 250) == 0:
-      print('.') ,
+      print('.', end='', flush=True)
 
     if len(line) < 1:
       continue
@@ -175,7 +170,7 @@ def readJedecFile(fname, dev):
     valid = (c0=='0') or (c0=='1')
     if state == 'initial':
       if valid:
-        print('\nfirst configuration data line: %d' % lnum)
+        print(f'\nfirst configuration data line: {lnum}')
         state = 'inData'
         v = processLine(line)
         data.append(v)
@@ -183,10 +178,26 @@ def readJedecFile(fname, dev):
       if valid:
         v = processLine(line)
         data.append(v)
+      elif c0 == '*':
+        state = 'endData'
       else:
-        print('\nlast configuration data line: %d' % (lnum-1))
+        print(f'\nlast configuration data line: {lnum - 1}')
         state = 'finished'
         break
+    elif state == 'endData':
+        if not ('NOTE END CONFIG DATA' in line):
+            state = 'skipLine'
+        else:
+            print(f'\nlast configuration data line: {lnum - 2}')
+            state = 'finished'
+            break
+    elif state == 'skipLine':
+        if c0 == 'L':
+            state = 'inData'
+        else:
+            print(f'\nlast configuration data line: {lnum - 3}')
+            state = 'finished'
+            break
 
   f.close()
   if traceFile:
@@ -199,7 +210,7 @@ def readJedecFile(fname, dev):
       print('\n  JEDEC identifies as "' + jedecID + '"')
     return []
 
-  print('%d frames' % len(data))
+  print(f'{len(data)} frames')
   print('finished reading JEDEC file')
   return data
 
@@ -214,22 +225,23 @@ def verify(handle, fname, dev):
 
   res = pifglobs.pif.pifEnableCfgInterfaceTransparent(handle)
 
-  print('verifying configuration flash ... ') ,
+  print('verifying configuration flash ... ')
   res = pifglobs.pif.pifInitCfgAddr(handle)
   numPages = len(jedecData);
   for pageNum in range(0, numPages) :
     res, frame = pifglobs.pif.pifReadCfgPage(handle)
     if frame != jedecData[pageNum]:
+      print('\n')
       print(frame)
       print(jedecData[pageNum])
-      print('FPGA frame %d does not match JEDEC file' % pageNum)
+      print(f'FPGA frame {pageNum} does not match JEDEC file')
       break
     if (pageNum % 25) == 0:
-      print('.') ,
+      print('.', end='', flush=True)
 
   res = pifglobs.pif.pifDisableCfgInterface(handle)
   res = pifglobs.pif.pifRefresh(handle)
-  print('verification finished.')
+  print('\nverification finished.')
 
 ##---------------------------------------------------------
 def main():
@@ -248,7 +260,7 @@ def main():
     pifglobs.pif = xo2pif.XO2pif()
 
     strBuf = pifglobs.pif.pifVersion()
-    print('Using pif library version: %s\n' % strBuf)
+    print(f'Using pif library version: {strBuf}\n')
 
     handle = pifglobs.pif.pifInit()
     dev = showDeviceID(handle)

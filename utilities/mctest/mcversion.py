@@ -33,11 +33,11 @@ product_version = result[5] >> 6
 major_fw_version = (result[5] >> 4) & 0x03
 minor_fw_version = result[5] & 0x0f
 
-print('Product Family: ' + product_family)
-print('Motor Type: ' + motor_type)
-print('Number of Axes: %d' % number_of_axes)
-print('Number of Chips: %d' % number_of_chips)
-print('Customization Code: %d' % customization_code)
-print('Product Version: %d' % product_version)
-print('Major Firmware Version: %d' % major_fw_version)
-print('Minor Firmware Version: %d' % minor_fw_version)
+print(f'Product Family: {product_family}')
+print(f'Motor Type: {motor_type}')
+print(f'Number of Axes: {number_of_axes}')
+print(f'Number of Chips: {number_of_chips}')
+print(f'Customization Code: {customization_code}')
+print(f'Product Version: {product_version}')
+print(f'Major Firmware Version: {major_fw_version}')
+print(f'Minor Firmware Version: {minor_fw_version}')
