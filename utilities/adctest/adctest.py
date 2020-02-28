@@ -1,6 +1,7 @@
 import datetime
 import spidev
 import sys
+import time
 
 if len(sys.argv) < 2 or len(sys.argv) > 3:
     print('usage: adctest <samples> [<delay>]')
