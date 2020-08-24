@@ -138,7 +138,7 @@ class Filterwheel:
         data = 0x0000 if enable else 0x0003
         Filterwheel._pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + 4 * self._axis.value, data)
         if enable:
-            time.sleep(0.004)
+            time.sleep(0.3)
 
     def _set_motor_current(self, current: float) -> None:
         if current < MOTOR_DRIVE_CURRENT_MIN or current > MOTOR_DRIVE_CURRENT_MAX:
@@ -190,11 +190,11 @@ class Filterwheel:
         breakpt = PMDBreakpoint.BREAKPOINT1
         pmd.SetBreakpointValue(axis, breakpt, value)
 
-        # move to next detent at full speed and coast to a stop when the detent is detected
+        # move to next detent at 1/4 speed and coast to a stop when the detent is detected
         pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
         pmd.GetCaptureValue(axis)  # clear out the capture register
-        pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE >> 1)
-        pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+        pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE >> 3)
+        pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE >> 2)
         pmd.SetActualPosition(axis, 0)
         self._move_motor_to_position(round(FW_STEPS_PER_REV))
         status = pmd.GetEventStatus(axis)
@@ -203,50 +203,7 @@ class Filterwheel:
         status = pmd.GetSignalStatus(axis)
         if status & PMDSignalStatus.HOME:
             raise MotionError('center_in_next_detent() failed to reach detent')
-        detent_start = float(pmd.GetCaptureValue(axis))
-
-        # move out the other side of the detent
-        pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
-        position = self._get_motor_position()
-        self._move_motor_to_position(position + round(FW_STEPS_PER_POSITION / 5))
-        status = pmd.GetSignalStatus(axis)
-        if not status & PMDSignalStatus.HOME:
-            raise MotionError('center_in_next_detent() failed to leave detent')
-
-        # move back to detent at 1/4 speed and coast to a stop
-        pmd.ResetEventStatus(axis, PMDEventStatus(0))
-        pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
-        pmd.GetCaptureValue(axis)  # clear out the capture register
-        pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE >> 3)
-        pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE >> 2)
-        self._move_motor_to_position(0)
-        status = pmd.GetEventStatus(axis)
-        if not (status & PMDEventStatus.BREAKPOINT1) or not (status & PMDEventStatus.CAPTURE_RECEIVED):
-            raise MotionError('center_in_next_detent() could not find detent moving back')
-        status = pmd.GetSignalStatus(axis)
-        if status & PMDSignalStatus.HOME:
-            raise MotionError('center_in_next_detent() failed to move back to detent')
-        detent_end = float(pmd.GetCaptureValue(axis))
-
-        # move out the other side of the detent again
-        pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE >> 2)
-        position = self._get_motor_position()
-        self._move_motor_to_position(position - round(FW_STEPS_PER_POSITION / 6))
-        status = pmd.GetSignalStatus(axis)
-        if not status & PMDSignalStatus.HOME:
-            raise MotionError('center_in_next_detent() failed to leave detent')
-
-        # move to center of detent at 1/8 speed and stop
-        pmd.ResetEventStatus(axis, PMDEventStatus(0))
-        detent_center = (detent_start + detent_end) / 2
-        detent_center_in_full_steps = int((detent_center + MOTOR_MICROSTEPPING / 2) // MOTOR_MICROSTEPPING)
-        print(f'start = {detent_start}, end = {detent_end}, center = {detent_center}, pos = {detent_center_in_full_steps}')
-        pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE >> 3)
-        pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE >> 3)
-        self._move_motor_to_position(detent_center_in_full_steps)
-        status = pmd.GetSignalStatus(axis)
-        if status & PMDSignalStatus.HOME:
-            raise MotionError('center_in_next_detent() failed to center in detent')
+        pmd.SetActualPosition(axis, round(FW_STEPS_PER_POSITION * self.get_position() * MOTOR_MICROSTEPPING))
 
     def _validate_crc8_checksum(self, data: list) -> None:
         crc = 0
@@ -339,7 +296,7 @@ class Filterwheel:
         pmd = Filterwheel._pmd
         start_position = self.get_position()
         status = pmd.GetSignalStatus(axis)
-        if start_position < 0 or start_position > FW_MAX_FILTER_POSITION or not status & PMDSignalStatus.HOME:
+        if start_position < 0 or start_position > FW_MAX_FILTER_POSITION or status & PMDSignalStatus.HOME:
             self._center_in_next_detent()
             start_position = self.get_position()
             if start_position < 0 or start_position > FW_MAX_FILTER_POSITION:
@@ -362,8 +319,9 @@ class Filterwheel:
             status = pmd.GetActivityStatus(axis)
         current_position = self.get_position()
         status = pmd.GetSignalStatus(axis)
-        if current_position < 0 or current_position > FW_MAX_FILTER_POSITION or status & PMDSignalStatus.HOME:
-            raise MotionError(f'change_position() failed to move from {start_position} to {position}')
         self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
         if MOTOR_HOLD_CURRENT_AMPS == 0.0:
             self._enable_motor(False)
+        if current_position < 0 or current_position > FW_MAX_FILTER_POSITION or status & PMDSignalStatus.HOME:
+            raise MotionError(f'change_position() failed to move from {start_position} to {position}')
+
