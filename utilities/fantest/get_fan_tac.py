@@ -20,4 +20,5 @@ spi.max_speed_hz = 8333333
 
 response = spi.xfer([0x48 + fan, 0x00, 0x00, 0x00])
 tac = int.from_bytes(response[-2:], 'big')
-print(f'Fan {fan} TAC = {tac:#06x}')
+rpm = round(3000000.0 / tac)
+print(f'Fan {fan} TAC = {tac:#06x}  ({rpm}rpm)')

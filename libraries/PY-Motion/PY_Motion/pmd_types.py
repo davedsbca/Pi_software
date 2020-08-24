@@ -86,6 +86,12 @@ class PMDBreakpoint(Enum):
     BREAKPOINT2 = 1
 
 
+class PMDCaptureSource(Enum):
+    INDEX = 0
+    HOME = 1
+    HIGH_SPEED_CAPTURE = 2
+
+
 class PMDEncoderSource(Enum):
     INCREMENTAL = 0
     PARALLEL = 1

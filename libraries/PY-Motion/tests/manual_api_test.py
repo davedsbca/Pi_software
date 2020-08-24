@@ -122,6 +122,18 @@ if __name__ == '__main__':
         pmd.SetProfileMode(axis, PMDProfileMode.TRAPEZOIDAL)
     print('passed')
 
+    print('testing Get/SetCaptureSource()...', end='', flush=True)
+    for axis in PMDAxis:
+        expected = PMDCaptureSource.INDEX
+        received = pmd.GetCaptureSource(axis)
+        assert(received == expected), f'GetCaptureSource() expected {expected}, received {received}'
+        expected = PMDCaptureSource.HOME
+        pmd.SetCaptureSource(axis, expected)
+        received = pmd.GetCaptureSource(axis)
+        assert(received == expected), f'GetCaptureSource() expected {expected}, received {received}'
+        pmd.SetCaptureSource(axis, PMDCaptureSource.INDEX)
+    print('passed')
+
     print('testing Get/SetStopMode()...', end='', flush=True)
     for axis in PMDAxis:
         expected = PMDStopMode.NO_STOP

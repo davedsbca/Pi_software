@@ -188,6 +188,20 @@ class PMDAxisInterface:
         self._write_command_with_arguments(command)
         self._read_response(2)
 
+    def GetCaptureSource(self, axis: PMDAxis) -> PMDCaptureSource:
+        command = PMD_COMMAND_GETCAPTURESOURCE
+        command[2] = axis.value
+        self._write_command_with_arguments(command)
+        response = self._read_response(4)
+        return PMDCaptureSource(response[3])
+
+    def SetCaptureSource(self, axis: PMDAxis, source: PMDCaptureSource) -> None:
+        command = PMD_COMMAND_SETCAPTURESOURCE
+        command[2] = axis.value
+        command[5] = source.value
+        self._write_command_with_arguments(command)
+        self._read_response(2)
+
     def GetStopMode(self, axis: PMDAxis) -> PMDStopMode:
         command = PMD_COMMAND_GETSTOPMODE
         command[2] = axis.value
@@ -369,6 +383,13 @@ class PMDAxisInterface:
         command[4:6] = mask.value.to_bytes(2, byteorder='big')
         self._write_command_with_arguments(command)
         self._read_response(2)
+
+    def GetCaptureValue(self, axis: PMDAxis) -> int:
+        command = PMD_COMMAND_GETCAPTUREVALUE
+        command[2] = axis.value
+        self._write_command_with_arguments(command)
+        response = self._read_response(6)
+        return int.from_bytes(response[2:6], byteorder='big', signed=True)
 
     def RestoreOperatingMode(self, axis: PMDAxis) -> None:
         command = PMD_COMMAND_RESTOREOPERATINGMODE
