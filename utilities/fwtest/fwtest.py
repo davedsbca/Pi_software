@@ -57,7 +57,7 @@ while trials > 0:
     if move_from >= num_positions:
         move_from = 0
     move_to = (move_from + randint(1, num_positions - 1)) % num_positions
-    print(f'  trial #{trial}: position = {move_to}', end='\r', flush=True)
+    print(f'  trial #{trial}: position = {move_to} ', end='\r', flush=True)
     try:
         fw.change_position(move_to)
     except MotionError as ex:
@@ -72,18 +72,18 @@ while trials > 0:
 print(' ' * 40)
 
 print('\n')
-print('     Position errors:                                Detent misses:')
-print('                         To                                              To')
-print('        0', end='')
+print('Position errors:                                                             Detent misses:')
+print('                                          To                                                                           To')
+print('          0', end='')
 for i in range(1, num_positions):
-    print(f'  {i:2}', end='')
-print('               0', end='')
+    print(f'   {i:2}', end='')
+print('           0', end='')
 for i in range(1, num_positions):
-    print(f'  {i:2}', end='')
+    print(f'   {i:2}', end='')
 print('')
 for i in range(0, num_positions):
-    if i == 3:
-        print('From 3', end='')
+    if i == 6:
+        print('From 6', end='')
     else:
         print(f'    {i:2}', end='')
     for j in range(0, num_positions):
@@ -91,15 +91,14 @@ for i in range(0, num_positions):
             print('    X', end='')
         else:
             print(f' {position_errors[i][j]:4}', end='')
-    if i == 3:
-        print('From 3', end='')
+    if i == 6:
+        print(' From 6', end='')
     else:
-        print(f'    {i:2}', end='')
+        print(f'     {i:2}', end='')
     for j in range(0, num_positions):
         if j == i:
             print('    X', end='')
         else:
             print(f' {detent_misses[i][j]:4}', end='')
     print('')
-print(' ' * 35, end='')
-print(f'Total: {errors_total:4}                                   Total: {misses_total:4}\n')
+print(f'\nTotal: {errors_total:4}                                                                  Total: {misses_total:4}\n')
