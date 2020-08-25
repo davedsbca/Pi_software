@@ -20,4 +20,4 @@ else:
     fw = FW2
 
 fw = Filterwheel(fw)
-print(f'relative humidity = {fw.get_humidity()}%')
+print(f'relative humidity = {fw.humidity}%')

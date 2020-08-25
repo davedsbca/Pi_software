@@ -25,8 +25,8 @@ else:
 fw = Filterwheel(fw)
 num_positions = FW_FILTER_POSITIONS
 print(f'verifying {num_positions} positions of Filterwheel #{fw_num}')
-position = fw.get_position()
-state = 'in' if fw.is_in_detent() else 'out of'
+position = fw.position
+state = 'in' if fw.in_detent else 'out of'
 if position < num_positions:
     print(f'Starting {state} detent at position {position}')
 else:
@@ -53,7 +53,7 @@ trial = 0
 print(f'Beginning {trials} trials of random positioning')
 while trials > 0:
     trial = trial + 1
-    move_from = fw.get_position()
+    move_from = fw.position
     if move_from >= num_positions:
         move_from = 0
     move_to = (move_from + randint(1, num_positions - 1)) % num_positions

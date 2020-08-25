@@ -131,8 +131,6 @@ class Filterwheel:
         self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
         self._enable_motor(MOTOR_HOLD_CURRENT_AMPS > 0.0)
         atexit.register(self._shutdown_motor)
-        print(f'FW_VELOCITY_RAW_VALUE = {FW_VELOCITY_RAW_VALUE}')
-        print(f'FW_ACCELERATION_RAW_VALUE = {FW_ACCELERATION_RAW_VALUE}')
 
     def _enable_motor(self, enable: bool) -> None:
         data = 0x0000 if enable else 0x0003
@@ -160,6 +158,8 @@ class Filterwheel:
         return int((position + MOTOR_MICROSTEPPING / 2) // MOTOR_MICROSTEPPING)
 
     def _move_motor_to_position(self, position: int) -> None:
+        self._set_motor_current(MOTOR_DRIVE_CURRENT_AMPS)
+        self._enable_motor(True)
         axis = self._axis
         pmd = Filterwheel._pmd
         pmd.SetPosition(axis, position * MOTOR_MICROSTEPPING)
@@ -167,12 +167,66 @@ class Filterwheel:
         status = pmd.GetActivityStatus(axis)
         while status.in_motion:
             status = pmd.GetActivityStatus(axis)
+        self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
+        if MOTOR_HOLD_CURRENT_AMPS == 0.0:
+            self._enable_motor(False)
+        time.sleep(0.1)
 
     def _shutdown_motor(self) -> None:
         self._set_motor_current(MOTOR_DRIVE_CURRENT_MIN)
         self._enable_motor(False)
 
-    def _center_in_next_detent(self) -> None:
+    def _is_in_detent(self) -> bool:
+        status = Filterwheel._pmd.GetSignalStatus(self._axis)
+        return not status & PMDSignalStatus.HOME
+
+    def _get_fw_position(self) -> int:
+        command = SPI_COMMAND_READ_FW1_POSITION if self._axis.value == 0 else SPI_COMMAND_READ_FW2_POSITION
+        response = Filterwheel._spi.xfer(command)
+        position = response[2] ^ 0x0F
+        if position == 0:
+            position = 0xFF
+        elif position == 0x0F:
+            position = 0
+        return position
+
+    def _validate_crc8_checksum(self, data: list) -> None:
+        crc = 0
+        for i in range(2):
+            crc = crc ^ data[i]
+            for bit in range(8):
+                if crc & 0x80:
+                    crc = (crc << 1) ^ CRC8_POLYNOMIAL
+                else:
+                    crc = crc << 1
+        if crc != data[2]:
+            raise ConnectionError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._axis.value + 1}')
+
+    @property
+    def temperature(self) -> float:
+        command = SPI_COMMAND_READ_FW1_TEMPERATURE if self._axis.value == 0 else SPI_COMMAND_READ_FW2_TEMPERATURE
+        response = Filterwheel._spi.xfer(command)
+        self._validate_crc8_checksum(response[2:])
+        st = (response[2] << 8) + (response[3] & 0xFC)
+        return -46.85 + (175.72 * st) / 65536  # temperature conversion formula from SHT21 datasheet
+
+    @property
+    def humidity(self) -> float:
+        command = SPI_COMMAND_READ_FW1_HUMIDITY if self._axis.value == 0 else SPI_COMMAND_READ_FW2_HUMIDITY
+        response = Filterwheel._spi.xfer(command)
+        self._validate_crc8_checksum(response[2:])
+        srh = (response[2] << 8) + (response[3] & 0xFC)
+        return -6.0 + (125.0 * srh) / 65536  # humidity conversion formula from SHT21 datasheet
+
+    @property
+    def in_detent(self) -> bool:
+        return self._is_in_detent()
+
+    @property
+    def position(self) -> int:
+        return self._get_fw_position()
+
+    def center_in_next_detent(self) -> None:
         axis = self._axis
         pmd = Filterwheel._pmd
 
@@ -200,66 +254,15 @@ class Filterwheel:
         status = pmd.GetEventStatus(axis)
         if not (status & PMDEventStatus.BREAKPOINT1) or not (status & PMDEventStatus.CAPTURE_RECEIVED):
             raise MotionError('center_in_next_detent() could not find detent')
-        status = pmd.GetSignalStatus(axis)
-        if status & PMDSignalStatus.HOME:
+        if not self._is_in_detent():
             raise MotionError('center_in_next_detent() failed to reach detent')
-        pmd.SetActualPosition(axis, round(FW_STEPS_PER_POSITION * self.get_position() * MOTOR_MICROSTEPPING))
-
-    def _validate_crc8_checksum(self, data: list) -> None:
-        crc = 0
-        for i in range(2):
-            crc = crc ^ data[i]
-            for bit in range(8):
-                if crc & 0x80:
-                    crc = (crc << 1) ^ CRC8_POLYNOMIAL
-                else:
-                    crc = crc << 1
-        if crc != data[2]:
-            raise ConnectionError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._axis.value + 1}')
-
-    def get_position(self) -> int:
-        command = SPI_COMMAND_READ_FW1_POSITION if self._axis.value == 0 else SPI_COMMAND_READ_FW2_POSITION
-        response = Filterwheel._spi.xfer(command)
-        position = response[2] ^ 0x0F
-        if position == 0:
-            position = 0xFF
-        elif position == 0x0F:
-            position = 0
-        return position
-
-    def get_temperature(self) -> float:
-        command = SPI_COMMAND_READ_FW1_TEMPERATURE if self._axis.value == 0 else SPI_COMMAND_READ_FW2_TEMPERATURE
-        response = Filterwheel._spi.xfer(command)
-        self._validate_crc8_checksum(response[2:])
-        st = (response[2] << 8) + (response[3] & 0xFC)
-        return -46.85 + (175.72 * st) / 65536  # temperature conversion formula from SHT21 datasheet
-
-    def get_humidity(self) -> float:
-        command = SPI_COMMAND_READ_FW1_HUMIDITY if self._axis.value == 0 else SPI_COMMAND_READ_FW2_HUMIDITY
-        response = Filterwheel._spi.xfer(command)
-        self._validate_crc8_checksum(response[2:])
-        srh = (response[2] << 8) + (response[3] & 0xFC)
-        return -6.0 + (125.0 * srh) / 65536  # humidity conversion formula from SHT21 datasheet
-
-    def is_in_detent(self) -> bool:
-        status = Filterwheel._pmd.GetSignalStatus(self._axis)
-        return not status & PMDSignalStatus.HOME
-
-    def center_in_next_detent(self) -> None:
-        self._set_motor_current(MOTOR_DRIVE_CURRENT_AMPS)
-        self._enable_motor(True)
-        self._center_in_next_detent()
-        self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
-        if MOTOR_HOLD_CURRENT_AMPS == 0.0:
-            self._enable_motor(False)
+        pmd.SetActualPosition(axis, round(FW_STEPS_PER_POSITION * self._get_fw_position() * MOTOR_MICROSTEPPING))
 
     def home(self) -> None:
-        self._set_motor_current(MOTOR_DRIVE_CURRENT_AMPS)
-        self._enable_motor(True)
         axis = self._axis
         pmd = Filterwheel._pmd
-        self._center_in_next_detent()
-        position = self.get_position()
+        self.center_in_next_detent()
+        position = self._get_fw_position()
         if position < 0 or position > FW_MAX_FILTER_POSITION:
             raise MotionError('home() failed to reach valid filterwheel position')
         if position != FW_MAX_FILTER_POSITION:
@@ -268,37 +271,24 @@ class Filterwheel:
             pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
             pmd.SetActualPosition(axis, 0)
             delta = FW_MAX_FILTER_POSITION - position
-            if delta > FW_MAX_POSITION_DELTA:
-                delta -= FW_FILTER_POSITIONS
-            target = delta * round(FW_STEPS_PER_POSITION) * MOTOR_MICROSTEPPING
-            pmd.SetPosition(axis, target)
-            pmd.Update(axis)
-            status = pmd.GetActivityStatus(axis)
-            while status.in_motion:
-                status = pmd.GetActivityStatus(axis)
-            position = self.get_position()
+            self._move_motor_to_position(round(FW_STEPS_PER_POSITION * delta))
+            position = self._get_fw_position()
             if position != FW_MAX_FILTER_POSITION:
                 raise MotionError('home() failed to reach interim position')
-        self._center_in_next_detent()
-        position = self.get_position()
+        self.center_in_next_detent()
+        position = self._get_fw_position()
         if position != 0:
             raise MotionError('home() failed to reach home position')
         pmd.SetPosition(axis, 0)
         pmd.ClearPositionError(axis)
-        self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
-        if MOTOR_HOLD_CURRENT_AMPS == 0.0:
-            self._enable_motor(False)
 
     def change_position(self, position: int) -> None:
-        self._set_motor_current(MOTOR_DRIVE_CURRENT_AMPS)
-        self._enable_motor(True)
         axis = self._axis
         pmd = Filterwheel._pmd
-        start_position = self.get_position()
-        status = pmd.GetSignalStatus(axis)
-        if start_position < 0 or start_position > FW_MAX_FILTER_POSITION or status & PMDSignalStatus.HOME:
-            self._center_in_next_detent()
-            start_position = self.get_position()
+        start_position = self._get_fw_position()
+        if start_position < 0 or start_position > FW_MAX_FILTER_POSITION or not self._is_in_detent():
+            self.center_in_next_detent()
+            start_position = self._get_fw_position()
             if start_position < 0 or start_position > FW_MAX_FILTER_POSITION:
                 raise MotionError('change_position() unable to locate valid position')
         if start_position == position:
@@ -311,17 +301,9 @@ class Filterwheel:
             delta -= FW_FILTER_POSITIONS
         elif delta < FW_MIN_POSITION_DELTA:
             delta += FW_FILTER_POSITIONS
-        target = pmd.GetActualPosition(axis) + delta * round(FW_STEPS_PER_POSITION) * MOTOR_MICROSTEPPING
-        pmd.SetPosition(axis, target)
-        pmd.Update(axis)
-        status = pmd.GetActivityStatus(axis)
-        while status.in_motion:
-            status = pmd.GetActivityStatus(axis)
-        current_position = self.get_position()
-        status = pmd.GetSignalStatus(axis)
-        self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
-        if MOTOR_HOLD_CURRENT_AMPS == 0.0:
-            self._enable_motor(False)
-        if current_position < 0 or current_position > FW_MAX_FILTER_POSITION or status & PMDSignalStatus.HOME:
+        target = self._get_motor_position() + round(FW_STEPS_PER_POSITION * delta)
+        self._move_motor_to_position(target)
+        current_position = self._get_fw_position()
+        if current_position < 0 or current_position > FW_MAX_FILTER_POSITION or not self._is_in_detent():
             raise MotionError(f'change_position() failed to move from {start_position} to {position}')
 

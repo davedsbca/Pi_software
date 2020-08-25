@@ -20,4 +20,4 @@ else:
     fw = FW2
 
 fw = Filterwheel(fw)
-print(f'temperature = {fw.get_temperature()}\u2103')
+print(f'temperature = {fw.temperature}\u2103')
