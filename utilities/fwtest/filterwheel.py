@@ -19,8 +19,10 @@ CYCLE_TIME_USECS = 256
 MOTOR_CONTROL_IO_BASE_ADDR = 0x00
 MOTOR_USTEP_IO_BASE_ADDR = 0x01
 MOTOR_CURRENT_IO_BASE_ADDR = 0x02
-MOTOR_DRIVE_CURRENT_MIN = 0.0
-MOTOR_DRIVE_CURRENT_MAX = 2.5
+MOTOR_ENABLED_NOT_RESET = 0x00
+MOTOR_DISABLED_AND_RESET = 0x03
+MOTOR_CURRENT_MIN = 0.0
+MOTOR_CURRENT_MAX = 2.5
 MOTOR_STEPS_PER_REV = 200
 PULLEY_RATIO = 72.0 / 19.0
 FW_FILTER_POSITIONS = 14
@@ -133,18 +135,18 @@ class Filterwheel:
         atexit.register(self._shutdown_motor)
 
     def _enable_motor(self, enable: bool) -> None:
-        data = 0x0000 if enable else 0x0003
-        Filterwheel._pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + 4 * self._axis.value, data)
+        mode = MOTOR_ENABLED_NOT_RESET if enable else MOTOR_DISABLED_AND_RESET
+        Filterwheel._pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + 4 * self._axis.value, mode)
         if enable:
             time.sleep(0.3)
 
     def _set_motor_current(self, current: float) -> None:
-        if current < MOTOR_DRIVE_CURRENT_MIN or current > MOTOR_DRIVE_CURRENT_MAX:
+        if current < MOTOR_CURRENT_MIN or current > MOTOR_CURRENT_MAX:
             raise ValueError(
-                    f'current = {current} out of range [{MOTOR_DRIVE_CURRENT_MIN} - {MOTOR_DRIVE_CURRENT_MAX}]'
+                    f'current = {current} out of range [{MOTOR_CURRENT_MIN} - {MOTOR_CURRENT_MAX}]'
                   )
-        data = int(((current - MOTOR_DRIVE_CURRENT_MIN) * 0xFFFF) / (MOTOR_DRIVE_CURRENT_MAX - MOTOR_DRIVE_CURRENT_MIN))
-        Filterwheel._pmd.WriteIO(MOTOR_CURRENT_IO_BASE_ADDR + 4 * self._axis.value, data)
+        raw_value = int(((current - MOTOR_CURRENT_MIN) * 0xFFFF) / (MOTOR_CURRENT_MAX - MOTOR_CURRENT_MIN))
+        Filterwheel._pmd.WriteIO(MOTOR_CURRENT_IO_BASE_ADDR + 4 * self._axis.value, raw_value)
 
     def _set_motor_microstepping(self, microstepping: Microstepping) -> None:
         Filterwheel._pmd.WriteIO(MOTOR_USTEP_IO_BASE_ADDR + 4 * self._axis.value, microstepping.value)
@@ -173,7 +175,7 @@ class Filterwheel:
         time.sleep(0.1)
 
     def _shutdown_motor(self) -> None:
-        self._set_motor_current(MOTOR_DRIVE_CURRENT_MIN)
+        self._set_motor_current(MOTOR_CURRENT_MIN)
         self._enable_motor(False)
 
     def _is_in_detent(self) -> bool:
