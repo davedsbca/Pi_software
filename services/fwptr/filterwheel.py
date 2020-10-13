@@ -1,0 +1,510 @@
+import atexit
+import json
+import threading
+import time
+import typing
+
+from spidev import SpiDev
+from PY_Motion.main import PMDAxisInterface
+from PY_Motion.pmd_types import *
+
+# constants, universal
+USECS_PER_SEC = 1000000
+CRC8_POLYNOMIAL = 0x131  # P(x) = x^8 + x^5 + x^4 + 1 = 100110001
+
+# constants, determined by hardware
+SPI_COMMAND_READ_FW0_POSITION = bytes(b'\x61\x00\x00')
+SPI_COMMAND_READ_FW1_POSITION = bytes(b'\x62\x00\x00')
+SPI_COMMAND_READ_FW0_TEMPERATURE = bytes(b'\x69\x00\x00\x00\x00')
+SPI_COMMAND_READ_FW1_TEMPERATURE = bytes(b'\x6A\x00\x00\x00\x00')
+SPI_COMMAND_READ_FW0_HUMIDITY = bytes(b'\x71\x00\x00\x00\x00')
+SPI_COMMAND_READ_FW1_HUMIDITY = bytes(b'\x72\x00\x00\x00\x00')
+CYCLE_TIME_USECS = 256
+MOTOR_CONTROL_IO_BASE_ADDR = 0x00
+MOTOR_USTEP_IO_BASE_ADDR = 0x01
+MOTOR_CURRENT_IO_BASE_ADDR = 0x02
+MOTOR_ENABLED_NOT_RESET = 0x00
+MOTOR_DISABLED_AND_RESET = 0x03
+MOTOR_CURRENT_MIN = 0.0
+MOTOR_CURRENT_MAX = 2.5
+MOTOR_STEPS_PER_REV = 200
+PULLEY_RATIO = 72.0 / 19.0
+
+# constants, user configurable
+MOTOR_DRIVE_CURRENT_AMPS = 1.0
+MOTOR_HOLD_CURRENT_AMPS = 0.0
+MOTOR_MICROSTEPPING = 64
+FW_VELOCITY_STEPS_PER_SEC = 70.0
+FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 70.0
+
+# constants, calculated
+FW_STEPS_PER_REV = MOTOR_STEPS_PER_REV * PULLEY_RATIO
+FW_VELOCITY_RAW_VALUE = \
+    round(FW_VELOCITY_STEPS_PER_SEC * CYCLE_TIME_USECS * MOTOR_MICROSTEPPING * 65536 / USECS_PER_SEC)
+FW_ACCELERATION_RAW_VALUE = \
+    round(FW_ACCELERATION_STEPS_PER_SEC_SQUARED * CYCLE_TIME_USECS * MOTOR_MICROSTEPPING * 65536 / USECS_PER_SEC)
+
+
+class Microstepping:
+    steps = {
+        2:   0b1111,
+        4:   0b1110,
+        8:   0b1101,
+        16:  0b1100,
+        32:  0b1011,
+        64:  0b1010,
+        128: 0b1001,
+        256: 0b1000,
+        5:   0b0111,
+        10:  0b0110,
+        25:  0b0101,
+        50:  0b0100,
+        125: 0b0011,
+        250: 0b0010,
+        1:   0b0001,
+        180: 0b0000
+    }
+
+    def __init__(self, step: int):
+        self._value = Microstepping.steps[step]
+        self._step = step
+
+    @property
+    def step(self):
+        return self._step
+
+    @property
+    def value(self):
+        return self._value
+
+
+class MotionError(Exception):
+    def __init__(self, message: str):
+        self.message = message
+
+
+class MotionStopped(Exception):
+    def __init__(self, message: str):
+        self.message = message
+
+
+class SensorError(Exception):
+    def __init__(self, message: str):
+        self.message = message
+
+
+class Filterwheel:
+    __instantiation_key = object()
+    _pmd = None
+    _pmd_lock = None
+    _spi = None
+    _spi_lock = None
+    _threading_lock = None
+    _filterwheels = None
+
+    def __init__(self, key: object, fw_id: int, positions: int):
+        if key != Filterwheel.__instantiation_key:
+            raise TypeError('Filterwheel instantiation prohibited; use factory method get_filterwheels')
+        self._axis = axis = PMDAxis(fw_id)
+        self.filter_positions = positions
+        self._steps_per_position = FW_STEPS_PER_REV / positions
+        self._max_filter_position = positions - 1
+        self._max_position_delta = positions // 2
+        self._min_position_delta = -self._max_position_delta
+        self._motion_thread = \
+            threading.Thread(name=f'fw{fw_id} motion', target=self._execute_move_on_event, daemon=True)
+        self._motion_thread_running = False
+        self._exit_motion_thread = False
+        self._motion_event = threading.Event()
+        self._move = None
+        self._stop_motion = False
+        pmd = Filterwheel._pmd
+        pmd.SetSignalSense(axis, PMDSignalSense(0x0808))
+        pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
+        pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
+        pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
+        self._set_motor_microstepping(Microstepping(MOTOR_MICROSTEPPING))
+        self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
+        self._enable_motor(MOTOR_HOLD_CURRENT_AMPS > 0.0)
+        atexit.register(self._shutdown_filterwheel)
+        self._motion_thread.start()
+
+    @classmethod
+    def get_filterwheels(
+        cls, pmd: PMDAxisInterface, pmd_lock: threading.Lock, spi: SpiDev, spi_lock: threading.Lock
+    ) -> typing.List['Filterwheel']:
+        cls._pmd = pmd
+        cls._pmd_lock = pmd_lock
+        cls._spi = spi
+        cls._spi_lock = spi_lock
+        cls._threading_lock = threading.Lock()
+        cls._filterwheels = []
+        with open('/lco/etc/filterwheel.conf', 'r') as config_file:
+            config = json.load(config_file)
+        for filterwheel in config['filterwheels']:
+            filterwheel = filterwheel['filterwheel']
+            fw_id = filterwheel['id']
+            positions = filterwheel['type']['positions']
+            cls._filterwheels.append(Filterwheel(cls.__instantiation_key, fw_id, positions))
+        return cls._filterwheels
+
+    @classmethod
+    def _is_motion_conflict(cls, move_list: typing.List[bool]) -> bool:
+        move_list_copy = move_list.copy()
+        conflict = False
+        for fw_id, move in enumerate(move_list_copy):
+            if move:
+                if cls._filterwheels[fw_id]._motion_thread_running:
+                    conflict = True
+                else:
+                    move_list_copy[fw_id] = False
+        if conflict:
+            move_list[:] = move_list_copy
+        return conflict
+
+    def _enable_motor(self, enable: bool) -> None:
+        mode = MOTOR_ENABLED_NOT_RESET if enable else MOTOR_DISABLED_AND_RESET
+        Filterwheel._pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + 4 * self._axis.value, mode)
+        if enable:
+            time.sleep(0.3)
+
+    def _set_motor_current(self, current: float) -> None:
+        if current < MOTOR_CURRENT_MIN or current > MOTOR_CURRENT_MAX:
+            raise ValueError(
+                    f'current = {current} out of range [{MOTOR_CURRENT_MIN} - {MOTOR_CURRENT_MAX}]'
+                  )
+        raw_value = int(((current - MOTOR_CURRENT_MIN) * 0xFFFF) / (MOTOR_CURRENT_MAX - MOTOR_CURRENT_MIN))
+        Filterwheel._pmd.WriteIO(MOTOR_CURRENT_IO_BASE_ADDR + 4 * self._axis.value, raw_value)
+
+    def _set_motor_microstepping(self, microstepping: Microstepping) -> None:
+        Filterwheel._pmd.WriteIO(MOTOR_USTEP_IO_BASE_ADDR + 4 * self._axis.value, microstepping.value)
+
+    def _get_motor_position(self) -> int:
+        position = Filterwheel._pmd.GetActualPosition(self._axis)
+        if MOTOR_MICROSTEPPING == 1:
+            return position
+        elif position < 0:
+            return int((position - MOTOR_MICROSTEPPING / 2) // MOTOR_MICROSTEPPING)
+        return int((position + MOTOR_MICROSTEPPING / 2) // MOTOR_MICROSTEPPING)
+
+    def _move_motor_to_position(self, position: int) -> None:
+        self._set_motor_current(MOTOR_DRIVE_CURRENT_AMPS)
+        self._enable_motor(True)
+        axis = self._axis
+        pmd = Filterwheel._pmd
+        pmd.SetPosition(axis, position * MOTOR_MICROSTEPPING)
+        pmd.Update(axis)
+
+    def _shutdown_filterwheel(self) -> None:
+        print(f'Shutting down filterwheel {self._axis.value}')
+        self._exit_motion_thread = True
+        self._stop_motion = True
+        self._motion_event.set()
+        print(f'Waiting for filterwheel {self._axis.value} motion thread to complete')
+        self._motion_thread.join(1)
+        print(f'Filterwheel {self._axis.value} motion thread complete')
+        self._set_motor_current(MOTOR_CURRENT_MIN)
+        self._enable_motor(False)
+
+    def _get_filter_position(self) -> int:
+        command = SPI_COMMAND_READ_FW0_POSITION if self._axis.value == 0 else SPI_COMMAND_READ_FW1_POSITION
+        response = Filterwheel._spi.xfer(command)
+        position = response[2] ^ 0x0F
+        if position == 0:
+            position = 0xFF
+        elif position == 0x0F:
+            position = 0
+        return position
+
+    def _validate_crc8_checksum(self, data: list) -> None:
+        crc = 0
+        for i in range(2):
+            crc = crc ^ data[i]
+            for bit in range(8):
+                if crc & 0x80:
+                    crc = (crc << 1) ^ CRC8_POLYNOMIAL
+                else:
+                    crc = crc << 1
+        if crc != data[2]:
+            raise SensorError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._axis.value}')
+
+    def _get_temperature(self) -> float:
+        command = SPI_COMMAND_READ_FW0_TEMPERATURE if self._axis.value == 0 else SPI_COMMAND_READ_FW1_TEMPERATURE
+        response = Filterwheel._spi.xfer(command)
+        self._validate_crc8_checksum(response[2:])
+        st = (response[2] << 8) + (response[3] & 0xFC)
+        return -46.85 + (175.72 * st) / 65536  # temperature conversion formula from SHT21 datasheet
+
+    def _get_humidity(self) -> float:
+        command = SPI_COMMAND_READ_FW0_HUMIDITY if self._axis.value == 0 else SPI_COMMAND_READ_FW1_HUMIDITY
+        response = Filterwheel._spi.xfer(command)
+        self._validate_crc8_checksum(response[2:])
+        srh = (response[2] << 8) + (response[3] & 0xFC)
+        return -6.0 + (125.0 * srh) / 65536  # humidity conversion formula from SHT21 datasheet
+
+    def _wait_for_motion_complete(self) -> None:
+        axis = self._axis
+        pmd = Filterwheel._pmd
+        pmd_lock = Filterwheel._pmd_lock
+        with pmd_lock:
+            status = pmd.GetActivityStatus(axis)
+        while status.in_motion:
+            time.sleep(0.1)
+            with pmd_lock:
+                status = pmd.GetActivityStatus(axis)
+        with pmd_lock:
+            self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
+            if MOTOR_HOLD_CURRENT_AMPS == 0.0:
+                self._enable_motor(False)
+        if MOTOR_HOLD_CURRENT_AMPS == 0.0:
+            time.sleep(0.1)
+        if self._stop_motion:
+            raise MotionStopped('stop command received -- motion terminated')
+
+    def _center_in_next_detent(self) -> None:
+        axis = self._axis
+        pmd = Filterwheel._pmd
+        pmd_lock = Filterwheel._pmd_lock
+        spi_lock = Filterwheel._spi_lock
+        with pmd_lock:
+            # if in a detent, move out of it
+            status = pmd.GetSignalStatus(axis)
+            if not status & PMDSignalStatus.HOME:
+                pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
+                pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+                position = self._get_motor_position()
+                self._move_motor_to_position(position + round(self._steps_per_position / 2))
+        if not status & PMDSignalStatus.HOME:
+            self._wait_for_motion_complete()
+        with pmd_lock:
+            # move to next detent at 1/4 speed and coast to a stop when the detent is detected
+            bitmask = PMDSignalStatus.HOME.value
+            value = (bitmask << 16)
+            breakpt = PMDBreakpoint.BREAKPOINT1
+            pmd.SetBreakpointValue(axis, breakpt, value)
+            pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
+            pmd.GetCaptureValue(axis)  # clear out the capture register
+            pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE >> 3)
+            pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE >> 2)
+            pmd.SetActualPosition(axis, 0)
+            self._move_motor_to_position(round(FW_STEPS_PER_REV))
+        self._wait_for_motion_complete()
+        with spi_lock:
+            position = self._get_filter_position()
+        with pmd_lock:
+            status = pmd.GetEventStatus(axis)
+            if not (status & PMDEventStatus.BREAKPOINT1) or not (status & PMDEventStatus.CAPTURE_RECEIVED):
+                raise MotionError('center_in_next_detent() could not find detent')
+            status = pmd.GetSignalStatus(axis)
+            if status & PMDSignalStatus.HOME:
+                raise MotionError('center_in_next_detent() failed to reach detent')
+            pmd.SetActualPosition(axis, round(self._steps_per_position * position * MOTOR_MICROSTEPPING))
+
+    def _move_to_next_detent(self) -> None:
+        axis = self._axis
+        pmd = Filterwheel._pmd
+        pmd_lock = Filterwheel._pmd_lock
+        with pmd_lock:
+            pmd.ResetEventStatus(axis, PMDEventStatus(0))
+            pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
+            pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+            target = self._get_motor_position() + round(self._steps_per_position)
+            self._move_motor_to_position(target)
+        self._wait_for_motion_complete()
+
+    def _home(self) -> None:
+        axis = self._axis
+        pmd = Filterwheel._pmd
+        pmd_lock = Filterwheel._pmd_lock
+        spi_lock = Filterwheel._spi_lock
+        self._center_in_next_detent()
+        with spi_lock:
+            position = self._get_filter_position()
+        if position < 0 or position > self._max_filter_position:
+            raise MotionError('home() failed to reach valid filterwheel position')
+        if position != self._max_filter_position:
+            with pmd_lock:
+                pmd.ResetEventStatus(axis, PMDEventStatus(0))
+                pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
+                pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+                pmd.SetActualPosition(axis, 0)
+                delta = self._max_filter_position - position
+                self._move_motor_to_position(round(self._steps_per_position * delta))
+            self._wait_for_motion_complete()
+            with spi_lock:
+                position = self._get_filter_position()
+            if position != self._max_filter_position:
+                raise MotionError('home() failed to reach interim position')
+        self._center_in_next_detent()
+        with spi_lock:
+            position = self._get_filter_position()
+        if position != 0:
+            raise MotionError('home() failed to reach home position')
+        with pmd_lock:
+            pmd.SetPosition(axis, 0)
+            pmd.ClearPositionError(axis)
+
+    def _change_position(self, position: int, bidirectionally: bool) -> None:
+        axis = self._axis
+        pmd = Filterwheel._pmd
+        pmd_lock = Filterwheel._pmd_lock
+        spi_lock = Filterwheel._spi_lock
+        with spi_lock:
+            start_position = self._get_filter_position()
+        with pmd_lock:
+            status = pmd.GetSignalStatus(axis)
+        if start_position < 0 or start_position > self._max_filter_position or status & PMDSignalStatus.HOME:
+            self._center_in_next_detent()
+            with spi_lock:
+                start_position = self._get_filter_position()
+            if start_position < 0 or start_position > self._max_filter_position:
+                raise MotionError('change_position() unable to locate valid position')
+        if start_position == position:
+            return
+        if bidirectionally:
+            position = self._max_filter_position if position == 0 else position - 1
+        delta = position - start_position
+        if bidirectionally:
+            if delta > self._max_position_delta:
+                delta -= self.filter_positions
+            elif delta < self._min_position_delta:
+                delta += self.filter_positions
+        else:
+            if delta < 0:
+                delta += self.filter_positions
+        with pmd_lock:
+            pmd.ResetEventStatus(axis, PMDEventStatus(0))
+            pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
+            pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+            target = self._get_motor_position() + round(self._steps_per_position * delta)
+            self._move_motor_to_position(target)
+        self._wait_for_motion_complete()
+        if bidirectionally:
+            self._move_to_next_detent()
+        with spi_lock:
+            current_position = self._get_filter_position()
+        with pmd_lock:
+            status = pmd.GetSignalStatus(axis)
+        if current_position < 0 or current_position > self._max_filter_position or status & PMDSignalStatus.HOME:
+            raise MotionError(f'change_position() failed to move from {start_position} to {position}')
+
+    def _execute_move_on_event(self) -> None:
+        print(f'Starting filterwheel {self._axis.value} motion thread')
+        while not self._exit_motion_thread:
+            self._motion_event.wait()
+            print(f'filterwheel {self._axis.value} motion thread signaled')
+            self._motion_event.clear()
+            if self._exit_motion_thread:
+                break
+            try:
+                if isinstance(self._move, tuple):
+                    self._move[0](self._move[1], self._move[2])
+                else:
+                    self._move()
+            except MotionStopped:
+                pass
+            with Filterwheel._threading_lock:
+                self._motion_thread_running = False
+                self._stop_motion = False
+        print(f'Exiting filterwheel {self._axis.value} motion thread')
+
+    def get_position(self) -> int:
+        if self._motion_thread_running:
+            return 808
+        with Filterwheel._spi_lock:
+            position = self._get_filter_position()
+        return position
+
+    def get_environment(self) -> (int, float, float):
+        with Filterwheel._spi_lock:
+            temperature = self._get_temperature()
+            humidity = self._get_humidity()
+        return temperature, humidity
+
+    def get_status(self) -> (int, float, float):
+        position = 808 if self._motion_thread_running else -1
+        with Filterwheel._spi_lock:
+            if position == -1:
+                position = self._get_filter_position()
+            temperature = self._get_temperature()
+            humidity = self._get_humidity()
+        return position, temperature, humidity
+
+    def home(self) -> bool:
+        if self._motion_thread_running:
+            return False
+        with Filterwheel._threading_lock:
+            if self._motion_thread_running:
+                return False
+            self._motion_thread_running = True
+            self._move = self._home
+        self._motion_event.set()
+        return True
+
+    def stop(self) -> None:
+        if not self._motion_thread_running:
+            return
+        with Filterwheel._threading_lock:
+            if not self._motion_thread_running:
+                return
+            self._stop_motion = True
+        with Filterwheel._pmd_lock:
+            Filterwheel._pmd.SetStopMode(self._axis, PMDStopMode.ABRUPT_STOP)
+
+    def change_position(self, position: int, bidirectionally=False) -> bool:
+        if self._motion_thread_running:
+            return False
+        with Filterwheel._threading_lock:
+            if self._motion_thread_running:
+                return False
+            self._motion_thread_running = True
+            self._move = (self._change_position, position, bidirectionally)
+        self._motion_event.set()
+        return True
+
+    @classmethod
+    def home_or_stop_all(cls, home_list: typing.List[bool]) -> bool:
+        if cls._is_motion_conflict(home_list):
+            return False
+        with cls._threading_lock:
+            if cls._is_motion_conflict(home_list):
+                return False
+            for fw, home in zip(cls._filterwheels, home_list):
+                if home:
+                    fw._motion_thread_running = True
+                    fw._move = fw._home
+                else:
+                    if fw._motion_thread_running:
+                        fw._stop_motion = True
+        for fw, home in zip(cls._filterwheels, home_list):
+            if home:
+                fw._motion_event.set()
+            else:
+                if fw._stop_motion:
+                    with Filterwheel._pmd_lock:
+                        Filterwheel._pmd.SetStopMode(fw._axis, PMDStopMode.ABRUPT_STOP)
+        return True
+
+    @classmethod
+    def position_or_stop_all(cls, position_list: typing.List[int], bidirectional_list: typing.List[int]) -> bool:
+        move_list = [position != -1 for position in position_list]
+        if cls._is_motion_conflict(move_list):
+            return False
+        with cls._threading_lock:
+            if cls._is_motion_conflict(move_list):
+                return False
+            for fw, position, bidirectionally in zip(cls._filterwheels, position_list, bidirectional_list):
+                if position != -1:
+                    fw._motion_thread_running = True
+                    fw._move = (fw._change_position, position, bidirectionally)
+                else:
+                    if fw._motion_thread_running:
+                        fw._stop_motion = True
+        for fw, position in zip(cls._filterwheels, position_list):
+            if position != -1:
+                fw._motion_event.set()
+            else:
+                if fw._stop_motion:
+                    with Filterwheel._pmd_lock:
+                        Filterwheel._pmd.SetStopMode(fw._axis, PMDStopMode.ABRUPT_STOP)
+        return True
