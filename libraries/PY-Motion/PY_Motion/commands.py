@@ -55,7 +55,7 @@ PMD_COMMAND_READIO = bytearray(b'\x00\x00\x00\x83\x00\x00')
 PMD_COMMAND_WRITEIO = bytearray(b'\x00\x00\x00\x82\x00\x00\x00\x00')
 
 
-class PMDCommandException(Exception):
+class PMDCommandError(Exception):
     def __init__(self, command: str, error_code: int):
         self.command = command
         self.message = GetErrorMessage(error_code)

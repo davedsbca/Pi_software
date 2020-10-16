@@ -13,12 +13,6 @@ USECS_PER_SEC = 1000000
 CRC8_POLYNOMIAL = 0x131  # P(x) = x^8 + x^5 + x^4 + 1 = 100110001
 
 # constants, determined by hardware
-SPI_COMMAND_READ_FW0_POSITION = bytes(b'\x61\x00\x00')
-SPI_COMMAND_READ_FW1_POSITION = bytes(b'\x62\x00\x00')
-SPI_COMMAND_READ_FW0_TEMPERATURE = bytes(b'\x69\x00\x00\x00\x00')
-SPI_COMMAND_READ_FW1_TEMPERATURE = bytes(b'\x6A\x00\x00\x00\x00')
-SPI_COMMAND_READ_FW0_HUMIDITY = bytes(b'\x71\x00\x00\x00\x00')
-SPI_COMMAND_READ_FW1_HUMIDITY = bytes(b'\x72\x00\x00\x00\x00')
 CYCLE_TIME_USECS = 256
 MOTOR_CONTROL_IO_BASE_ADDR = 0x00
 MOTOR_USTEP_IO_BASE_ADDR = 0x01
@@ -44,6 +38,10 @@ FW_VELOCITY_RAW_VALUE = \
 FW_ACCELERATION_RAW_VALUE = \
     round(FW_ACCELERATION_STEPS_PER_SEC_SQUARED * CYCLE_TIME_USECS * MOTOR_MICROSTEPPING * 65536 / USECS_PER_SEC)
 
+# filterwheel SPI commands
+SPI_COMMAND_READ_FW_POSITION = bytes(b'\x61\x00\x00'), bytes(b'\x62\x00\x00')
+SPI_COMMAND_READ_FW_TEMPERATURE = bytes(b'\x69\x00\x00\x00\x00'), bytes(b'\x6A\x00\x00\x00\x00')
+SPI_COMMAND_READ_FW_HUMIDITY = bytes(b'\x71\x00\x00\x00\x00'), bytes(b'\x72\x00\x00\x00\x00')
 
 class Microstepping:
     steps = {
@@ -207,7 +205,7 @@ class Filterwheel:
         self._enable_motor(False)
 
     def _get_filter_position(self) -> int:
-        command = SPI_COMMAND_READ_FW0_POSITION if self._axis.value == 0 else SPI_COMMAND_READ_FW1_POSITION
+        command = SPI_COMMAND_READ_FW_POSITION[self._axis.value]
         response = Filterwheel._spi.xfer(command)
         position = response[2] ^ 0x0F
         if position == 0:
@@ -229,14 +227,14 @@ class Filterwheel:
             raise SensorError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._axis.value}')
 
     def _get_temperature(self) -> float:
-        command = SPI_COMMAND_READ_FW0_TEMPERATURE if self._axis.value == 0 else SPI_COMMAND_READ_FW1_TEMPERATURE
+        command = SPI_COMMAND_READ_FW_TEMPERATURE[self._axis.value]
         response = Filterwheel._spi.xfer(command)
         self._validate_crc8_checksum(response[2:])
         st = (response[2] << 8) + (response[3] & 0xFC)
         return -46.85 + (175.72 * st) / 65536  # temperature conversion formula from SHT21 datasheet
 
     def _get_humidity(self) -> float:
-        command = SPI_COMMAND_READ_FW0_HUMIDITY if self._axis.value == 0 else SPI_COMMAND_READ_FW1_HUMIDITY
+        command = SPI_COMMAND_READ_FW_HUMIDITY[self._axis.value]
         response = Filterwheel._spi.xfer(command)
         self._validate_crc8_checksum(response[2:])
         srh = (response[2] << 8) + (response[3] & 0xFC)

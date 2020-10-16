@@ -9,7 +9,7 @@ PYMOTION_MAJOR_VERSION = 5
 PYMOTION_MINOR_VERSION = 0
 
 
-class PMDCommunicationException(Exception):
+class PMDCommunicationError(Exception):
     def __init__(self, message: str):
         self.message = message
 
@@ -26,12 +26,12 @@ class PMDAxisInterface:
     def _read_response(self, length: int) -> bytes:
         response = self._mc.read(length)
         if len(response) < 2:
-            raise PMDCommunicationException('timeout waiting for motion controller to respond')
+            raise PMDCommunicationError('timeout waiting for motion controller to respond')
         if (sum(response) & 0xFF) != 0:
-            raise PMDCommunicationException('transmission error detected in motion controller response')
+            raise PMDCommunicationError('transmission error detected in motion controller response')
         if response[0] != 0:
             caller = inspect.currentframe().f_back.f_code.co_name
-            raise PMDCommandException(caller, response[0])
+            raise PMDCommandError(caller, response[0])
         return response
 
     def SetupAxisInterface_Serial(self, port: str, baudrate: int) -> None:
@@ -44,7 +44,7 @@ class PMDAxisInterface:
             response = self._mc.read(2)
             synch_attempts -= 1
         if synch_attempts == 0:
-            raise PMDCommunicationException('Unable to communicate with motion processor')
+            raise PMDCommunicationError('Unable to communicate with motion processor')
         self._mc.timeout = 0.1
 
     def CloseAxisInterface(self) -> None:
@@ -78,7 +78,7 @@ class PMDAxisInterface:
         # Calling GetInstructionError will reset the register to PMD_ERROR_NONE
         error_code = self.GetInstructionError()
         if error_code != PMD_ERROR_RESET:
-            raise PMDCommandException("Reset", error_code)
+            raise PMDCommandError("Reset", error_code)
 
     def GetSampleTime(self) -> int:
         self._mc.write(PMD_COMMAND_GETSAMPLETIME)
