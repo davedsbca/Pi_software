@@ -5,7 +5,8 @@ import time
 import typing
 
 from spidev import SpiDev
-from PY_Motion.main import PMDAxisInterface
+from PY_Motion.main import PMDAxisInterface, PMDCommunicationError
+from PY_Motion.commands import PMDCommandError
 from PY_Motion.pmd_types import *
 
 # constants, universal
@@ -43,6 +44,7 @@ SPI_COMMAND_READ_FW_POSITION = bytes(b'\x61\x00\x00'), bytes(b'\x62\x00\x00')
 SPI_COMMAND_READ_FW_TEMPERATURE = bytes(b'\x69\x00\x00\x00\x00'), bytes(b'\x6A\x00\x00\x00\x00')
 SPI_COMMAND_READ_FW_HUMIDITY = bytes(b'\x71\x00\x00\x00\x00'), bytes(b'\x72\x00\x00\x00\x00')
 
+
 class Microstepping:
     steps = {
         2:   0b1111,
@@ -76,19 +78,16 @@ class Microstepping:
         return self._value
 
 
+class SensorError(Exception):
+    pass
+
+
 class MotionError(Exception):
-    def __init__(self, message: str):
-        self.message = message
+    pass
 
 
 class MotionStopped(Exception):
-    def __init__(self, message: str):
-        self.message = message
-
-
-class SensorError(Exception):
-    def __init__(self, message: str):
-        self.message = message
+    pass
 
 
 class Filterwheel:
@@ -194,11 +193,9 @@ class Filterwheel:
         pmd.Update(axis)
 
     def _shutdown_filterwheel(self) -> None:
-        print(f'Shutting down filterwheel {self._axis.value}')
         self._exit_motion_thread = True
         self._stop_motion = True
         self._motion_event.set()
-        print(f'Waiting for filterwheel {self._axis.value} motion thread to complete')
         self._motion_thread.join(1)
         print(f'Filterwheel {self._axis.value} motion thread complete')
         self._set_motor_current(MOTOR_CURRENT_MIN)
@@ -399,12 +396,13 @@ class Filterwheel:
                     self._move[0](self._move[1], self._move[2])
                 else:
                     self._move()
-            except MotionStopped:
-                pass
+            except (PMDCommunicationError, SensorError, MotionError, MotionStopped) as ex:
+                print(f'{ex.__class__.__name__}: {ex}')
+            except PMDCommandError as ex:
+                print(f'{ex.__class__.__name__}: {ex.command} - {ex.message}')
             with Filterwheel._threading_lock:
                 self._motion_thread_running = False
                 self._stop_motion = False
-        print(f'Exiting filterwheel {self._axis.value} motion thread')
 
     def get_position(self) -> int:
         if self._motion_thread_running:

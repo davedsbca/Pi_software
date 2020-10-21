@@ -10,8 +10,7 @@ PYMOTION_MINOR_VERSION = 0
 
 
 class PMDCommunicationError(Exception):
-    def __init__(self, message: str):
-        self.message = message
+    pass
 
 
 class PMDAxisInterface:

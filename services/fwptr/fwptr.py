@@ -1,12 +1,25 @@
 import datetime
+import logging
 import threading
+import time
 
 from flask import Flask, request, Response, abort, jsonify
+from flask.logging import default_handler
+from werkzeug.serving import WSGIRequestHandler
 from PY_Motion.main import PMDAxisInterface
 from spidev import SpiDev
 from filterwheel import Filterwheel
 from fan import Fan
 from heater import Heater
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+formatter = logging.Formatter('%(asctime)s %(message)s', style='%')
+formatter.converter = time.gmtime
+formatter.default_time_format = '%Y-%m-%dT%H:%M:%S'
+formatter.default_msec_format = '%s.%03dZ'
+default_handler.setFormatter(formatter)
+logger.addHandler(default_handler)
 
 app = Flask(__name__)
 
@@ -827,3 +840,12 @@ def heater_power():
     heater_power_dict['timestamp'] = get_timestamp()
     heater_power_dict['heater']['power_percent'] = heater.power_percent
     return heater_power_dict
+
+
+class CustomRequestHandler(WSGIRequestHandler):
+    def log(self, level, message, *args) -> None:
+        getattr(logger, level)(f'{self.address_string()} {message}', *args)
+
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', request_handler=CustomRequestHandler)
