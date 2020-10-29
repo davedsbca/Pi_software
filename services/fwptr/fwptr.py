@@ -5,7 +5,6 @@ import time
 
 from flask import Flask, request, Response, abort, jsonify
 from flask.logging import default_handler
-from werkzeug.serving import WSGIRequestHandler
 from PY_Motion.main import PMDAxisInterface
 from spidev import SpiDev
 from filterwheel import Filterwheel
@@ -842,10 +841,13 @@ def heater_power():
     return heater_power_dict
 
 
-class CustomRequestHandler(WSGIRequestHandler):
-    def log(self, level, message, *args) -> None:
-        getattr(logger, level)(f'{self.address_string()} {message}', *args)
-
-
 if __name__ == '__main__':
+    from werkzeug.serving import WSGIRequestHandler
+
+
+    class CustomRequestHandler(WSGIRequestHandler):
+        def log(self, level, message, *args) -> None:
+            getattr(logger, level)(f'{self.address_string()} {message}', *args)
+
+
     app.run(host='0.0.0.0', request_handler=CustomRequestHandler)
