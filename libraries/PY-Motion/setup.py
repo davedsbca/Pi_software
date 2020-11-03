@@ -11,7 +11,7 @@ setuptools.setup(
     description="Python 3 library for Magellan Motion Processor",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/LCOGT/PY-Motion",
+    url="https://github.com/LCOGT/Pi_software/libraries/PY-Motion",
     packages=setuptools.find_packages(),
     classifiers=[
         "Programming Language :: Python :: 3",

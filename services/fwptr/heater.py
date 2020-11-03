@@ -1,5 +1,6 @@
 from __future__ import annotations
 import atexit
+import logging
 import threading
 
 from spidev import SpiDev
@@ -10,6 +11,8 @@ HEATER_DUTY_CYCLE_SECONDS = 10.0
 # heater SPI commands
 SPI_COMMAND_SET_HEATER_POWER_OFF = bytes(b'\x07\x00')
 SPI_COMMAND_SET_HEATER_POWER_ON = bytes(b'\x07\x01')
+
+log = logging.getLogger()
 
 
 class Heater:
@@ -37,7 +40,7 @@ class Heater:
         return cls._heater
 
     def _execute_duty_cycle(self) -> None:
-        print('Starting Heater duty cycle thread')
+        log.info('Starting Heater duty cycle thread')
         while self._run_duty_cycle:
             if self._power_percent == 0:
                 with Heater._spi_lock:
@@ -62,13 +65,12 @@ class Heater:
                     timeout = HEATER_DUTY_CYCLE_SECONDS * self._power_percent / 100
             self._update_event.wait(timeout)
             self._update_event.clear()
-        print('Exiting Heater duty cycle thread')
 
     def _shutdown_duty_cycle(self) -> None:
         self._run_duty_cycle = False
         self._update_event.set()
         self._duty_cycle.join(1)
-        print('Heater duty cycle thread complete')
+        log.info('Heater duty cycle thread complete')
 
     @property
     def power_percent(self) -> int:

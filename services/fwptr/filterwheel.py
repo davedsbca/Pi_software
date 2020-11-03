@@ -1,5 +1,6 @@
 import atexit
 import json
+import logging
 import threading
 import time
 import typing
@@ -43,6 +44,8 @@ FW_ACCELERATION_RAW_VALUE = \
 SPI_COMMAND_READ_FW_POSITION = bytes(b'\x61\x00\x00'), bytes(b'\x62\x00\x00')
 SPI_COMMAND_READ_FW_TEMPERATURE = bytes(b'\x69\x00\x00\x00\x00'), bytes(b'\x6A\x00\x00\x00\x00')
 SPI_COMMAND_READ_FW_HUMIDITY = bytes(b'\x71\x00\x00\x00\x00'), bytes(b'\x72\x00\x00\x00\x00')
+
+log = logging.getLogger()
 
 
 class Microstepping:
@@ -197,7 +200,7 @@ class Filterwheel:
         self._stop_motion = True
         self._motion_event.set()
         self._motion_thread.join(1)
-        print(f'Filterwheel {self._axis.value} motion thread complete')
+        log.info(f'Filterwheel {self._axis.value} motion thread complete')
         self._set_motor_current(MOTOR_CURRENT_MIN)
         self._enable_motor(False)
 
@@ -384,10 +387,10 @@ class Filterwheel:
             raise MotionError(f'change_position() failed to move from {start_position} to {position}')
 
     def _execute_move_on_event(self) -> None:
-        print(f'Starting filterwheel {self._axis.value} motion thread')
+        log.info(f'Starting filterwheel {self._axis.value} motion thread')
         while not self._exit_motion_thread:
             self._motion_event.wait()
-            print(f'filterwheel {self._axis.value} motion thread signaled')
+            log.info(f'filterwheel {self._axis.value} motion thread signaled')
             self._motion_event.clear()
             if self._exit_motion_thread:
                 break
@@ -396,10 +399,14 @@ class Filterwheel:
                     self._move[0](self._move[1], self._move[2])
                 else:
                     self._move()
-            except (PMDCommunicationError, SensorError, MotionError, MotionStopped) as ex:
-                print(f'{ex.__class__.__name__}: {ex}')
+            except (PMDCommunicationError, SensorError) as ex:
+                log.error(f'{ex.__class__.__name__}: {ex}')
             except PMDCommandError as ex:
-                print(f'{ex.__class__.__name__}: {ex.command} - {ex.message}')
+                log.error(f'{ex.__class__.__name__}: {ex.command} - {ex.message}')
+            except MotionError as ex:
+                log.warning(f'{ex.__class__.__name__}: {ex}')
+            except MotionStopped as ex:
+                log.info(f'{ex.__class__.__name__}: {ex}')
             with Filterwheel._threading_lock:
                 self._motion_thread_running = False
                 self._stop_motion = False

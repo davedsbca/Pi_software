@@ -1,24 +1,26 @@
-import datetime
+from datetime import datetime, timezone
+from http import HTTPStatus
 import logging
+import os
 import threading
 import time
 
 from flask import Flask, request, Response, abort, jsonify
-from flask.logging import default_handler
 from PY_Motion.main import PMDAxisInterface
 from spidev import SpiDev
 from filterwheel import Filterwheel
 from fan import Fan
 from heater import Heater
 
-logger = logging.getLogger()
-logger.setLevel(logging.INFO)
+log = logging.getLogger()
+log.setLevel(os.environ.get('LOGLEVEL', 'INFO'))
 formatter = logging.Formatter('%(asctime)s %(message)s', style='%')
 formatter.converter = time.gmtime
 formatter.default_time_format = '%Y-%m-%dT%H:%M:%S'
 formatter.default_msec_format = '%s.%03dZ'
-default_handler.setFormatter(formatter)
-logger.addHandler(default_handler)
+handler = logging.StreamHandler()
+handler.setFormatter(formatter)
+log.addHandler(handler)
 
 app = Flask(__name__)
 
@@ -42,7 +44,7 @@ heater = Heater.get_heater(spi, spi_lock)
 
 
 def get_timestamp() -> str:
-    now = datetime.datetime.utcnow()
+    now = datetime.now(tz=timezone.utc)
     return f'{now:%Y-%m-%dT%H:%M:%S}.{now.microsecond/1000:03.0f}Z'
 
 
@@ -53,69 +55,76 @@ def bad_request(msg: str) -> Response:
 
 
 def object_not_found(key: str) -> Response:
-    return bad_request(f'JSON object "{key}" not found')
+    return bad_request(f"JSON object '{key}' not found")
 
 
 def integer_not_found(key: str) -> Response:
-    return bad_request(f'JSON integer "{key}" not found')
+    return bad_request(f"JSON integer '{key}' not found")
 
 
 def bool_not_found(key: str) -> Response:
-    return bad_request(f'JSON bool "{key}" not found')
+    return bad_request(f"JSON bool '{key}' not found")
 
 
 def float_not_found(key: str) -> Response:
-    return bad_request(f'JSON float "{key}" not found')
+    return bad_request(f"JSON float '{key}' not found")
 
 
 def string_not_found(key: str) -> Response:
-    return bad_request(f'JSON string "{key}" not found')
+    return bad_request(f"JSON string '{key}' not found")
 
 
 def is_not_object(key: str) -> Response:
-    return bad_request(f'JSON value "{key}" is not an object')
+    return bad_request(f"JSON value '{key}' is not an object")
 
 
 def is_not_array(key: str) -> Response:
-    return bad_request(f'JSON value "{key}" is not an array')
+    return bad_request(f"JSON value '{key}' is not an array")
 
 
 def is_not_integer(key: str) -> Response:
-    return bad_request(f'JSON value "{key}" is not an integer')
+    return bad_request(f"JSON value '{key}' is not an integer")
 
 
 def is_not_bool(key: str) -> Response:
-    return bad_request(f'JSON value "{key}" is not a bool')
+    return bad_request(f"JSON value '{key}' is not a bool")
 
 
 def is_not_float(key: str) -> Response:
-    return bad_request(f'JSON value "{key}" is not a float')
+    return bad_request(f"JSON value '{key}' is not a float")
 
 
 def is_not_string(key: str) -> Response:
-    return bad_request(f'JSON value "{key}" is not a string')
+    return bad_request(f"JSON value '{key}' is not a string")
 
 
 def bad_integer_value(key: str, expected: int, received: int) -> Response:
-    return bad_request(f'JSON "{key}": expected {expected}, received {received}')
+    return bad_request(f"JSON '{key}': expected {expected}, received {received}")
 
 
 def integer_out_of_range(key: str, received: int, range_lo: int, range_hi: int) -> Response:
-    return bad_request(f'JSON "{key}": value {received} out of range {range_lo} - {range_hi}')
+    return bad_request(f"JSON '{key}': value {received} out of range {range_lo} - {range_hi}")
 
 
 def float_out_of_range(key: str, received: float, range_lo: float, range_hi: float) -> Response:
-    return bad_request(f'JSON "{key}": value {received} out of range {range_lo} - {range_hi}')
+    return bad_request(f"JSON '{key}': value {received} out of range {range_lo} - {range_hi}")
 
 
 def invalid_string_value(key: str, received: str, expected: list) -> Response:
-    return bad_request(f'JSON "{key}": value "{received}" not one of {expected}')
+    return bad_request(f"JSON '{key}': value '{received}' not one of {expected}")
 
 
 def resource_busy(resource: dict) -> Response:
     response = jsonify(resource)
     response.status_code = 409
     return response
+
+
+@app.before_request
+def log_request():
+    log.info(f'{request.headers.get("X-Forwarded-For", request.remote_addr)} {request.method} {request.url}')
+    if log.isEnabledFor(logging.DEBUG) and request.method == 'PUT' and request.is_json:
+        log.debug(request.data)
 
 
 filterwheel_dict = {
@@ -841,13 +850,22 @@ def heater_power():
     return heater_power_dict
 
 
+@app.after_request
+def log_response(response):
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+    log.info(f'{ip} {response.status_code} {HTTPStatus(response.status_code).name}')
+    if log.isEnabledFor(logging.DEBUG) and response.is_json:
+        log.debug(response.data)
+    return response
+
+
 if __name__ == '__main__':
     from werkzeug.serving import WSGIRequestHandler
 
 
     class CustomRequestHandler(WSGIRequestHandler):
         def log(self, level, message, *args) -> None:
-            getattr(logger, level)(f'{self.address_string()} {message}', *args)
+            getattr(log, level)(f'{self.address_string()} {message}', *args)
 
 
     app.run(host='0.0.0.0', request_handler=CustomRequestHandler)
