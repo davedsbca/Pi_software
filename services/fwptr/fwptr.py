@@ -23,6 +23,8 @@ handler.setFormatter(formatter)
 log.addHandler(handler)
 
 app = Flask(__name__)
+logging.getLogger('werkzeug').disabled = True
+app.logger.disabled = True
 
 pmd = PMDAxisInterface()
 pmd.SetupAxisInterface_Serial('/dev/ttyAMA0', 115200)
@@ -860,12 +862,4 @@ def log_response(response):
 
 
 if __name__ == '__main__':
-    from werkzeug.serving import WSGIRequestHandler
-
-
-    class CustomRequestHandler(WSGIRequestHandler):
-        def log(self, level, message, *args) -> None:
-            getattr(log, level)(f'{self.address_string()} {message}', *args)
-
-
-    app.run(host='0.0.0.0', request_handler=CustomRequestHandler)
+    app.run(host='0.0.0.0')
