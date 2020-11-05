@@ -1,0 +1,4 @@
+/home/eng/Projects/Pi_software/libraries/PY-Motion
+flask
+uwsgi
+
