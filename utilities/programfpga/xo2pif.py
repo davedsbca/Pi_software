@@ -247,7 +247,7 @@ class XO2pif(object):
         return 1
 
     def pifReadCfgPage(self, handle):
-        bfr = [ISC_READ_CFG_INCR, 0x0, 0x0, 0x1]
+        bfr = [ISC_READ_CFG_INCR, 0x10, 0x0, 0x1]
         bfr.extend([0x0] * 16)
         response = handle.xfer(bfr)
         return 1, response[-16:]
