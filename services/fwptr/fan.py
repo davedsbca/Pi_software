@@ -7,6 +7,7 @@ from spidev import SpiDev
 # constants, determined by hardware
 MAX_FAN_COUNT = 3
 FAN_VDC_MIN_RAW_VALUE = 0x3f
+FAN_TAC_MIN_RAW_VALUE = 0x14d
 
 # constants, user configuration
 FAN_CONFIG_FILE = '/lco/etc/fan.conf'
@@ -117,7 +118,7 @@ class Fan:
         with Fan._spi_lock:
             response = Fan._spi.xfer(SPI_COMMAND_GET_FAN_TAC[self.id])
         tac = int.from_bytes(response[-2:], 'big')
-        return round(3000000.0 / tac) if tac > 0 else 0
+        return round(3000000.0 / tac) if tac > FAN_TAC_MIN_RAW_VALUE else 0
 
     def change_fan_settings(self, enable: bool, speed_percent: int) -> None:
         fan_id = self.id
@@ -168,3 +169,5 @@ class Fan:
                 with Fan._spi_lock:
                     Fan._spi.xfer(set_fan_vdc)
                 self.speed_percent = speed_percent
+        elif self.speed_percent == -1:
+            self.speed_percent = speed_percent

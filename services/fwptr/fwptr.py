@@ -11,6 +11,7 @@ from spidev import SpiDev
 from filterwheel import Filterwheel
 from fan import Fan
 from heater import Heater
+from system import System
 
 log = logging.getLogger()
 log.setLevel(os.environ.get('LOGLEVEL', 'INFO'))
@@ -43,6 +44,8 @@ fan_count = len(fans)
 max_fan_id = fan_count - 1
 
 heater = Heater.get_heater(spi, spi_lock)
+
+system = System.get_system(spi, spi_lock)
 
 
 def get_timestamp() -> str:
@@ -195,6 +198,15 @@ filterwheel_homing_dict = {
     }
 }
 
+filterwheel_homing_busy_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'filterwheel is currently in motion',
+    'filterwheel': {
+        'id': 0,
+        'homing': True
+    }
+}
+
 
 @app.route('/filterwheel/<int:fw_id>/homing', methods=['GET', 'PUT'])
 def filterwheel_homing(fw_id: int):
@@ -222,11 +234,10 @@ def filterwheel_homing(fw_id: int):
             return is_not_bool('homing')
         if homing:
             if not fw.home():
-                filterwheel_homing_dict['timestamp'] = get_timestamp()
-                fw_dict = filterwheel_homing_dict['filterwheel']
+                filterwheel_homing_busy_dict['timestamp'] = get_timestamp()
+                fw_dict = filterwheel_homing_busy_dict['filterwheel']
                 fw_dict['id'] = fw_id
-                fw_dict['homing'] = True
-                return resource_busy(filterwheel_homing_dict)
+                return resource_busy(filterwheel_homing_busy_dict)
         else:
             fw.stop()
     filterwheel_homing_dict['timestamp'] = get_timestamp()
@@ -241,6 +252,15 @@ filterwheel_position_dict = {
     'filterwheel': {
         'id': 0,
         'position': -1
+    }
+}
+
+filterwheel_position_busy_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'filterwheel is currently in motion',
+    'filterwheel': {
+        'id': 0,
+        'position': 808
     }
 }
 
@@ -269,15 +289,14 @@ def filterwheel_position(fw_id: int):
         position = fw_dict['position']
         if not isinstance(position, int):
             return is_not_integer('position')
-        if position < -1 or position > fw.filter_positions:
-            return integer_out_of_range('position', position, -1, fw.filter_positions)
+        if position < -1 or position >= fw.filter_positions:
+            return integer_out_of_range('position', position, -1, fw.filter_positions - 1)
         if position > 0:
             if not fw.change_position(position, False):
-                filterwheel_position_dict['timestamp'] = get_timestamp()
-                fw_dict = filterwheel_position_dict['filterwheel']
+                filterwheel_position_busy_dict['timestamp'] = get_timestamp()
+                fw_dict = filterwheel_position_busy_dict['filterwheel']
                 fw_dict['id'] = fw_id
-                fw_dict['position'] = 808
-                return resource_busy(filterwheel_position_dict)
+                return resource_busy(filterwheel_position_busy_dict)
         else:
             fw.stop()
     filterwheel_position_dict['timestamp'] = get_timestamp()
@@ -466,8 +485,8 @@ def all_filterwheel_positions():
             position = fw_dict['position']
             if not isinstance(position, int):
                 return is_not_integer('position')
-            if position < -1 or position > fw.filter_positions:
-                return integer_out_of_range('position', position, -1, fw.filter_positions)
+            if position < -1 or position >= fw.filter_positions:
+                return integer_out_of_range('position', position, -1, fw.filter_positions - 1)
             position_list[fw_id] = position
         if not Filterwheel.position_or_stop_all(position_list, bidirectional_list):
             fw_list = all_filterwheel_positions_dict['filterwheels']
@@ -850,6 +869,30 @@ def heater_power():
     heater_power_dict['timestamp'] = get_timestamp()
     heater_power_dict['heater']['power_percent'] = heater.power_percent
     return heater_power_dict
+
+
+status_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'software': '0.0.0',
+    'firmware': '0.0.0',
+    'time': 'Thu Jan  1 00:00:00 UTC 1970',
+    'uptime': '0d 0h 0m 0s',
+    'mem_total': 0,
+    'mem_free': 0,
+    'mem_avail': 0,
+    'swap_total': 0,
+    'swap_free': 0,
+    'load_avg_1m': 0.0,
+    'load_avg_5m': 0.0,
+    'load_avg_15m': 0.0
+}
+
+
+@app.route('/status', methods=['GET'])
+def status():
+    log.debug('IN FOO!')
+    status_dict['timestamp'] = get_timestamp()
+    return system.get_current_status(status_dict)
 
 
 @app.after_request
