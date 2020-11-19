@@ -890,7 +890,6 @@ status_dict = {
 
 @app.route('/status', methods=['GET'])
 def status():
-    log.debug('IN FOO!')
     status_dict['timestamp'] = get_timestamp()
     return system.get_current_status(status_dict)
 
