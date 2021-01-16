@@ -125,7 +125,7 @@ class Filterwheel:
             Filterwheel._spi.open(0, 1)
             Filterwheel._spi.max_speed_hz = 8333333
         self._axis = axis = PMDAxis(fwid.value)
-        Filterwheel._pmd.SetSignalSense(axis, PMDSignalSense(0x0808))
+        Filterwheel._pmd.SetSignalSense(axis, PMDSignalSense(0x0840))
         Filterwheel._pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
         Filterwheel._pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
         Filterwheel._pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
@@ -185,7 +185,7 @@ class Filterwheel:
     def _get_fw_position(self) -> int:
         command = SPI_COMMAND_READ_FW1_POSITION if self._axis.value == 0 else SPI_COMMAND_READ_FW2_POSITION
         response = Filterwheel._spi.xfer(command)
-        position = response[2] ^ 0x0F
+        position = response[2]
         if position == 0:
             position = 0xFF
         elif position == 0x0F:

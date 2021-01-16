@@ -119,7 +119,7 @@ class Filterwheel:
         self._move = None
         self._stop_motion = False
         pmd = Filterwheel._pmd
-        pmd.SetSignalSense(axis, PMDSignalSense(0x0808))
+        pmd.SetSignalSense(axis, PMDSignalSense(0x0840))
         pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
         pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
         pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
@@ -207,7 +207,7 @@ class Filterwheel:
     def _get_filter_position(self) -> int:
         command = SPI_COMMAND_READ_FW_POSITION[self._axis.value]
         response = Filterwheel._spi.xfer(command)
-        position = response[2] ^ 0x0F
+        position = response[2]
         if position == 0:
             position = 0xFF
         elif position == 0x0F:

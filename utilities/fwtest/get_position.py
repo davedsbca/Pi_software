@@ -1,4 +1,23 @@
-from filterwheel import *
+import sys
+from filterwheel import Filterwheel, FW1, FW2
 
-fw1 = Filterwheel(FW1)
-print(f'position = {fw1.position}')
+def show_usage():
+    print('''usage: get_position <filterwheel>
+  where <filterwheel> = 1 - 2''')
+
+if len(sys.argv) != 2:
+    show_usage()
+    sys.exit()
+
+fw = int(sys.argv[1])
+if fw < 1 or fw > 2:
+    show_usage()
+    sys.exit()
+
+if fw == 1:
+    fw = FW1
+else:
+    fw = FW2
+
+fw = Filterwheel(fw)
+print(f'position = {fw.position}')
