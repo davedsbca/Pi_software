@@ -285,14 +285,19 @@ def filterwheel_position(fw_id: int):
         if idnum != fw_id:
             return bad_integer_value('id', fw_id, idnum)
         if 'position' not in fw_dict:
-            return bool_not_found('homing')
+            return integer_not_found('position')
         position = fw_dict['position']
         if not isinstance(position, int):
             return is_not_integer('position')
         if position < -1 or position >= fw.filter_positions:
             return integer_out_of_range('position', position, -1, fw.filter_positions - 1)
-        if position > 0:
-            if not fw.change_position(position, False):
+        bidirectionally = False
+        if 'shortest_path' in fw_dict:
+            bidirectionally = fw_dict['shortest_path']
+            if not isinstance(bidirectionally, bool):
+                return is_not_bool('shortest_path')
+        if position >= 0:
+            if not fw.change_position(position, bidirectionally):
                 filterwheel_position_busy_dict['timestamp'] = get_timestamp()
                 fw_dict = filterwheel_position_busy_dict['filterwheel']
                 fw_dict['id'] = fw_id
@@ -488,6 +493,11 @@ def all_filterwheel_positions():
             if position < -1 or position >= fw.filter_positions:
                 return integer_out_of_range('position', position, -1, fw.filter_positions - 1)
             position_list[fw_id] = position
+            if 'shortest_path' in fw_dict:
+                bidirectionally = fw_dict['shortest_path']
+                if not isinstance(bidirectionally, bool):
+                    return is_not_bool('shortest_path')
+                bidirectional_list[fw_id] = bidirectionally
         if not Filterwheel.position_or_stop_all(position_list, bidirectional_list):
             fw_list = all_filterwheel_positions_dict['filterwheels']
             all_filterwheel_positions_dict['timestamp'] = get_timestamp()

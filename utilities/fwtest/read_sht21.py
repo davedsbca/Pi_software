@@ -2,7 +2,7 @@ import sys
 from filterwheel import Filterwheel, FW1, FW2
 
 def show_usage():
-    print('''usage: get_temperature <filterwheel>
+    print('''usage: read_sht21 <filterwheel>
   where <filterwheel> = 1 - 2''')
 
 if len(sys.argv) != 2:
@@ -21,3 +21,4 @@ else:
 
 fw = Filterwheel(fw)
 print(f'temperature = {fw.temperature}\u2103')
+print(f'relative humidity = {fw.humidity}%')

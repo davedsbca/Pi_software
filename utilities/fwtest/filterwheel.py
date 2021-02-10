@@ -25,12 +25,14 @@ MOTOR_CURRENT_MIN = 0.0
 MOTOR_CURRENT_MAX = 2.5
 MOTOR_STEPS_PER_REV = 200
 PULLEY_RATIO = 72.0 / 19.0
-FW_FILTER_POSITIONS = 14
+FW_FILTER_POSITIONS = 11
+
+PTR_PARITY_VALUES = [0x1f, 0x21, 0x22, 0x13, 0x24, 0x15, 0x16, 0x27, 0x28, 0x19, 0x1a, 0x2b, 0x1c, 0x2d]
 
 # constants, user configurable
-MOTOR_DRIVE_CURRENT_AMPS = 1.0
+MOTOR_DRIVE_CURRENT_AMPS = 0.35
 MOTOR_HOLD_CURRENT_AMPS = 0.0
-MOTOR_MICROSTEPPING = 16
+MOTOR_MICROSTEPPING = 64
 FW_VELOCITY_STEPS_PER_SEC = 70.0
 FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 70.0
 
@@ -188,8 +190,13 @@ class Filterwheel:
         position = response[2]
         if position == 0:
             position = 0xFF
-        elif position == 0x0F:
-            position = 0
+        else:
+            if position > 0x10:
+                if position not in PTR_PARITY_VALUES:
+                    raise ValueError(f'filter wheel position value 0x{position:02x} parity error')
+                position = position & 0x0F
+            if position == 0x0F:
+                position = 0
         return position
 
     def _validate_crc8_checksum(self, data: list) -> None:
