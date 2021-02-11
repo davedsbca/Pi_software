@@ -48,7 +48,7 @@ table.explain td:nth-child(2){padding-left:2ch}
 <div class="w3-container" style="margin-left:25%">
 <div class="w3-container w3-indigo" id="apiTop">
   <h1>0m4 Pi Controller API</h1>
-  v0.2.0 - last update 16 December 2020
+  v0.2.1 - last update 10 February 2021
 </div>
 <p>The 0m4 Pi Controller API provides configuration and control of:</p>
 <ul>
@@ -784,6 +784,8 @@ Content-Type: application/json
 </h4></div>
 <div class="w3-container w3-white">
   <p>Causes all filterwheels to simultaneously begin moving to the specified positions or stop if currently moving.</p>
+  <p>A filterwheel always moves to the desired position in the forward direction,
+  unless the optional "shortest_path"=true value is present in the Request body.</p>
 </div>
 <div class="w3-container w3-white w3-border"><h5>
 <b>Values</b>
@@ -791,6 +793,10 @@ Content-Type: application/json
 <tr><td><code><i>position</i></code>
 <td>integer [0 - (total count of possible positions - 1)] = filterwheel position to move to<br>
 -1 = immediately stop filterwheel (if moving)
+<tr><td><code><i>shortest_path</i></code>
+<td>[Optional] <code>true</code> to allow the filterwheel to move backwards to take the shortest<br>
+path to the desired position.  In this case, the filterwheel will first move backwards to<br>
+the position before the desired position, and then move forward into the final position.
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
