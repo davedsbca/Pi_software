@@ -211,7 +211,7 @@ class Filterwheel:
         response = Filterwheel._spi.xfer(command)
         position = response[2]
         if position == 0:
-            position = 0xFF
+            position = -1
         else:
             if position not in PTR_PARITY_VALUES:
                 log.warning(f'filter wheel position value 0x{position:02x} parity error')
