@@ -27,7 +27,8 @@ class Heater:
         self._power_percent = 0
         self._power_on = False
         self._run_duty_cycle = True
-        self._duty_cycle = threading.Thread(name='heater duty cycle', target=self._execute_duty_cycle, daemon=True)
+        self._duty_cycle = threading.Thread(target=self._execute_duty_cycle, daemon=True)
+        self._duty_cycle.name = f'heater duty cycle (0x{id(self._duty_cycle):08X})'
         self._update_event = threading.Event()
         atexit.register(self._shutdown_duty_cycle)
         self._duty_cycle.start()
@@ -40,29 +41,35 @@ class Heater:
         return cls._heater
 
     def _execute_duty_cycle(self) -> None:
-        log.info('Starting Heater duty cycle thread')
+        timeout = None
+        log.info(f'Thread {self._duty_cycle.name} starting')
         while self._run_duty_cycle:
-            if self._power_percent == 0:
+            power_percent = self._power_percent
+            if power_percent == 0:
                 with Heater._spi_lock:
                     Heater._spi.xfer(SPI_COMMAND_SET_HEATER_POWER_OFF)
                 self._power_on = False
                 timeout = None
-            elif self._power_percent == 100:
+                log.info('Heater off')
+            elif power_percent == 100:
                 with Heater._spi_lock:
                     Heater._spi.xfer(SPI_COMMAND_SET_HEATER_POWER_ON)
                 self._power_on = True
                 timeout = None
+                log.info('Heater on')
             else:
+                if timeout is None:
+                    log.info('Heater cycling')
                 if self._power_on:
                     with Heater._spi_lock:
                         Heater._spi.xfer(SPI_COMMAND_SET_HEATER_POWER_OFF)
                     self._power_on = False
-                    timeout = HEATER_DUTY_CYCLE_SECONDS * (100 - self._power_percent) / 100
+                    timeout = HEATER_DUTY_CYCLE_SECONDS * (100 - power_percent) / 100
                 else:
                     with Heater._spi_lock:
                         Heater._spi.xfer(SPI_COMMAND_SET_HEATER_POWER_ON)
                     self._power_on = True
-                    timeout = HEATER_DUTY_CYCLE_SECONDS * self._power_percent / 100
+                    timeout = HEATER_DUTY_CYCLE_SECONDS * power_percent / 100
             self._update_event.wait(timeout)
             self._update_event.clear()
 
@@ -70,7 +77,7 @@ class Heater:
         self._run_duty_cycle = False
         self._update_event.set()
         self._duty_cycle.join(1)
-        log.info('Heater duty cycle thread complete')
+        log.info(f'Thread {self._duty_cycle.name} complete')
 
     @property
     def power_percent(self) -> int:

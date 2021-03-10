@@ -112,8 +112,8 @@ class Filterwheel:
         self._max_filter_position = positions - 1
         self._max_position_delta = positions // 2
         self._min_position_delta = -self._max_position_delta
-        self._motion_thread = \
-            threading.Thread(name=f'fw{fw_id} motion', target=self._execute_move_on_event, daemon=True)
+        self._motion_thread = threading.Thread(target=self._execute_move_on_event, daemon=True)
+        self._motion_thread.name = f'filterwheel {fw_id} motion (0x{id(self._motion_thread):08X})'
         self._motion_thread_running = False
         self._exit_motion_thread = False
         self._motion_event = threading.Event()
@@ -202,7 +202,7 @@ class Filterwheel:
         self._stop_motion = True
         self._motion_event.set()
         self._motion_thread.join(1)
-        log.info(f'Filterwheel {self._axis.value} motion thread complete')
+        log.info(f'Thread {self._motion_thread.name} complete')
         self._set_motor_current(MOTOR_CURRENT_MIN)
         self._enable_motor(False)
 
@@ -393,13 +393,13 @@ class Filterwheel:
             raise MotionError(f'change_position() failed to move from {start_position} to {position}')
 
     def _execute_move_on_event(self) -> None:
-        log.info(f'Starting filterwheel {self._axis.value} motion thread')
+        log.info(f'Thread {self._motion_thread.name} starting')
         while not self._exit_motion_thread:
             self._motion_event.wait()
-            log.info(f'filterwheel {self._axis.value} motion thread signaled')
             self._motion_event.clear()
             if self._exit_motion_thread:
                 break
+            log.info(f'Thread {self._motion_thread.name} running')
             try:
                 if isinstance(self._move, tuple):
                     self._move[0](self._move[1], self._move[2])
