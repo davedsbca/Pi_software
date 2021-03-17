@@ -424,7 +424,7 @@ class Filterwheel:
             position = self._get_filter_position()
         return position
 
-    def get_environment(self) -> (int, float, float):
+    def get_environment(self) -> (float, float):
         with Filterwheel._spi_lock:
             temperature = self._get_temperature()
             humidity = self._get_humidity()
@@ -495,7 +495,7 @@ class Filterwheel:
         return True
 
     @classmethod
-    def position_or_stop_all(cls, position_list: typing.List[int], bidirectional_list: typing.List[int]) -> bool:
+    def position_or_stop_all(cls, position_list: typing.List[int], bidirectional_list: typing.List[bool]) -> bool:
         move_list = [position != -1 for position in position_list]
         if cls._is_motion_conflict(move_list):
             return False

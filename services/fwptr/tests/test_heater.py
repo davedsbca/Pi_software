@@ -9,7 +9,6 @@ from heater import Heater, SPI_COMMAND_SET_HEATER_POWER_ON, SPI_COMMAND_SET_HEAT
 
 # import logging
 # import sys
-# import time
 # log = logging.getLogger()
 # log.level = logging.DEBUG
 # formatter = logging.Formatter('%(asctime)s %(message)s', style='%')

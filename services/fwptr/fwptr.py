@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 import logging
 import os
+import sys
 import threading
 import time
 
@@ -14,14 +15,15 @@ from heater import Heater
 from system import System
 
 log = logging.getLogger()
-log.setLevel(os.environ.get('LOGLEVEL', 'INFO'))
-formatter = logging.Formatter('%(asctime)s %(message)s', style='%')
-formatter.converter = time.gmtime
-formatter.default_time_format = '%Y-%m-%dT%H:%M:%S'
-formatter.default_msec_format = '%s.%03dZ'
-handler = logging.StreamHandler()
-handler.setFormatter(formatter)
-log.addHandler(handler)
+if 'unittest' not in sys.modules.keys():
+    log.setLevel(os.environ.get('LOGLEVEL', 'INFO'))
+    formatter = logging.Formatter('%(asctime)s %(message)s', style='%')
+    formatter.converter = time.gmtime
+    formatter.default_time_format = '%Y-%m-%dT%H:%M:%S'
+    formatter.default_msec_format = '%s.%03dZ'
+    handler = logging.StreamHandler()
+    handler.setFormatter(formatter)
+    log.addHandler(handler)
 
 app = Flask(__name__)
 logging.getLogger('werkzeug').disabled = True
@@ -408,6 +410,20 @@ for id_fw in range(fw_count):
         }}
     )
 
+all_filterwheels_homing_busy_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'filterwheel is currently in motion',
+    'filterwheels': []
+}
+list_fw = all_filterwheels_homing_busy_dict['filterwheels']
+for id_fw in range(fw_count):
+    list_fw.append(
+        {'filterwheel': {
+            'id': id_fw,
+            'homing': True
+        }}
+    )
+
 
 @app.route('/filterwheels/homing', methods=['GET', 'PUT'])
 def all_filterwheels_homing():
@@ -437,11 +453,11 @@ def all_filterwheels_homing():
                 return is_not_bool('homing')
             home_list[fw_id] = homing
         if not Filterwheel.home_or_stop_all(home_list):
-            fw_list = all_filterwheels_homing_dict['filterwheels']
-            all_filterwheels_homing_dict['timestamp'] = get_timestamp()
+            fw_list = all_filterwheels_homing_busy_dict['filterwheels']
+            all_filterwheels_homing_busy_dict['timestamp'] = get_timestamp()
             for fw_id in range(fw_count):
                 fw_list[fw_id]['filterwheel']['homing'] = home_list[fw_id]
-            return resource_busy(all_filterwheels_homing_dict)
+            return resource_busy(all_filterwheels_homing_busy_dict)
     fw_list = all_filterwheels_homing_dict['filterwheels']
     all_filterwheels_homing_dict['timestamp'] = get_timestamp()
     for fw_id, fw in enumerate(filterwheels):
@@ -454,6 +470,20 @@ all_filterwheel_positions_dict = {
     'filterwheels': []
 }
 list_fw = all_filterwheel_positions_dict['filterwheels']
+for id_fw in range(fw_count):
+    list_fw.append(
+        {'filterwheel': {
+            'id': id_fw,
+            'position': -1
+        }}
+    )
+
+all_filterwheel_positions_busy_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'filterwheel is currently in motion',
+    'filterwheels': []
+}
+list_fw = all_filterwheel_positions_busy_dict['filterwheels']
 for id_fw in range(fw_count):
     list_fw.append(
         {'filterwheel': {
@@ -499,11 +529,11 @@ def all_filterwheel_positions():
                     return is_not_bool('shortest_path')
                 bidirectional_list[fw_id] = bidirectionally
         if not Filterwheel.position_or_stop_all(position_list, bidirectional_list):
-            fw_list = all_filterwheel_positions_dict['filterwheels']
-            all_filterwheel_positions_dict['timestamp'] = get_timestamp()
-            for fw_id in range(fw_count):
-                fw_list[fw_id]['filterwheel']['position'] = position_list[fw_id]
-            return resource_busy(all_filterwheel_positions_dict)
+            fw_list = all_filterwheel_positions_busy_dict['filterwheels']
+            all_filterwheel_positions_busy_dict['timestamp'] = get_timestamp()
+            for fw_id, fw in enumerate(filterwheels):
+                fw_list[fw_id]['filterwheel']['position'] = fw.get_position()
+            return resource_busy(all_filterwheel_positions_busy_dict)
     fw_list = all_filterwheel_positions_dict['filterwheels']
     all_filterwheel_positions_dict['timestamp'] = get_timestamp()
     for fw_id, fw in enumerate(filterwheels):
