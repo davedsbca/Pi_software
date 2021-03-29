@@ -39,6 +39,13 @@ SPI_COMMAND_SET_FAN_PWM = bytearray(b'\x55\x00'), bytearray(b'\x56\x00'), bytear
 
 
 class Fan:
+    """Represents a 2, 3 or 4 pin fan with an operating voltage between 5 and 20 VDC
+    and optional TAC and speed control
+
+    Note: a Fan object cannot be instantiated directly.  The number and type of
+    fans is directly tied to the physical hardware present.  Use the
+    :func:`~fan.Fan.get_fans` factory method to get an array of the appropriate Fan objects
+    """
     __instantiation_key = object()
     _spi = None
     _spi_lock = None
@@ -65,6 +72,12 @@ class Fan:
 
     @classmethod
     def get_fans(cls, spi: SpiDev, spi_lock: threading.Lock) -> typing.List['Fan']:
+        """Retrieves the available fans
+
+        :param spi: reference to an initialized SpiDev object
+        :param spi_lock: threading lock to serialize access to the SpiDev object
+        :return: Array of Fan objects representing the current hardware configuration
+        """
         cls._spi = spi
         cls._spi_lock = spi_lock
         cls._fans = []
@@ -85,6 +98,8 @@ class Fan:
 
     @classmethod
     def save_configuration(cls) -> None:
+        """Stores the current fan settings in persistent storage
+        """
         for fan, config in zip(cls._fans, FAN_CONFIG['fans']):
             config = config['fan']
             config['id'] = fan.id
@@ -100,6 +115,11 @@ class Fan:
 
     @staticmethod
     def _vdc_to_raw_value(vdc: float) -> int:
+        """Converts VDC to raw DAC register value
+
+        :param vdc: DC voltage in volts
+        :return: DAC register byte value
+        """
         if vdc == 0.0:
             return FAN_VDC_MIN_RAW_VALUE
         x = 63 + round((1.52 - vdc) / 0.1711)
@@ -107,12 +127,21 @@ class Fan:
 
     @staticmethod
     def _raw_value_to_vdc(raw_value: int) -> float:
+        """Converts raw DAC register value to VDC
+
+        :param raw_value: DAC register byte value
+        :return: DC voltage in volts
+        """
         if raw_value == FAN_VDC_MIN_RAW_VALUE:
             return 0.0
         x = raw_value if raw_value < FAN_VDC_MIN_RAW_VALUE else raw_value - 128
         return (63 - x) * 0.1711 + 1.52
 
     def get_rpm(self) -> int:
+        """Retrieves current fan speed from TAC sensor
+
+        :return: current fan speed in revolutions per minute
+        """
         if self.pins == 2:
             return 0
         with Fan._spi_lock:
@@ -121,6 +150,11 @@ class Fan:
         return round(3000000.0 / tac) if tac > FAN_TAC_MIN_RAW_VALUE else 0
 
     def change_fan_settings(self, enable: bool, speed_percent: int) -> None:
+        """Enables, disables and/or changes speed of fan
+
+        :param enable: True to enable fan, False to disable fan
+        :param speed_percent: desired fan speed as percent of maximum
+        """
         fan_id = self.id
         if self.enabled and not enable:
             set_fan_vdc = SPI_COMMAND_SET_FAN_VDC[fan_id]

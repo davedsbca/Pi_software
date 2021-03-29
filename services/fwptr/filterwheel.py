@@ -21,6 +21,7 @@ MOTOR_USTEP_IO_BASE_ADDR = 0x01
 MOTOR_CURRENT_IO_BASE_ADDR = 0x02
 MOTOR_ENABLED_NOT_RESET = 0x00
 MOTOR_DISABLED_AND_RESET = 0x03
+MOTOR_ENABLE_TIME_SECS = 0.3
 MOTOR_CURRENT_MIN = 0.0
 MOTOR_CURRENT_MAX = 2.5
 MOTOR_STEPS_PER_REV = 200
@@ -50,7 +51,13 @@ log = logging.getLogger()
 
 
 class Microstepping:
-    steps = {
+    """Represents a motor microstepping setting
+
+    :param int step: motor microsteps per step
+    """
+
+    # maps microsteps to motor driver register value
+    _steps = {
         2:   0b1111,
         4:   0b1110,
         8:   0b1101,
@@ -70,31 +77,43 @@ class Microstepping:
     }
 
     def __init__(self, step: int):
-        self._value = Microstepping.steps[step]
+        self._value = Microstepping._steps[step]
         self._step = step
 
     @property
     def step(self):
+        """Returns microsteps"""
         return self._step
 
     @property
     def value(self):
+        """Returns motor driver register value"""
         return self._value
 
 
 class SensorError(Exception):
+    """Indicates an illegal sensor value was detected"""
     pass
 
 
 class MotionError(Exception):
+    """Indicates the filterwheel failed to move as commanded"""
     pass
 
 
 class MotionStopped(Exception):
+    """Indicates a commanded filterwheel move was stopped by user request"""
     pass
 
 
 class Filterwheel:
+    """Represents a 9, 11 or 14 position filterwheel
+
+    Note: a Filterwheel object cannot be instantiated directly.  The number and type of
+    filterwheels is directly tied to the physical hardware present.  Use the
+    :func:`~filterwheel.Filterwheel.get_filterwheels` factory method to get an array of
+    the appropriate Filterwheel objects
+    """
     __instantiation_key = object()
     _pmd = None
     _pmd_lock = None
@@ -135,6 +154,14 @@ class Filterwheel:
     def get_filterwheels(
         cls, pmd: PMDAxisInterface, pmd_lock: threading.Lock, spi: SpiDev, spi_lock: threading.Lock
     ) -> typing.List['Filterwheel']:
+        """Retrieves the available filterwheels
+
+        :param pmd: reference to an initialized PMDAxisInterface object
+        :param pmd_lock: threading lock to serialize access to the PMDAxisInterface object
+        :param spi: reference to an initialized SpiDev object
+        :param spi_lock: threading lock to serialize access to the SpiDev object
+        :return: Array of Filterwheel objects representing the current hardware configuration
+        """
         cls._pmd = pmd
         cls._pmd_lock = pmd_lock
         cls._spi = spi
@@ -152,6 +179,11 @@ class Filterwheel:
 
     @classmethod
     def _is_motion_conflict(cls, move_list: typing.List[bool]) -> bool:
+        """Tests whether any of the indicated filterwheels are already in motion
+
+        :param move_list: list of boolean values, True if there is a desire to move the corresponding filterwheel
+        :return: True if any of the filterwheels to be moved are already moving
+        """
         move_list_copy = move_list.copy()
         conflict = False
         for fw_id, move in enumerate(move_list_copy):
@@ -165,12 +197,20 @@ class Filterwheel:
         return conflict
 
     def _enable_motor(self, enable: bool) -> None:
+        """Controls power to filterwheel's motor
+
+        :param enable: True to provide power to motor, False to cut power to motor
+        """
         mode = MOTOR_ENABLED_NOT_RESET if enable else MOTOR_DISABLED_AND_RESET
         Filterwheel._pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + 4 * self._axis.value, mode)
         if enable:
-            time.sleep(0.3)
+            time.sleep(MOTOR_ENABLE_TIME_SECS) # minimum time required to allow motor to fully energize
 
     def _set_motor_current(self, current: float) -> None:
+        """Sets filterwheel's motor drive current
+
+        :param current: motor drive current in amps
+        """
         if current < MOTOR_CURRENT_MIN or current > MOTOR_CURRENT_MAX:
             raise ValueError(
                     f'current = {current} out of range [{MOTOR_CURRENT_MIN} - {MOTOR_CURRENT_MAX}]'
@@ -179,9 +219,17 @@ class Filterwheel:
         Filterwheel._pmd.WriteIO(MOTOR_CURRENT_IO_BASE_ADDR + 4 * self._axis.value, raw_value)
 
     def _set_motor_microstepping(self, microstepping: Microstepping) -> None:
+        """Controls microstepping of filterwheel's motor
+
+        :param microstepping: reference to Microstepping object representing microsteps per step
+        """
         Filterwheel._pmd.WriteIO(MOTOR_USTEP_IO_BASE_ADDR + 4 * self._axis.value, microstepping.value)
 
     def _get_motor_position(self) -> int:
+        """Retrieves current physical step position of filterwheel's motor
+
+        :return: current physical step position of filterwheel's motor in full steps
+        """
         position = Filterwheel._pmd.GetActualPosition(self._axis)
         if MOTOR_MICROSTEPPING == 1:
             return position
@@ -190,6 +238,10 @@ class Filterwheel:
         return int((position + MOTOR_MICROSTEPPING / 2) // MOTOR_MICROSTEPPING)
 
     def _move_motor_to_position(self, position: int) -> None:
+        """Moves filterwheel's motor to the specified full step position
+
+        :param position: target physical step position of filterwheel's motor in full steps
+        """
         self._set_motor_current(MOTOR_DRIVE_CURRENT_AMPS)
         self._enable_motor(True)
         axis = self._axis
@@ -198,6 +250,8 @@ class Filterwheel:
         pmd.Update(axis)
 
     def _shutdown_filterwheel(self) -> None:
+        """ Releases all system resources used by Filterwheel object and cuts power to filterwheel's motor
+        """
         self._exit_motion_thread = True
         self._stop_motion = True
         self._motion_event.set()
@@ -207,6 +261,10 @@ class Filterwheel:
         self._enable_motor(False)
 
     def _get_filter_position(self) -> int:
+        """Retrieves current filter position of filterwheel from the filter position sensor
+
+        :return: filter position
+        """
         command = SPI_COMMAND_READ_FW_POSITION[self._axis.value]
         response = Filterwheel._spi.xfer(command)
         position = response[2]
@@ -221,6 +279,11 @@ class Filterwheel:
         return position
 
     def _validate_crc8_checksum(self, data: list) -> None:
+        """Performs CRC8 checksum validation on SHT21 sensor data
+
+        :param data: list of three 8-bit values received from SHT21 sensor
+        :raises SensorError: if CRC8 checksum validation fails
+        """
         crc = 0
         for i in range(2):
             crc = crc ^ data[i]
@@ -233,6 +296,10 @@ class Filterwheel:
             raise SensorError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._axis.value}')
 
     def _get_temperature(self) -> float:
+        """Retrieves current temperature from filterwheel's SHT21 sensor
+
+        :return: temperature in degrees Celsius
+        """
         command = SPI_COMMAND_READ_FW_TEMPERATURE[self._axis.value]
         response = Filterwheel._spi.xfer(command)
         self._validate_crc8_checksum(response[2:])
@@ -240,6 +307,10 @@ class Filterwheel:
         return -46.85 + (175.72 * st) / 65536  # temperature conversion formula from SHT21 datasheet
 
     def _get_humidity(self) -> float:
+        """Retrieves current relative humidity from filterwheel's SHT21 sensor
+
+        :return: percent relative humidity
+        """
         command = SPI_COMMAND_READ_FW_HUMIDITY[self._axis.value]
         response = Filterwheel._spi.xfer(command)
         self._validate_crc8_checksum(response[2:])
@@ -247,6 +318,10 @@ class Filterwheel:
         return -6.0 + (125.0 * srh) / 65536  # humidity conversion formula from SHT21 datasheet
 
     def _wait_for_motion_complete(self) -> None:
+        """Polls motion controller until commanded filterwheel move is complete
+
+        :raises MotionStopped: if motion was stopped by user request
+        """
         axis = self._axis
         pmd = Filterwheel._pmd
         pmd_lock = Filterwheel._pmd_lock
@@ -266,6 +341,10 @@ class Filterwheel:
             raise MotionStopped('stop command received -- motion terminated')
 
     def _center_in_next_detent(self) -> None:
+        """Moves filterwheel in a forward direction to the center of the next detent
+
+        :raises MotionError: if filterwheel fails to center in the next detent
+        """
         axis = self._axis
         pmd = Filterwheel._pmd
         pmd_lock = Filterwheel._pmd_lock
@@ -305,6 +384,8 @@ class Filterwheel:
             pmd.SetActualPosition(axis, round(self._steps_per_position * position * MOTOR_MICROSTEPPING))
 
     def _move_to_next_detent(self) -> None:
+        """Moves filterwheel in a forward direction to the next filter position
+        """
         axis = self._axis
         pmd = Filterwheel._pmd
         pmd_lock = Filterwheel._pmd_lock
@@ -317,6 +398,10 @@ class Filterwheel:
         self._wait_for_motion_complete()
 
     def _home(self) -> None:
+        """Moves filterwheel in a forward direction to the home position
+
+        :raises MotionError: if filterwheel fails to move to the home position
+        """
         axis = self._axis
         pmd = Filterwheel._pmd
         pmd_lock = Filterwheel._pmd_lock
@@ -349,6 +434,12 @@ class Filterwheel:
             pmd.ClearPositionError(axis)
 
     def _change_position(self, position: int, bidirectionally: bool) -> None:
+        """Move filterwheel to the specified filter position
+
+        :param position: filter position to move to
+        :param bidirectionally: True to allow moving in reverse direction if it requires less position changes
+        :raises MotionError: if filterwheel fails to move to the specified position
+        """
         axis = self._axis
         pmd = Filterwheel._pmd
         pmd_lock = Filterwheel._pmd_lock
@@ -393,6 +484,8 @@ class Filterwheel:
             raise MotionError(f'change_position() failed to move from {start_position} to {position}')
 
     def _execute_move_on_event(self) -> None:
+        """Method invoked by the run method of the motion thread of each filterwheel
+        """
         log.info(f'Thread {self._motion_thread.name} starting')
         while not self._exit_motion_thread:
             self._motion_event.wait()
@@ -418,6 +511,10 @@ class Filterwheel:
                 self._stop_motion = False
 
     def get_position(self) -> int:
+        """Returns current filter position of filterwheel or 808 if the filterwheel is in motion
+
+        :return: filter position or 808 if the filterwheel is in motion
+        """
         if self._motion_thread_running:
             return 808
         with Filterwheel._spi_lock:
@@ -425,12 +522,21 @@ class Filterwheel:
         return position
 
     def get_environment(self) -> (float, float):
+        """Returns current temperature and relative humidity readings from filterwheel's sensor
+
+        :return: temperature in degrees Celsius, percent relative humidity
+        """
         with Filterwheel._spi_lock:
             temperature = self._get_temperature()
             humidity = self._get_humidity()
         return temperature, humidity
 
     def get_status(self) -> (int, float, float):
+        """Returns current position, temperature and relative humidity of filterwheel
+
+        :return: filter position or 808 if the filterwheel is in motion, temperature in degrees Celsius,
+         percent relative humidity
+        """
         position = 808 if self._motion_thread_running else -1
         with Filterwheel._spi_lock:
             if position == -1:
@@ -440,6 +546,10 @@ class Filterwheel:
         return position, temperature, humidity
 
     def home(self) -> bool:
+        """Causes filterwheel to start moving to its home position
+
+        :return: False if filterwheel is already busy moving, otherwise True
+        """
         if self._motion_thread_running:
             return False
         with Filterwheel._threading_lock:
@@ -451,6 +561,8 @@ class Filterwheel:
         return True
 
     def stop(self) -> None:
+        """Causes a moving filterwheel to immediately stop moving
+        """
         if not self._motion_thread_running:
             return
         with Filterwheel._threading_lock:
@@ -461,6 +573,12 @@ class Filterwheel:
             Filterwheel._pmd.SetStopMode(self._axis, PMDStopMode.ABRUPT_STOP)
 
     def change_position(self, position: int, bidirectionally=False) -> bool:
+        """Causes filterwheel to start moving to the specified position
+
+        :param position: filter position to move to
+        :param bidirectionally: optional, True to allow moving in reverse direction if it requires less position changes
+        :return: False if filterwheel is already busy moving, otherwise True
+        """
         if self._motion_thread_running:
             return False
         with Filterwheel._threading_lock:
@@ -473,6 +591,13 @@ class Filterwheel:
 
     @classmethod
     def home_or_stop_all(cls, home_list: typing.List[bool]) -> bool:
+        """Causes all filterwheels to simultaneously start moving to their home positions or stop if currently moving
+
+        :param home_list: list of boolean values where True indicates the corresponding filterwheel is to start moving
+                          to its home position and False indicates the corresponding filterwheel is to stop moving
+                          immediately
+        :return: False if any filterwheel requested to home is already busy moving, otherwise True
+        """
         if cls._is_motion_conflict(home_list):
             return False
         with cls._threading_lock:
@@ -496,6 +621,15 @@ class Filterwheel:
 
     @classmethod
     def position_or_stop_all(cls, position_list: typing.List[int], bidirectional_list: typing.List[bool]) -> bool:
+        """Causes all filterwheels to simultaneously start moving to the specified positions or stop if currently moving
+
+        :param position_list: list of integer values where values >= 0 indicate the filter position the corresponding
+                              filterwheel is to start moving to and -1 indicates the corresponding filterwheel is
+                              to stop moving immediately
+        :param bidirectional_list: list of boolean values where True indicates the corresponding filterwheel is allowed
+                                   to move in the reverse direction if it requires less position changes
+        :return: False if any filterwheel requested to change position is already busy moving, otherwise True
+        """
         move_list = [position != -1 for position in position_list]
         if cls._is_motion_conflict(move_list):
             return False

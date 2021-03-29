@@ -16,6 +16,15 @@ log = logging.getLogger()
 
 
 class Heater:
+    """Represents a 24V heating element which can be switched on or off
+
+    The heater has a power setting which controls the amount of time it is
+    switched on during a fixed duty cycle
+
+    Note: a Heater object cannot be instantiated directly.  The heater
+    is directly tied to the physical hardware present.  Use the
+    :func:`~heater.Heater.get_heater` factory method to get the Heater object
+    """
     __instantiation_key = object()
     _spi = None
     _spi_lock = None
@@ -35,12 +44,18 @@ class Heater:
 
     @classmethod
     def get_heater(cls, spi: SpiDev, spi_lock: threading.Lock) -> Heater:
+        """Retrieves the heater object instance
+
+        :return: the Heater object representing the heating element
+        """
         cls._spi = spi
         cls._spi_lock = spi_lock
         cls._heater = Heater(cls.__instantiation_key)
         return cls._heater
 
     def _execute_duty_cycle(self) -> None:
+        """Method invoked by the run method of the duty cycle thread of the heater
+        """
         timeout = None
         log.info(f'Thread {self._duty_cycle.name} starting')
         while self._run_duty_cycle:
@@ -74,13 +89,21 @@ class Heater:
             self._update_event.clear()
 
     def _shutdown_duty_cycle(self) -> None:
+        """ Releases all system resources used by Heater object and cuts power to the heater
+        """
         self._run_duty_cycle = False
         self._update_event.set()
         self._duty_cycle.join(1)
+        if self._power_on:
+            with Heater._spi_lock:
+                Heater._spi.xfer(SPI_COMMAND_SET_HEATER_POWER_OFF)
+            log.info('Heater off')
         log.info(f'Thread {self._duty_cycle.name} complete')
 
     @property
     def power_percent(self) -> int:
+        """Current heater power setting as percent of maximum power (0 - 100)
+        """
         return self._power_percent
 
     @power_percent.setter
