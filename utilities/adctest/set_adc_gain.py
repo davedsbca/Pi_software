@@ -1,7 +1,7 @@
 import spidev
 import sys
 
-range = {
+v_range = {
     0x00: (1, '5'),
     0x01: (2, '2.5'),
     0x02: (4, '1.25'),
@@ -15,7 +15,7 @@ range = {
 def show_usage():
     print('usage: set_adc_gain <gain>\n  where <gain> is')
     print('    value  mult   full scale input voltage')
-    for g, v in range.items():
+    for g, v in v_range.items():
         print(f'    {g:#04x} = x {v[0]:<2} = +/- {v[1]}V')
   
 if len(sys.argv) != 2:
@@ -31,9 +31,9 @@ spi = spidev.SpiDev()
 spi.open(0, 1)
 spi.max_speed_hz = 8333333
 
-response = spi.xfer([0x3c, gain])
+response = spi.xfer([0x2c, gain])
 print(f'gain is now {gain:#04x} = ', end='')
-m, v = range.get(gain, (0, 'unknown'))
+m, v = v_range.get(gain, (0, 'unknown'))
 if m == 0:
     print(v)
 else:

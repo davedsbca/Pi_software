@@ -1,6 +1,8 @@
-#Manual Installation Instructions
+# Manual Installation Instructions
 
-1\. As ```root```, create the following directory structure, owner ```eng```, group ```eng```:
+## As ```root```,
+
+1\. Create the following directory structure, owner ```eng```, group ```eng```:
 
 ```
  /lco/
@@ -10,7 +12,7 @@
  |---www/
 ```
 
-As user ```eng```,
+## As user ```eng```,
 
 2\. Copy ```.../Pi_software/services/fwptr/*.py``` to ```/lco/bin```
 
@@ -100,7 +102,7 @@ fan.conf
  } } } ] }
 ```
 
-As ```root```
+## As ```root```,
 
 7\. Create a text file ```/etc/systemd/system/fwptr.service``` with the following contents:
 

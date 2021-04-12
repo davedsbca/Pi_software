@@ -1,0 +1,3 @@
+pyserial
+spidev
+/home/eng/Projects/Pi_software/libraries/PY-Motion
