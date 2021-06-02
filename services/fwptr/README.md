@@ -44,7 +44,7 @@
  offload-threads = 3
 ```
 
-6\. Make sure ```/lco/etc/``` contains text files ```filterwheel.conf``` and ```fan.conf``` with the appropriate contents.  Examples below:
+6\. Make sure ```/lco/etc/``` contains the text file ```filterwheel.conf``` with the appropriate contents.  Example below:
 
 filterwheel.conf
 ```
@@ -60,46 +60,6 @@ filterwheel.conf
        "positions":14
    }}}
  ]}
-```
-
-fan.conf
-```
- { "fans": [
-     { "fan": {
-         "id": 0,
-         "type": {
-           "pins": 4,
-           "vdc": 12.0,
-           "speed_ctrl": "pwm"
-         },
-         "settings": {
-           "enabled": false,
-           "speed_percent": 0
-     } } },
-     {
-       "fan": {
-         "id": 1,
-         "type": {
-           "pins": 2,
-           "vdc": 0.0,
-           "speed_ctrl": "none"
-         },
-         "settings": {
-           "enabled": false,
-           "speed_percent": 0
-     } } },
-     {
-       "fan": {
-         "id": 2,
-         "type": {
-           "pins": 2,
-           "vdc": 0.0,
-           "speed_ctrl": "none"
-         },
-         "settings": {
-           "enabled": false,
-           "speed_percent": 0
- } } } ] }
 ```
 
 ## As ```root```,

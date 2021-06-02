@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <title>PTR Filterwheel Controller</title>
+        <link rel="stylesheet" type="text/css" href="style.css"/>
+        <script type="text/javascript" src="jquery-3.5.1.min.js"></script>
+        <script type="text/javascript" src="mindmup-editabletable.min.js"></script>
+        <script type="text/javascript" src="script.js"></script>
+    </head>
+    <body>
+        <h1>PTR Filterwheel Controller</h1>
+        <p>
+        <h2><u>System Status</u></h2>
+        <div style="margin-left:20px">
+        <table id="Status">
+            <colgroup>
+                <col><col style="width:32ch"><col>
+            </colgroup>
+            <tr><th>Software version:<td class="sw_version">-.-.-</tr>
+            <tr><th>Firmware version:<td class="fw_version">-.-.-</tr>
+            <tr><th>Time:<td class="time">-</tr>
+            <tr><th>Uptime:<td class="uptime">-</tr>
+            <tr><th>Total memory:<td class="mem_total">-<th class="units">kb</tr>
+            <tr><th>Free memory:<td class="mem_free">-<th class="units">kb</tr>
+            <tr><th>Available memory:<td class="mem_available">-<th class="units">kb</tr>
+            <tr><th>Total swap:<td class="swap_total">-<th class="units">kb</tr>
+            <tr><th>Free swap:<td class="swap_free">-<th class="units">kb</tr>
+            <tr><th>Load average 1 min:<td class="loadavg_1min">-</tr>
+            <tr><th>Load average 5 min:<td class="loadavg_5min">-</tr>
+            <tr><th>Load average 15 min:<td class="loadavg_15min">-</tr>
+            <tr><th><td><button id="StatusRefresh">Refresh</button></tr>
+        </table>
+        </div>
+        <h2><u>Filterwheels</u></h2>
+        <div style="margin-left:20px">
+        <table id="Filterwheels">
+            <tr>
+                <td><table id="fw_0" class="editable" style="width:32ch">
+                    <tr><th colspan=3 style="text-align:center"><big>Filterwheel 0</big></tr>
+                    <tr><th colspan=3 style="text-align:center"><big>Front (starlight side)</big></tr>
+                    <tr><th>Type:<td class="fw_0_type">__<th class="units">position</tr>
+                    <tr><th>Temperature:<td class="fw_0_temp">___.__<th class="units">&degC</tr>
+                    <tr><th>Relative&nbsp;humidity:<td class="fw_0_hum">___.__<th class="units">%</tr>
+                    <tr><th>Current&nbsp;position:<td class="fw_0_pos" style="width:8ch">________</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fw_0_refresh">Refresh</button></tr>
+                    <tr><td colspan=3>&nbsp;</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fw_0_home">Home Filterwheel</button></tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="fw_0_move">Move to Position</button>
+                            <td class="fw_0_move editable" style="width:2ch">__
+                        </tr></table>
+                    </tr>
+                </table>
+                <td><table id="fw_1" class="editable" style="width:32ch">
+                    <tr><th colspan=3 style="text-align:center"><big>Filterwheel 1</big></tr>
+                    <tr><th colspan=3 style="text-align:center"><big>Back (camera side)</big></tr>
+                    <tr><th>Type:<td class="fw_1_type">__<th class="units">position</tr>
+                    <tr><th>Temperature:<td class="fw_1_temp">___.__<th class="units">&degC</tr>
+                    <tr><th>Relative&nbsp;humidity:<td class="fw_1_hum">___.__<th class="units">%</tr>
+                    <tr><th>Current&nbsp;position:<td class="fw_1_pos">________</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fw_1_refresh">Refresh</button></tr>
+                    <tr><td colspan=3>&nbsp;</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fw_1_home">Home Filterwheel</button></tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="fw_1_move">Move to Position</button>
+                            <td class="fw_1_move editable" style="width:2ch">__
+                        </tr></table>
+                    </tr>
+                </table>
+            </tr>
+            <tr><td colspan=2>&nbsp;</tr>
+            <tr><td colspan=2 class="fw_err_msg" style="text-align:left">&nbsp;</tr>
+        </table>
+        </div>
+        <h2><u>Fans</u></h2>
+        <div style="margin-left:20px">
+        <table id="Fans">
+            <tr>
+                <td style="vertical-align:top"><table id="fan_0" class="editable" style="width:28ch">
+                    <tr><th colspan=3 style="text-align:center"><big>Fan 0</big></tr>
+                    <tr><th>Type:<td class="fan_0_type">_____________</tr>
+                    <tr><th>State:<td class="fan_0_state">________</tr>
+                    <tr><th>Speed:<td class="fan_0_rpm">____<th class="units">rpm</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fan_0_refresh">Refresh</button></tr>
+                    <tr><td colspan=3>&nbsp;</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fan_0_toggle">Enable Fan</button></tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:10ch"><button id="fan_0_setspeed">Set Speed</button>
+                            <td class="fan_0_speed editable" style="width:3ch">___<th style="width:1ch">%
+                        </tr></table>
+                    </tr>
+                </table>
+                <td style="vertical-align:top"><table id="fan_1" class="editable" style="width:28ch">
+                    <tr><th colspan=3 style="text-align:center"><big>Fan 1</big></tr>
+                    <tr><th>Type:<td class="fan_1_type">_____________</tr>
+                    <tr><th>State:<td class="fan_1_state">________</tr>
+                    <tr><th>Speed:<td class="fan_1_rpm">____<th class="units">rpm</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fan_1_refresh">Refresh</button></tr>
+                    <tr><td colspan=3>&nbsp;</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fan_1_toggle">Enable Fan</button></tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:10ch"><button id="fan_1_setspeed">Set Speed</button>
+                            <td class="fan_1_speed editable" style="width:3ch">___<th style="width:1ch">%
+                        </tr></table>
+                    </tr>
+                </table>
+                <td style="vertical-align:top"><table id="fan_2" class="editable" style="width:28ch">
+                    <tr><th colspan=3 style="text-align:center"><big>Fan 2</big></tr>
+                    <tr><th>Type:<td class="fan_2_type">_____________</tr>
+                    <tr><th>State:<td class="fan_2_state">________</tr>
+                    <tr><th>Speed:<td class="fan_2_rpm">____<th class="units">rpm</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fan_2_refresh">Refresh</button></tr>
+                    <tr><td colspan=3>&nbsp;</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fan_2_toggle">Enable Fan</button></tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:10ch"><button id="fan_2_setspeed">Set Speed</button>
+                            <td class="fan_2_speed editable" style="width:3ch">___<th style="width:1ch">%
+                        </tr></table>
+                    </tr>
+                </table>
+            </tr>
+            <tr><td colspan=2>&nbsp;</tr>
+            <tr><td colspan=2 class="fan_err_msg" style="text-align:left">&nbsp;</tr>
+        </table>
+        </div>
+        <h2><u>Heater</u></h2>
+        <div style="margin-left:20px">
+        <table id="Heater">
+            <tr>
+                <td><table id="heater_0" class="editable" style="width:32ch">
+                    <tr><th>Heater Power:<td class="htr_power" style="width:3ch">___<th class="units" style="width:9ch">%</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="htr_refresh">Refresh</button></tr>
+                    <tr><td colspan=3>&nbsp;</tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:17ch"><button id="htr_setpower">Set Heater Power</button>
+                            <td class="htr_setting editable" style="width:3ch">___<th style="width:1ch">%
+                        </tr></table>
+                    </tr>
+                </table>
+            </tr>
+            <tr><td colspan=2>&nbsp;</tr>
+            <tr><td colspan=2 class="htr_err_msg" style="text-align:left;width:48ch">&nbsp;</tr>
+        </table>
+        </div>
+        <a href="api-doc.html">API Documentation</a>
+    </body>
+</html>

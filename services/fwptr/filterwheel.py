@@ -127,6 +127,8 @@ class Filterwheel:
             raise TypeError('Filterwheel instantiation prohibited; use factory method get_filterwheels')
         self._axis = axis = PMDAxis(fw_id)
         self.filter_positions = positions
+        if positions == 9:
+            positions = 11  # a 9 position filterwheel is really an 11 position filterwheel
         self._steps_per_position = FW_STEPS_PER_REV / positions
         self._max_filter_position = positions - 1
         self._max_position_delta = positions // 2
@@ -459,14 +461,15 @@ class Filterwheel:
         if bidirectionally:
             position = self._max_filter_position if position == 0 else position - 1
         delta = position - start_position
+        positions = self._max_filter_position + 1
         if bidirectionally:
             if delta > self._max_position_delta:
-                delta -= self.filter_positions
+                delta -= positions
             elif delta < self._min_position_delta:
-                delta += self.filter_positions
+                delta += positions
         else:
             if delta < 0:
-                delta += self.filter_positions
+                delta += positions
         with pmd_lock:
             pmd.ResetEventStatus(axis, PMDEventStatus(0))
             pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
@@ -519,6 +522,8 @@ class Filterwheel:
             return 808
         with Filterwheel._spi_lock:
             position = self._get_filter_position()
+        if self.filter_positions == 9 and position != 0:
+            position -= 1
         return position
 
     def get_environment(self) -> (float, float):
@@ -543,6 +548,8 @@ class Filterwheel:
                 position = self._get_filter_position()
             temperature = self._get_temperature()
             humidity = self._get_humidity()
+        if self.filter_positions == 9 and position != 0:
+            position -= 1
         return position, temperature, humidity
 
     def home(self) -> bool:
@@ -585,6 +592,8 @@ class Filterwheel:
             if self._motion_thread_running:
                 return False
             self._motion_thread_running = True
+            if self.filter_positions == 9 and position != 0:
+                position += 1
             self._move = (self._change_position, position, bidirectionally)
         self._motion_event.set()
         return True
@@ -639,6 +648,8 @@ class Filterwheel:
             for fw, position, bidirectionally in zip(cls._filterwheels, position_list, bidirectional_list):
                 if position != -1:
                     fw._motion_thread_running = True
+                    if fw.filter_positions == 9 and position != 0:
+                        position += 1
                     fw._move = (fw._change_position, position, bidirectionally)
                 else:
                     if fw._motion_thread_running:

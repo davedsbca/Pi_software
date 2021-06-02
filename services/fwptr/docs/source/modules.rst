@@ -5,5 +5,3 @@ fwptr
    :maxdepth: 4
 
    filterwheel
-   fan
-   heater
