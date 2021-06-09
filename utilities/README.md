@@ -47,15 +47,17 @@ between scripts and services.
 ## mctest/
 |file|description|
 |---:|---|
-|`get_motor_control.py`|Shows current motor driver control register setting.|
-|`get_pmd_sense.py`|Shows current motion controller signal sense register setting.|
-|`get_pmd_status.py`|Shows current motion controller signal status register value.|
+|`confaxis.py`|Shows or configures PMD motor axis properties.|
+|`currents.conf`|Configuration file for maintaining motor drive and hold current settings.|
+|`currents.py`|Support methods for maintaining motor drive and hold current settings.  Used by other scripts in this directory.|
 |`mcversion.py`|Displays information about the motion conroller.  Use this to test basic communicaton with the motion controller.|
+|`microstepping.py`|Support methods for getting and setting motor microstepping.  Used by other scripts in this directory.|
+|`moveaxis.py`|Utility for moving PMD motor axes.|
 |`PMDReadIO.py`|Reads a value from the motion controller's user-defined I/O address space.|
 |`PMDWriteIO.py`|Writes a value to the motion controller's user-defined I/O address space.|
 |`reset_pmd.py`|Resets the motion controller.|
-|`set_motor_control.py`|Changes motor driver control register setting.|
-|`set_pmd_sense.py`|Changes motion controller signal sense register setting.|
+|`showaxis.py`|Shows PMD motor axis state.|
+|`state.py`|Support methods for showing PMD motor axis state.  Used by other scripts in this directory.|
 ## programfpga/
 |file|description|
 |---:|---|
