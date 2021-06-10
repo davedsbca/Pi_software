@@ -149,7 +149,7 @@ class Filterwheel:
         self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
         self._enable_motor(MOTOR_HOLD_CURRENT_AMPS > 0.0)
         atexit.register(self._shutdown_filterwheel)
-        log.info(f'Filterwheel {fw_id} has {positions} positions')
+        log.info(f'Filterwheel {fw_id} has {self.filter_positions} positions')
         self._motion_thread.start()
 
     @classmethod
@@ -548,7 +548,7 @@ class Filterwheel:
                 position = self._get_filter_position()
             temperature = self._get_temperature()
             humidity = self._get_humidity()
-        if self.filter_positions == 9 and position != 0:
+        if self.filter_positions == 9 and position != 0 and position != 808:
             position -= 1
         return position, temperature, humidity
 
