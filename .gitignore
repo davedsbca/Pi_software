@@ -5,3 +5,4 @@
 **/__pycache__/*
 *.jed
 *.pyc
+*.egg-info
