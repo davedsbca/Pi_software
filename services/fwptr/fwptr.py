@@ -561,6 +561,29 @@ def get_all_filterwheel_environs():
     return all_filterwheel_environs_dict
 
 
+all_filterwheel_sensors_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'filterwheels': []
+}
+list_fw = all_filterwheel_sensors_dict['filterwheels']
+for id_fw in range(fw_count):
+    list_fw.append(
+        {'filterwheel': {
+            'id': id_fw,
+            'sensors': ' -  -  -  -  -  -  -  -- ----'
+        }}
+    )
+
+
+@app.route('/filterwheels/sensors', methods=['GET'])
+def get_all_filterwheel_sensors():
+    fw_list = all_filterwheel_sensors_dict['filterwheels']
+    all_filterwheel_sensors_dict['timestamp'] = get_timestamp()
+    for fw_id, fw in enumerate(filterwheels):
+        fw_list[fw_id]['filterwheel']['sensors'] = fw.get_sensors()
+    return all_filterwheel_sensors_dict
+
+
 del list_fw
 del id_fw
 del ref_fw

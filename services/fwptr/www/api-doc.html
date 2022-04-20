@@ -34,7 +34,7 @@ table.explain td:nth-child(2){padding-left:2ch}
 <div class="w3-container" style="margin-left:25%">
 <div class="w3-container w3-indigo" id="apiTop">
   <h1>PTR filter wheel Pi Controller API</h1>
-  v0.3.0 - last update 01 June 2021
+  v1.1.0 - last update 20 April 2022
 </div>
 <p>The 0m4 Pi Controller API provides configuration and control of:</p>
 <ul>
@@ -79,7 +79,10 @@ on the controller from a bash prompt.</p>
 <td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
 <tr><td><code><i>position</i></code>
 <td>integer [0 - (total count of possible positions - 1)] = filterwheel position<br>
--1 = unknown position<br>808 = filterwheel in motion
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024-1151 = position error<br>
+where the value is 1024 (bit 10) plus the state of all sensors in seven bits:
+detent (bit 6), even (bit 5), odd (bit 4), and four position bits (bits 3-0)
 <tr><td><code><i>temperature</i></code>
 <td>floating point value [-46.85 - 128.87] in degrees Celsius
 <tr><td><code><i>humidity</i></code>
@@ -310,7 +313,10 @@ Content-Type: application/json
 <table class="w3-table explain">
 <tr><td><code><i>position</i></code>
 <td>integer [0 - (total count of possible positions - 1)] = filterwheel position<br>
--1 = unknown position<br>808 = filterwheel in motion
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024-1151 = position error<br>
+where the value is 1024 (bit 10) plus the state of all sensors in seven bits:
+detent (bit 6), even (bit 5), odd (bit 4), and four position bits (bits 3-0)
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
@@ -490,7 +496,10 @@ Content-Type: application/json
 <td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
 <tr><td><code><i>position</i></code>
 <td>integer [0 - (total count of possible positions - 1)] = filterwheel position<br>
--1 = unknown position<br>808 = filterwheel in motion
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024-1151 = position error<br>
+where the value is 1024 (bit 10) plus the state of all sensors in seven bits:
+detent (bit 6), even (bit 5), odd (bit 4), and four position bits (bits 3-0)
 <tr><td><code><i>temperature</i></code>
 <td>floating point value [-46.85 - 128.87] in degrees Celsius
 <tr><td><code><i>humidity</i></code>
@@ -730,7 +739,10 @@ Content-Type: application/json
 <table class="w3-table">
 <tr><td><code><i>position</i></code>
 <td>integer [0 - (total count of possible positions - 1)] = filterwheel position<br>
--1 = unknown position<br>808 = filterwheel in motion
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024-1151 = position error<br>
+where the value is 1024 (bit 10) plus the state of all sensors in seven bits:
+detent (bit 6), even (bit 5), odd (bit 4), and four position bits (bits 3-0)
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>

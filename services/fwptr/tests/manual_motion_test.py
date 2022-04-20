@@ -38,6 +38,21 @@ def http_put(url, body):
     return json.loads(response.text)
 
 
+def decode_position_error_value(value):
+    dt = 'H' if value & 64 else 'L'
+    ev = 'H' if value & 32 else 'L'
+    od = 'H' if value & 16 else 'L'
+    p8 = 'H' if value & 8 else 'L'
+    p4 = 'H' if value & 4 else 'L'
+    p2 = 'H' if value & 2 else 'L'
+    p1 = 'H' if value & 1 else 'L'
+    pos = value & 0x0F
+    if pos == 0x0F:
+        pos = 0
+    return f'DT={dt} EV={ev} OD={od} POS={p8}{p4}{p2}{p1}={pos}'
+
+
+
 status = http_get('status')
 print(f"Connected to {host}, software version {status['software']}")
 
@@ -56,6 +71,11 @@ for i in range(wheels):
         sys.exit()
     if position == -1:
         print('  Starting at unknown position')
+    elif position >= 1024:
+        print(f'  [X] Read bad position value: {decode_position_error_value(position)}')
+        position = position & 0x0F
+        if position == 0x0F:
+            position = 0
     else:
         print(f'  Starting in position {position}')
 
@@ -70,11 +90,12 @@ for i in range(wheels):
             time.sleep(1)
             status = http_get(f'filterwheel/{i}/position')['filterwheel']['position']
         if status != position:
-            print('  [X] Stopped ', end='')
             if status == -1:
-                print('in unknown position')
+                print('  [X] Stopped in unknown position')
+            elif status >= 0 and status < positions[i]:
+                print(f'  [X] Stopped at position {status}')
             else:
-                print(f'at position {status}')
+                print(f'  [X] Read bad position value: {decode_position_error_value(position)}')
             errorcount += 1
 
     if errorcount == 0:
@@ -116,11 +137,23 @@ while trials > 0:
     for i in range(wheels):
         at[i] = position[i]['filterwheel']['position']
         if at[i] != move_to[i]:
-            position_errors[i][move_from[i]][move_to[i]] += 1
+            if at[i] == -1:
+                print(f'  [X] filterwheel {i} stopped in unknown position moving to position {move_to[i]}')
+            elif at[i] >= 0 and at[i] < positions[i]:
+                print(f'  [X] filterwheel {i} stopped at position {at[i]} moving to position {move_to[i]}')
+            else:
+                print(f'  [X] filterwheel {i} reading bad position value: {decode_position_error_value(at[i])}')
+            if move_from[i] >= 0 and move_from[i] < positions[i]:
+                position_errors[i][move_from[i]][move_to[i]] += 1
             position_errors_total[i] += 1
-    if at != move_to:
-        print(f'  [X] Positioning error: moved from {move_from} to {at} not {move_to}')
-    move_from = at
+            if at[i] >= -1 and at[i] < positions[i]:
+                move_from[i] = at[i]
+            else:
+                move_from[i] = at[i] & 0x0F
+                if move_from[i] == 0x0F:
+                    move_from[i] = 0
+        else:
+            move_from[i] = at[i]
     trials -= 1
 
 print(' ')
