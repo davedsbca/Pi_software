@@ -102,7 +102,7 @@ for i in range(wheels):
         print('  SUCCESS!!!                                        ')
     else:
         print(f'  {errorcount} FAILURES DETECTED                              ')
-#        sys.exit()
+        sys.exit()
 
 position_errors = [[[0] * max(positions) for _ in range(max(positions))] for _ in range(wheels)]
 position_errors_total = [0] * wheels
