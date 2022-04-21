@@ -660,12 +660,12 @@ class Filterwheel:
             dt = 'H' if Filterwheel._pmd.GetSignalStatus(self._axis) & PMDSignalStatus.HOME else 'L'
         with Filterwheel._spi_lock:
             position = Filterwheel._spi.xfer(SPI_COMMAND_READ_FW_POSITION[self._axis.value])[2]
-        ev = 'H' if position & 32 else 'L'
-        od = 'H' if position & 16 else 'L'
-        h4 = 'H' if position & 8 else 'L'
-        h3 = 'H' if position & 4 else 'L'
-        h2 = 'H' if position & 2 else 'L'
-        h1 = 'H' if position & 1 else 'L'
+        ev = 'L' if position & 32 else 'H'
+        od = 'L' if position & 16 else 'H'
+        h4 = 'L' if position & 8 else 'H'
+        h3 = 'L' if position & 4 else 'H'
+        h2 = 'L' if position & 2 else 'H'
+        h1 = 'L' if position & 1 else 'H'
         pos = -1 if position == 0 else position & 0x0F
         if pos == 0x0F:
             pos = 0
