@@ -21,7 +21,9 @@ MOTOR_USTEP_IO_BASE_ADDR = 0x01
 MOTOR_CURRENT_IO_BASE_ADDR = 0x02
 MOTOR_ENABLED_NOT_RESET = 0x00
 MOTOR_DISABLED_AND_RESET = 0x03
-MOTOR_ENABLE_TIME_SECS = 0.3
+MOTOR_ENABLE_TIME_SECS = 0.3   # time to wait after setting drive current before moving
+MOTOR_STOP_TIME_SECS = 0.2     # time to wait after moving before setting hold current
+MOTOR_SETTLE_TIME_SECS = 0.25  # time to wait after setting hold current before reading position
 MOTOR_CURRENT_MIN = 0.0
 MOTOR_CURRENT_MAX = 2.5
 MOTOR_STEPS_PER_REV = 200
@@ -337,12 +339,12 @@ class Filterwheel:
             time.sleep(0.1)
             with pmd_lock:
                 status = pmd.GetActivityStatus(axis)
+        time.sleep(MOTOR_STOP_TIME_SECS)
         with pmd_lock:
             self._set_motor_current(MOTOR_HOLD_CURRENT_AMPS)
             if MOTOR_HOLD_CURRENT_AMPS == 0.0:
                 self._enable_motor(False)
-        if MOTOR_HOLD_CURRENT_AMPS == 0.0:
-            time.sleep(0.1)
+        time.sleep(MOTOR_SETTLE_TIME_SECS)
         if self._stop_motion:
             raise MotionStopped('stop command received -- motion terminated')
 

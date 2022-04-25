@@ -98,6 +98,25 @@ for i in range(wheels):
                 print(f'\n  [X] Read bad position value: {decode_position_error_value(position)}')
             errorcount += 1
 
+    for j in range(positions[i]):
+        position -= 1
+        if position < 0:
+            position = positions[i] - 1
+        print(f'  Moving to position {position}  ', end='\r', flush=True)
+        status = http_put(f'filterwheel/{i}/position', {'filterwheel': {'id': i, 'position': position, 'shortest_path': True}})
+        status = status['filterwheel']['position']
+        while status == 808:
+            time.sleep(1)
+            status = http_get(f'filterwheel/{i}/position')['filterwheel']['position']
+        if status != position:
+            if status == -1:
+                print('\n  [X] Stopped in unknown position')
+            elif status >= 0 and status < positions[i]:
+                print(f'\n  [X] Stopped at position {status}')
+            else:
+                print(f'\n  [X] Read bad position value: {decode_position_error_value(position)}')
+            errorcount += 1
+
     if errorcount == 0:
         print('  SUCCESS!!!                                        ')
     else:
