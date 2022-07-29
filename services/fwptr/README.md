@@ -73,7 +73,7 @@ filterwheel.conf
  
  [Service]
  WorkingDirectory=/lco/bin
- Environment=LOGLEVEL=DEBUG
+ Environment=LOGLEVEL=WARNING
  ExecStart=/lco/bin/venv/bin/uwsgi --ini /lco/etc/uwsgi.ini
  Restart=always
  
