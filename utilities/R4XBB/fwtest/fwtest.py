@@ -1,10 +1,10 @@
 import sys
 from random import randint
-from filterwheel import Filterwheel, MotionError, FW1, FW2, FW_FILTER_POSITIONS
+from filterwheel import Filterwheel, MotionError, FW1, FW2, FW3, FW_FILTER_POSITIONS
 
 def show_usage():
     print('''usage: fwtest <filterwheel> <trials>
-  where <filterwheel> = 1 - 2
+  where <filterwheel> = 1 - 3
   where <trials> = 1 - 9999''')
 
 if len(sys.argv) != 3:
@@ -13,14 +13,16 @@ if len(sys.argv) != 3:
 
 fw_num = int(sys.argv[1])
 trials = int(sys.argv[2])
-if fw_num < 1 or fw_num > 2 or trials < 1 or trials > 9999:
+if fw_num < 1 or fw_num > 3 or trials < 1 or trials > 9999:
     show_usage()
     sys.exit()
 
 if fw_num == 1:
     fw = FW1
-else:
+if fw_num == 2:
     fw = FW2
+else:
+    fw = FW3
 
 fw = Filterwheel(fw)
 num_positions = FW_FILTER_POSITIONS

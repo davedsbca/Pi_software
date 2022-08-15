@@ -1,5 +1,6 @@
 import inspect
 import serial
+import threading
 import time
 from typing import Tuple
 from .commands import *
@@ -16,6 +17,7 @@ class PMDCommunicationError(Exception):
 class PMDAxisInterface:
     def __init__(self):
         self._mc = None  # motion controller
+        self.lock = threading.Lock()
 
     def _write_command_with_arguments(self, command: bytearray) -> None:
         command[1] = 0
@@ -49,6 +51,7 @@ class PMDAxisInterface:
     def CloseAxisInterface(self) -> None:
         self._mc.close()
         self._mc = None
+        self.lock = None
 
     @staticmethod
     def GetPYMotionVersion() -> Tuple[int, int]:
