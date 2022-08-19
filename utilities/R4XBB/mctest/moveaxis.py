@@ -227,6 +227,8 @@ if velocity == 0:
     print('error: Velocity is zero -- use confaxis to fix', file=sys.stderr)
     sys.exit(os.EX_CONFIG)
 
+pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
+
 direction = sys.argv[2][0]
 if direction == '@' and argc == 3:
     sys.exit(move_absolute(axis, sys.argv[2][1:]))

@@ -393,6 +393,20 @@ class PMDAxisInterface:
         response = self._read_response(6)
         return int.from_bytes(response[2:6], byteorder='big', signed=True)
 
+    def GetOperatingMode(self, axis: PMDAxis) -> PMDOperatingMode:
+        command = PMD_COMMAND_GETOPERATINGMODE
+        command[2] = axis.value
+        self._write_command_with_arguments(command)
+        response = self._read_response(4)
+        return PMDOperatingMode(response[3])
+
+    def SetOperatingMode(self, axis: PMDAxis, mode: PMDOperatingMode) -> None:
+        command = PMD_COMMAND_SETOPERATINGMODE
+        command[2] = axis.value
+        command[5] = mode.value
+        self._write_command_with_arguments(command)
+        self._read_response(2)
+
     def RestoreOperatingMode(self, axis: PMDAxis) -> None:
         command = PMD_COMMAND_RESTOREOPERATINGMODE
         command[2] = axis.value

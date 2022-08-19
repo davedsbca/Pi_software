@@ -142,6 +142,14 @@ class PMDPositionUnits(Enum):
     STEPS = 1
 
 
+class PMDOperatingMode(Flag):
+    AXIS_ENABLED = 0x0001
+    MOTOR_OUTPUT_ENABLED = 0x0002
+    CURRENT_CONTROL_ENABLED = 0x0004
+    POSITION_LOOP_ENABLED = 0x0010
+    TRAJECTORY_ENABLED = 0x0020
+
+
 class PMDProductFamily(Enum):
     NAVIGATOR = 2
     PILOT = 3
