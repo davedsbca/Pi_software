@@ -29,7 +29,7 @@ if value < 0 or value > 0xffff:
     show_usage()
     sys.exit()
 
-mc = serial.Serial('/dev/ttyAMA0', 115200, timeout=0.1)
+mc = serial.Serial('/dev/ttyAMA1', 115200, timeout=0.1)
 cmd = [0x00, 0x00, 0x00, 0x82, 0x00, address, value >> 8, value & 0xff]
 cmd[1] = checksum(cmd)
 mc.write(cmd)

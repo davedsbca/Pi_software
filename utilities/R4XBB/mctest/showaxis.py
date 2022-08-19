@@ -10,7 +10,7 @@ from state import print_axis_state_header, print_axis_state
 
 
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA0', 115200)
+pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
 
 
 def show_usage() -> int:

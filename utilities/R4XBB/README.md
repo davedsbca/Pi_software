@@ -21,7 +21,9 @@ specific to the Four-axis Baseboard controller board.
 |`confaxis.py`|Shows or configures PMD motor axis properties.|
 |`currents.conf`|Configuration file for maintaining motor drive and hold current settings.|
 |`currents.py`|Support methods for maintaining motor drive and hold current settings.  Used by other scripts in this directory.|
+|`initmd.py`|Initializes motor driver registers to reasonable default values.|
 |`mcversion.py`|Displays information about the motion conroller.  Use this to test basic communicaton with the motion controller.|
+|`mdinfo.py`|Dumps and decodes contents of all motor driver registers.|
 |`microstepping.py`|Support methods for getting and setting motor microstepping.  Used by other scripts in this directory.|
 |`moveaxis.py`|Utility for moving PMD motor axes.|
 |`PMDReadIO.py`|Reads a value from the motion controller's user-defined I/O address space.|

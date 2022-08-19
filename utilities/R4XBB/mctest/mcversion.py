@@ -1,7 +1,7 @@
 import serial
 import sys
 
-mc = serial.Serial('/dev/ttyAMA0', 115200, timeout=0.001)
+mc = serial.Serial('/dev/ttyAMA1', 115200, timeout=0.001)
 
 print('synchronizing with motion processor...', end='', flush=True)
 result = bytearray()
