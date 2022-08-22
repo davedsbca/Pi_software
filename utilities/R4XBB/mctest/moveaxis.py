@@ -227,7 +227,10 @@ if velocity == 0:
     print('error: Velocity is zero -- use confaxis to fix', file=sys.stderr)
     sys.exit(os.EX_CONFIG)
 
-pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
+operating_mode = pmd.GetOperatingMode(axis)
+if operating_mode.value != 0x23:
+    pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
+    pmd.SetVelocity(velocity)
 
 direction = sys.argv[2][0]
 if direction == '@' and argc == 3:
