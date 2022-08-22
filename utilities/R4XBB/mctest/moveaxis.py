@@ -230,7 +230,7 @@ if velocity == 0:
 operating_mode = pmd.GetOperatingMode(axis)
 if operating_mode.value != 0x23:
     pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
-    pmd.SetVelocity(velocity)
+    pmd.SetVelocity(axis, velocity)
 
 direction = sys.argv[2][0]
 if direction == '@' and argc == 3:
