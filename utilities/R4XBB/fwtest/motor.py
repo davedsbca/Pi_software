@@ -109,7 +109,7 @@ class Motor:
         :param enable: True to provide power to motor, False to cut power to motor
         """
         pmd = self._pmd
-        address = MOTOR_CONFIG_IO_BASE_ADDR + 8 * self._axis.value
+        address = MOTOR_CONFIG_IO_BASE_ADDR + 8 * self.axis.value
         config = pmd.ReadIO(address)
         config = config & ~MOTOR_CONFIG_DISABLE_BIT if enable else config | MOTOR_CONFIG_DISABLE_BIT
         pmd.WriteIO(address, config)

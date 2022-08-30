@@ -876,7 +876,8 @@ def load_configuration(file_name: str) -> int:
         set_RunCurrent(axis_id, str(settings['RunCurrent']))
         set_HoldCurrent(axis_id, str(settings['HoldCurrent']))
         set_Microstepping(axis_id, str(settings['Microstepping']))
-        set_EncoderSource(axis_id, settings['EncoderSource'])
+        if settings['EncoderSource'] != 'Loopback':
+            set_EncoderSource(axis_id, settings['EncoderSource'])
         set_CountsPerRev(axis_id, str(settings['CountsPerRev']))
         set_StepsPerRev(axis_id, str(settings['StepsPerRev']))
         set_PositionUnits(axis_id, settings['PositionUnits'])
