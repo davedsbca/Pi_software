@@ -59,7 +59,7 @@ while trials > 0:
     if move_from >= num_positions:
         move_from = 0
     move_to = (move_from + randint(1, num_positions - 1)) % num_positions
-    print(f'  trial #{trial}: position = {move_to} ', end='\r', flush=True)
+    print(f'  trial #{trial}: moving from position {move_from} to {move_to} ', end='\r', flush=True)
     try:
         fw.change_position(move_to)
     except MotionError as ex:
@@ -73,9 +73,10 @@ while trials > 0:
     trials = trials - 1
 print(' ' * 40)
 
+middle = num_positions // 2
 print('\n')
-print('Position errors:                                                             Detent misses:')
-print('                                          To                                                                           To')
+print(f"Position errors:{'     '*(num_positions-2)} Detent misses:")
+print(f"      {'     '*middle} To  {'     '*(middle-1)}       {'     '*middle} To")
 print('          0', end='')
 for i in range(1, num_positions):
     print(f'   {i:2}', end='')
@@ -84,8 +85,8 @@ for i in range(1, num_positions):
     print(f'   {i:2}', end='')
 print('')
 for i in range(0, num_positions):
-    if i == 6:
-        print('From 6', end='')
+    if i == middle:
+        print(f'From {middle}', end='')
     else:
         print(f'    {i:2}', end='')
     for j in range(0, num_positions):
@@ -93,8 +94,8 @@ for i in range(0, num_positions):
             print('    X', end='')
         else:
             print(f' {position_errors[i][j]:4}', end='')
-    if i == 6:
-        print(' From 6', end='')
+    if i == middle:
+        print(f' From {middle}', end='')
     else:
         print(f'     {i:2}', end='')
     for j in range(0, num_positions):
@@ -103,4 +104,4 @@ for i in range(0, num_positions):
         else:
             print(f' {detent_misses[i][j]:4}', end='')
     print('')
-print(f'\nTotal: {errors_total:4}                                                                  Total: {misses_total:4}\n')
+print(f"\nTotal: {errors_total:4}{'     '*(num_positions-1)} Total: {misses_total:4}\n")

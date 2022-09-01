@@ -11,7 +11,7 @@ USECS_PER_SEC = 1000000
 CRC8_POLYNOMIAL = 0x131  # P(x) = x^8 + x^5 + x^4 + 1 = 100110001
 
 # constants, determined by hardware
-FW_MOTOR_STEPS_PER_REV = 200
+FW_MOTOR_STEPS_PER_REV = 400
 FW_PULLEY_RATIO = 59.0 / 9.309
 FW_FILTER_POSITIONS = 10
 
@@ -19,8 +19,8 @@ FW_FILTER_POSITIONS = 10
 FW_MOTOR_DRIVE_CURRENT_AMPS = 0.8
 FW_MOTOR_HOLD_CURRENT_AMPS = 0.0
 FW_MOTOR_MICROSTEPPING = 64
-FW_VELOCITY_STEPS_PER_SEC = 70.0
-FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 70.0
+FW_VELOCITY_STEPS_PER_SEC = 150.0
+FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 15.0
 FW_MOTOR_STOP_TIME_SECS = 0.2     # time to wait after moving before setting hold current
 FW_MOTOR_SETTLE_TIME_SECS = 0.25  # time to wait after setting hold current before reading position
 
@@ -75,7 +75,8 @@ class Filterwheel:
         pmd = Filterwheel._pmd = PMDAxisInterface()
         pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
         axis = PMDAxis(fwid.value)
-        pmd.SetSignalSense(axis, PMDSignalSense(0x0840))
+        pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
+        pmd.SetSignalSense(axis, PMDSignalSense(0x1805))
         pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
         pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
         pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
@@ -162,7 +163,7 @@ class Filterwheel:
 
     @property
     def in_detent(self) -> bool:
-        return not Filterwheel._pmd.GetSignalStatus(self._axis) & PMDSignalStatus.HOME
+        return not Filterwheel._pmd.GetSignalStatus(self._motor.axis) & PMDSignalStatus.HOME
 
     @property
     def position(self) -> int:

@@ -195,6 +195,7 @@ class PMDSignalStatus(Flag):
     HALL_C = 0x0200
     AXIS_OUT = 0x0400
     RESERVED = 0x0800
+    RESERVED2 = 0x1000
     ENABLE_IN = 0x2000
     FAULT_OUT = 0x4000
 
