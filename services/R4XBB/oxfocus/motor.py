@@ -6,11 +6,14 @@ from PY_Motion.pmd_types import PMDAxis
 # constants, determined by hardware
 MOTOR_CYCLE_TIME_USECS = 256
 MOTOR_CONTROL_IO_BASE_ADDR = 0x00
+MOTOR_CHOPPER_IO_BASE_ADDR = 0x01
+MOTOR_COOLSTEP_IO_BASE_ADDR = 0x02
 MOTOR_STALLGRD_IO_BASE_ADDR = 0x03
 MOTOR_STALLGRD_CS_MASK = 0xFFE0
 MOTOR_CONFIG_IO_BASE_ADDR = 0x04
 MOTOR_CONFIG_VSENSE_BIT = 0x0040
 MOTOR_CONFIG_DISABLE_BIT = 0x0080
+MOTOR_ENCODER_IO_BASE_ADDR = 0x07
 MOTOR_ENABLE_TIME_SECS = 0.3   # time to wait after setting drive current before moving
 MOTOR_CURRENT_MIN = 0.0382
 MOTOR_CURRENT_MAX = 2.092
@@ -64,15 +67,13 @@ class Motor:
         self._drive_current = drive_current
         self._hold_current = hold_current
         self._microstepping = microstepping
-        self._set_microstepping(Microstepping(microstepping))
+        motor_address_offset = 8 * axis.value
+        pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + motor_address_offset, Microstepping(microstepping).value)
+        pmd.WriteIO(MOTOR_CHOPPER_IO_BASE_ADDR + motor_address_offset, 0x8264)
+        pmd.WriteIO(MOTOR_COOLSTEP_IO_BASE_ADDR + motor_address_offset, 0)
+        pmd.WriteIO(MOTOR_STALLGRD_IO_BASE_ADDR + motor_address_offset, 0x0200)
+        pmd.WriteIO(MOTOR_CONFIG_IO_BASE_ADDR + motor_address_offset, 0x81CF)
         self.hold_position()
-
-    def _set_microstepping(self, microstepping: Microstepping) -> None:
-        """Controls microstepping of a motor
-
-        :param microstepping: reference to Microstepping object representing microsteps per step
-        """
-        self._pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + 8 * self.axis.value, microstepping.value)
 
     def _set_current(self, current: float) -> None:
         """Sets motor's drive current
@@ -109,12 +110,18 @@ class Motor:
         :param enable: True to provide power to motor, False to cut power to motor
         """
         pmd = self._pmd
-        address = MOTOR_CONFIG_IO_BASE_ADDR + 8 * self._axis.value
+        address = MOTOR_CONFIG_IO_BASE_ADDR + 8 * self.axis.value
         config = pmd.ReadIO(address)
         config = config & ~MOTOR_CONFIG_DISABLE_BIT if enable else config | MOTOR_CONFIG_DISABLE_BIT
         pmd.WriteIO(address, config)
         if enable:
             time.sleep(MOTOR_ENABLE_TIME_SECS) # minimum time required to allow motor to fully energize
+
+    def enable_encoder(self) -> None:
+        self._pmd.WriteIO(MOTOR_ENCODER_IO_BASE_ADDR + 8 * self.axis.value, 0)
+
+    def disable_encoder(self) -> None:
+        self._pmd.WriteIO(MOTOR_ENCODER_IO_BASE_ADDR + 8 * self.axis.value, 1)
 
     def get_position(self) -> int:
         """Retrieves current physical step position of motor

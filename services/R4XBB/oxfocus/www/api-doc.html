@@ -444,7 +444,7 @@ Content-Type: application/json
 <b>URL Parameters</b>
 <table class="w3-table explain">
 <tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
-<td>integer ID [1] of filterwheel
+<td>integer ID of filterwheel [= 0]
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
@@ -479,7 +479,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "type": {
       "positions": 10
     },
@@ -508,7 +508,7 @@ Content-Type: application/json
 <b>URL Parameters</b>
 <table class="w3-table explain">
 <tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
-<td>integer ID [1] of filterwheel
+<td>integer ID of filterwheel [= 0]
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border" id="FilterwheelType"><h5>
@@ -531,7 +531,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "type": {
       "positions": 10
 } }
@@ -554,7 +554,7 @@ Content-Type: application/json
 <b>URL Parameters</b>
 <table class="w3-table explain">
 <tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
-<td>integer ID [1] of filterwheel
+<td>integer ID of filterwheel [= 0]
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border" id="FilterwheelHoming"><h5>
@@ -577,7 +577,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "homing": false
 } }
 </pre>
@@ -601,7 +601,7 @@ Content-Type: application/json
 <b>URL Parameters</b>
 <table class="w3-table explain">
 <tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
-<td>integer ID [1] of filterwheel
+<td>integer ID of filterwheel [= 0]
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border" id="HomingFilterwheel"><h5>
@@ -623,7 +623,7 @@ Content-Type: application/json
 <p>Body</p>
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "filterwheel": {
-    "id": 1,
+    "id": 0,
     "homing": true
 } }
 </pre>
@@ -641,7 +641,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "homing": true
 } }
 </pre>
@@ -660,7 +660,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "errmsg": "filterwheel is currently in motion",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "homing": true
 } }
 </pre>
@@ -682,7 +682,7 @@ Content-Type: application/json
 <b>URL Parameters</b>
 <table class="w3-table explain">
 <tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
-<td>integer ID [1] of filterwheel
+<td>integer ID of filterwheel [= 0]
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border" id="FilterwheelPosition"><h5>
@@ -709,7 +709,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "position": 3
 } }
 </pre>
@@ -733,7 +733,7 @@ Content-Type: application/json
 <b>URL Parameters</b>
 <table class="w3-table explain">
 <tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
-<td>integer ID [1] of filterwheel
+<td>integer ID of filterwheel [= 0]
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
@@ -755,7 +755,7 @@ Content-Type: application/json
 <p>Body</p>
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "filterwheel": {
-    "id": 1,
+    "id": 0,
     "position": 7
 } }
 </pre>
@@ -773,7 +773,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "position": 808
 } }
 </pre>
@@ -792,7 +792,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "errmsg": "filterwheel is currently in motion",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "position": 808
 } }
 </pre>
@@ -814,7 +814,7 @@ Content-Type: application/json
 <b>URL Parameters</b>
 <table class="w3-table explain">
 <tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
-<td>integer ID [1] of filterwheel
+<td>integer ID of filterwheel [= 0]
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border" id="FilterwheelEnvironment"><h5>
@@ -839,7 +839,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheel": {
-    "id": 1,
+    "id": 0,
     "environment": {
       "temperature": 27.0,
       "humidity": 51.2
@@ -892,7 +892,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "type": {
           "positions": 10
         },
@@ -939,7 +939,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "type": {
           "positions": 10
     } } }
@@ -980,7 +980,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "homing": false
     } }
 ] }
@@ -1019,7 +1019,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "homing": true
     } }
 ] }
@@ -1039,7 +1039,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "homing": true
     } }
 ] }
@@ -1060,7 +1060,7 @@ Content-Type: application/json
   "errmsg": "filterwheel is currently in motion",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "homing": true
     } }
 ] }
@@ -1104,7 +1104,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "position": 3
     } }
 ] }
@@ -1144,7 +1144,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "position": 3
     } }
 ] }
@@ -1164,7 +1164,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "position": 3
     } }
 ] }
@@ -1185,7 +1185,7 @@ Content-Type: application/json
   "errmsg": "filterwheel is currently in motion",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "position": 3
     } }
 ] }
@@ -1227,7 +1227,7 @@ Content-Type: application/json
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheels": [
     { "filterwheel": {
-        "id": 1,
+        "id": 0,
         "environment": {
           "temperature": 27.0,
           "humidity": 51.2

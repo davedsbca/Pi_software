@@ -15,15 +15,16 @@ USECS_PER_SEC = 1000000
 CRC8_POLYNOMIAL = 0x131  # P(x) = x^8 + x^5 + x^4 + 1 = 100110001
 
 # constants, determined by hardware
-FW_MOTOR_STEPS_PER_REV = 200
+FW_MOTOR_STEPS_PER_REV = 400
 FW_PULLEY_RATIO = 59.0 / 9.309
+FW_FILTER_POSITIONS = 10
 
 # constants, user configurable
 FW_MOTOR_DRIVE_CURRENT_AMPS = 0.8
 FW_MOTOR_HOLD_CURRENT_AMPS = 0.0
 FW_MOTOR_MICROSTEPPING = 64
-FW_VELOCITY_STEPS_PER_SEC = 70.0
-FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 70.0
+FW_VELOCITY_STEPS_PER_SEC = 150.0
+FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 15.0
 FW_MOTOR_STOP_TIME_SECS = 0.2     # time to wait after moving before setting hold current
 FW_MOTOR_SETTLE_TIME_SECS = 0.25  # time to wait after setting hold current before reading position
 
@@ -36,8 +37,8 @@ FW_ACCELERATION_RAW_VALUE = \
 
 # filterwheel SPI commands
 SPI_COMMAND_READ_FW_POSITION = bytes(b'\x62\x00\x00')
-SPI_COMMAND_READ_FW_TEMPERATURE = bytes(b'\x6A\x00\x00\x00\x00')
-SPI_COMMAND_READ_FW_HUMIDITY = bytes(b'\x72\x00\x00\x00\x00')
+SPI_COMMAND_READ_FW_TEMPERATURE = bytes(b'\x69\x00\x00\x00\x00')
+SPI_COMMAND_READ_FW_HUMIDITY = bytes(b'\x71\x00\x00\x00\x00')
 
 log = logging.getLogger()
 
@@ -87,8 +88,9 @@ class Filterwheel:
         self._move = None
         self._stop_motion = False
         pmd = Filterwheel._pmd
-        axis = PMDAxis(fw_id)
-        pmd.SetSignalSense(axis, PMDSignalSense(0x0840))
+        axis = PMDAxis(1)
+        pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
+        pmd.SetSignalSense(axis, PMDSignalSense(0x1805))
         pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
         pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
         pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
@@ -109,7 +111,7 @@ class Filterwheel:
         cls._pmd = pmd
         cls._fpga = fpga
         cls._threading_lock = threading.Lock()
-        cls._filterwheels = [Filterwheel(cls.__instantiation_key, 1, 10)]
+        cls._filterwheels = [Filterwheel(cls.__instantiation_key, 0, FW_FILTER_POSITIONS)]
         return cls._filterwheels
 
     def _shutdown_filterwheel(self) -> None:
@@ -142,7 +144,7 @@ class Filterwheel:
         if position == 0:
             return -1
         position = 1024 + position if in_detent else 1024 + 64 + position
-        log.warning(f'filterwheel {self._axis.value} position value error {position}')
+        log.warning(f'filterwheel {self._motor.axis.value} position value error {position}')
         return position
 
     def _validate_crc8_checksum(self, data: list) -> None:
@@ -160,7 +162,7 @@ class Filterwheel:
                 else:
                     crc = crc << 1
         if crc != data[2]:
-            raise SensorError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._axis.value}')
+            raise SensorError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._motor.axis.value}')
 
     def _get_temperature(self) -> float:
         """Retrieves current temperature from filterwheel's SHT21 sensor
@@ -325,7 +327,7 @@ class Filterwheel:
             log.info(f'Thread {self._motion_thread.name} running')
             try:
                 if isinstance(self._move, tuple):
-                    self._move[0](self._move[1], self._move[2])
+                    self._move[0](self._move[1])
                 else:
                     self._move()
             except (PMDCommunicationError, SensorError) as ex:

@@ -2,7 +2,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from fpga import FPGAInterface
-from version import FWPTR_SOFTWARE_VERSION
+from version import OXFOCUS_SOFTWARE_VERSION
 
 # system SPI commands
 SPI_COMMAND_GET_FPGA_VERSION = bytes(b'\x80\x00\x00\x00\x00')
@@ -16,7 +16,7 @@ class System:
     def __init__(self, key: object):
         if key != System.__instantiation_key:
             raise TypeError('System instantiation prohibited; use factory method get_system')
-        self.software_version = FWPTR_SOFTWARE_VERSION
+        self.software_version = OXFOCUS_SOFTWARE_VERSION
 
     @classmethod
     def get_system(cls, fpga: FPGAInterface) -> System:

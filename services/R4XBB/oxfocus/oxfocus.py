@@ -130,7 +130,7 @@ def log_request():
 filterwheel_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheel': {
-        'id': 1,
+        'id': 0,
         'type': {
             'positions': 10
         },
@@ -146,7 +146,7 @@ filterwheel_dict = {
 
 @app.route('/filterwheel/<int:fw_id>', methods=['GET'])
 def get_filterwheel(fw_id: int):
-    if fw_id != 1:
+    if fw_id != 0:
         abort(404)
     filterwheel_dict['timestamp'] = get_timestamp()
     position, temperature, humidity = filterwheel.get_status()
@@ -162,7 +162,7 @@ def get_filterwheel(fw_id: int):
 filterwheel_type_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheel': {
-        'id': 1,
+        'id': 0,
         'type': {
             'positions': 10
         }
@@ -172,7 +172,7 @@ filterwheel_type_dict = {
 
 @app.route('/filterwheel/<int:fw_id>/type', methods=['GET'])
 def get_filterwheel_type(fw_id: int):
-    if fw_id != 1:
+    if fw_id != 0:
         abort(404)
     filterwheel_type_dict['timestamp'] = get_timestamp()
     return filterwheel_type_dict
@@ -181,7 +181,7 @@ def get_filterwheel_type(fw_id: int):
 filterwheel_homing_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheel': {
-        'id': 1,
+        'id': 0,
         'homing': True
     }
 }
@@ -190,7 +190,7 @@ filterwheel_homing_busy_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'errmsg': 'filterwheel is currently in motion',
     'filterwheel': {
-        'id': 1,
+        'id': 0,
         'homing': True
     }
 }
@@ -198,7 +198,7 @@ filterwheel_homing_busy_dict = {
 
 @app.route('/filterwheel/<int:fw_id>/homing', methods=['GET', 'PUT'])
 def filterwheel_homing(fw_id: int):
-    if fw_id != 1:
+    if fw_id != 0:
         abort(404)
     fw = filterwheel
     if request.method == 'PUT':
@@ -235,7 +235,7 @@ def filterwheel_homing(fw_id: int):
 filterwheel_position_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheel': {
-        'id': 1,
+        'id': 0,
         'position': -1
     }
 }
@@ -244,7 +244,7 @@ filterwheel_position_busy_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'errmsg': 'filterwheel is currently in motion',
     'filterwheel': {
-        'id': 1,
+        'id': 0,
         'position': 808
     }
 }
@@ -252,7 +252,7 @@ filterwheel_position_busy_dict = {
 
 @app.route('/filterwheel/<int:fw_id>/position', methods=['GET', 'PUT'])
 def filterwheel_position(fw_id: int):
-    if fw_id != 1:
+    if fw_id != 0:
         abort(404)
     fw = filterwheel
     if request.method == 'PUT':
@@ -291,7 +291,7 @@ def filterwheel_position(fw_id: int):
 filterwheel_environ_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheel': {
-        'id': 1,
+        'id': 0,
         'environment': {
             'temperature': 0.0,
             'humidity': 0.0
@@ -302,12 +302,11 @@ filterwheel_environ_dict = {
 
 @app.route('/filterwheel/<int:fw_id>/environment', methods=['GET'])
 def get_filterwheel_environ(fw_id: int):
-    if fw_id != 1:
+    if fw_id != 0:
         abort(404)
     filterwheel_environ_dict['timestamp'] = get_timestamp()
     temperature, humidity = filterwheel.get_environment()
-    fw_dict = filterwheel_environ_dict['filterwheel']
-    fw_dict = fw_dict['environment']
+    fw_dict = filterwheel_environ_dict['filterwheel']['environment']
     fw_dict['temperature'] = temperature
     fw_dict['humidity'] = humidity
     return filterwheel_environ_dict
@@ -317,7 +316,7 @@ all_filterwheels_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheels': [
          {'filterwheel': {
-            'id': 1,
+            'id': 0,
             'type': {
                 'positions': 10
             },
@@ -348,7 +347,7 @@ all_filterwheel_types_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheels': [
         {'filterwheel': {
-            'id': 1,
+            'id': 0,
             'type': {
                 'positions': 10
         }}}
@@ -366,7 +365,7 @@ all_filterwheels_homing_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheels': [
         {'filterwheel': {
-            'id': 1,
+            'id': 0,
             'homing': True
         }}
     ]
@@ -377,7 +376,7 @@ all_filterwheels_homing_busy_dict = {
     'errmsg': 'filterwheel is currently in motion',
     'filterwheels': [
         {'filterwheel': {
-            'id': 1,
+            'id': 0,
             'homing': True
         }}
     ]
@@ -405,15 +404,15 @@ def all_filterwheels_homing():
         fw_id = fw_dict['id']
         if not isinstance(fw_id, int):
             return is_not_integer('id')
-        if fw_id != 1:
-            return bad_integer_value('id', 1, fw_id)
+        if fw_id != 0:
+            return bad_integer_value('id', 0, fw_id)
         homing = fw_dict['homing']
         if not isinstance(homing, bool):
             return is_not_bool('homing')
         if homing:
             if not fw.home():
                 all_filterwheels_homing_busy_dict['timestamp'] = get_timestamp()
-                return resource_busy(filterwheel_homing_busy_dict)
+                return resource_busy(all_filterwheels_homing_busy_dict)
         else:
             fw.stop()
     fw_dict = all_filterwheels_homing_dict['filterwheels'][0]['filterwheel']
@@ -426,7 +425,7 @@ all_filterwheel_positions_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheels': [
         {'filterwheel': {
-            'id': 1,
+            'id': 0,
             'position': -1
         }}
     ]
@@ -437,7 +436,7 @@ all_filterwheel_positions_busy_dict = {
     'errmsg': 'filterwheel is currently in motion',
     'filterwheels': [
         {'filterwheel': {
-            'id': 1,
+            'id': 0,
             'position': 808
         }}        
     ]
@@ -465,8 +464,8 @@ def all_filterwheel_positions():
         fw_id = fw_dict['id']
         if not isinstance(fw_id, int):
             return is_not_integer('id')
-        if fw_id != 1:
-            return bad_integer_value('id', 1, fw_id)
+        if fw_id != 0:
+            return bad_integer_value('id', 0, fw_id)
         if 'position' not in fw_dict:
             return integer_not_found('position')
         position = fw_dict['position']
@@ -490,7 +489,7 @@ all_filterwheel_environs_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheels': [
         {'filterwheel': {
-            'id': 1,
+            'id': 0,
             'environment': {
                 'temperature': 0.0,
                 'humidity': 0.0,
@@ -501,7 +500,7 @@ all_filterwheel_environs_dict = {
 
 @app.route('/filterwheels/environment', methods=['GET'])
 def get_all_filterwheel_environs():
-    fw_dict = all_filterwheel_environs_dict['filterwheels'][0]['filterwheel']
+    fw_dict = all_filterwheel_environs_dict['filterwheels'][0]['filterwheel']['environment']
     all_filterwheel_environs_dict['timestamp'] = get_timestamp()
     temperature, humidity = filterwheel.get_environment()
     fw_dict['temperature'] = temperature
