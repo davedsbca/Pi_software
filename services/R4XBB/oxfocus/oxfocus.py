@@ -8,6 +8,7 @@ import time
 from flask import Flask, request, Response, abort, jsonify
 from PY_Motion.main import PMDAxisInterface
 from filterwheel import Filterwheel
+from focus import Focus, FOCUS_STAGE_LENGTH_MM
 from fpga import FPGAInterface
 from system import System
 
@@ -30,6 +31,7 @@ fpga = FPGAInterface()
 pmd = PMDAxisInterface()
 pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
 
+focus = Focus.get_focus(pmd)
 filterwheel = Filterwheel.get_filterwheels(pmd, fpga)[0]
 
 system = System.get_system(fpga)
@@ -114,7 +116,7 @@ def bad_array_length(key: str, expected: int, received: int) -> Response:
     return bad_request(f"JSON '{key}': expected {expected} elements, recevied {received}")
 
 
-def resource_busy(resource: dict) -> Response:
+def resource_conflict(resource: dict) -> Response:
     response = jsonify(resource)
     response.status_code = 409
     return response
@@ -125,6 +127,148 @@ def log_request():
     log.info(f'{request.headers.get("X-Forwarded-For", request.remote_addr)} {request.method} {request.url}')
     if log.isEnabledFor(logging.DEBUG) and request.method == 'PUT' and request.is_json:
         log.debug(request.data)
+
+
+focus_status_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'focus': {
+        'mechanical_zero_offset': 0.0,
+        'position': 0.0,
+        'homing': True,
+        'moving': True,
+        'negative_limit': True,
+        'positive_limit': True
+    }
+}
+
+
+@app.route('/focus', methods=['GET'])
+def get_focus():
+    focus_status_dict['timestamp'] = get_timestamp()
+    mechanical_zero_offset, position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
+    focus_dict = focus_status_dict['focus']
+    focus_dict['mechanical_zero_offset'] = mechanical_zero_offset
+    focus_dict['position'] = position
+    focus_dict['homing'] = homing
+    focus_dict['moving'] = moving
+    focus_dict['negative_limit'] = at_negative_limit
+    focus_dict['positive_limit'] = at_positive_limit
+    return focus_status_dict
+
+
+focus_homing_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'focus': {
+        'homing': True
+    }
+}
+
+
+focus_homing_busy_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'focus stage is currently in motion',
+    'focus': {
+        'homing': True
+    }
+}
+
+
+@app.route('/focus/homing', methods=['GET', 'PUT'])
+def get_focus_homing():
+    if request.method == 'PUT':
+        request_dict = request.get_json(cache=False) or {}
+        if 'focus' not in request_dict:
+            return object_not_found('focus')
+        focus_dict = request_dict['focus']
+        if not isinstance(focus_dict, dict):
+            return is_not_object('focus')
+        if 'homing' not in focus_dict:
+            return bool_not_found('homing')
+        homing = focus_dict['homing']
+        if not isinstance(homing, bool):
+            return is_not_bool('homing')
+        if homing:
+            if not focus.home():
+                focus_homing_busy_dict['timestamp'] = get_timestamp()
+                return resource_conflict(focus_homing_busy_dict)
+        else:
+            focus.stop()
+    focus_homing_dict['timestamp'] = get_timestamp()
+    focus_homing_dict['focus']['homing'] = focus.get_homing()
+    return focus_homing_dict
+
+
+focus_moving_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'focus': {
+        'moving': True
+    }
+}
+
+
+@app.route('/focus/moving', methods=['GET', 'PUT'])
+def get_focus_moving():
+    if request.method == 'PUT':
+        request_dict = request.get_json(cache=False) or {}
+        if 'focus' not in request_dict:
+            return object_not_found('focus')
+        focus_dict = request_dict['focus']
+        if not isinstance(focus_dict, dict):
+            return is_not_object('focus')
+        if 'moving' not in focus_dict:
+            return bool_not_found('moving')
+        moving = focus_dict['moving']
+        if not isinstance(moving, bool):
+            return is_not_bool('moving')
+        if moving:
+            return bad_bool_value('moving', False, moving)
+        else:
+            focus.stop()
+    focus_moving_dict['timestamp'] = get_timestamp()
+    focus_moving_dict['focus']['moving'] = focus.get_moving()
+    return focus_moving_dict
+
+
+focus_position_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'focus': {
+        'position': 999.0
+    }
+}
+
+focus_position_error_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'focus stage is currently in motion',
+    'focus': {
+        'position': 999.0
+    }
+}
+
+
+@app.route('/focus/position', methods=['GET', 'PUT'])
+def focus_position():
+    if request.method == 'PUT':
+        request_dict = request.get_json(cache=False) or {}
+        if 'focus' not in request_dict:
+            return object_not_found('focus')
+        focus_dict = request_dict['focus']
+        if not isinstance(focus_dict, dict):
+            return is_not_object('focus')
+        if 'position' not in focus_dict:
+            return float_not_found('position')
+        position = focus_dict['position']
+        if not isinstance(position, float):
+            return is_not_float('position')
+        if position < -FOCUS_STAGE_LENGTH_MM or position >= FOCUS_STAGE_LENGTH_MM:
+            return float_out_of_range('position', position, -FOCUS_STAGE_LENGTH_MM, FOCUS_STAGE_LENGTH_MM)
+        changing, errmsg = focus.change_position(position)
+        if not changing:
+            focus_position_error_dict['timestamp'] = get_timestamp()
+            focus_position_error_dict['errmsg'] = errmsg
+            return resource_conflict(focus_position_error_dict)
+    focus_position_dict['timestamp'] = get_timestamp()
+    focus_position_dict['focus']['position'] = focus.get_position()
+    return focus_position_dict
 
 
 filterwheel_dict = {
@@ -223,7 +367,7 @@ def filterwheel_homing(fw_id: int):
         if homing:
             if not fw.home():
                 filterwheel_homing_busy_dict['timestamp'] = get_timestamp()
-                return resource_busy(filterwheel_homing_busy_dict)
+                return resource_conflict(filterwheel_homing_busy_dict)
         else:
             fw.stop()
     filterwheel_homing_dict['timestamp'] = get_timestamp()
@@ -279,7 +423,7 @@ def filterwheel_position(fw_id: int):
         if position >= 0:
             if not fw.change_position(position):
                 filterwheel_position_busy_dict['timestamp'] = get_timestamp()
-                return resource_busy(filterwheel_position_busy_dict)
+                return resource_conflict(filterwheel_position_busy_dict)
         else:
             fw.stop()
     filterwheel_position_dict['timestamp'] = get_timestamp()
@@ -412,7 +556,7 @@ def all_filterwheels_homing():
         if homing:
             if not fw.home():
                 all_filterwheels_homing_busy_dict['timestamp'] = get_timestamp()
-                return resource_busy(all_filterwheels_homing_busy_dict)
+                return resource_conflict(all_filterwheels_homing_busy_dict)
         else:
             fw.stop()
     fw_dict = all_filterwheels_homing_dict['filterwheels'][0]['filterwheel']
@@ -476,7 +620,7 @@ def all_filterwheel_positions():
         if position >= 0:
             if not fw.change_position(position):
                 all_filterwheel_positions_busy_dict['timestamp'] = get_timestamp()
-                return resource_busy(all_filterwheel_positions_busy_dict)
+                return resource_conflict(all_filterwheel_positions_busy_dict)
         else:
             fw.stop()
     fw_dict = all_filterwheel_positions_dict['filterwheels'][0]['filterwheel']

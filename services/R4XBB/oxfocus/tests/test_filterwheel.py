@@ -3,7 +3,7 @@ from unittest import TestCase
 from unittest.mock import Mock, MagicMock
 
 from PY_Motion.pmd_types import PMDActivityStatus, PMDEventStatus, PMDSignalStatus
-from filterwheel import Filterwheel
+from filterwheel import Filterwheel, FW_FILTER_POSITIONS
 
 # import logging
 # import sys
@@ -30,7 +30,7 @@ class TestGetFilterwheels(TestCase):
         assert len(filterwheels) == 1
         filterwheel = filterwheels[0]
         assert filterwheel._motor.axis.value == 1
-        assert filterwheel.filter_positions == 10
+        assert filterwheel.filter_positions == FW_FILTER_POSITIONS
 
 
 class TestGetPosition(TestCase):

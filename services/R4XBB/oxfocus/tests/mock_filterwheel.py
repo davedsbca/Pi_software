@@ -1,4 +1,4 @@
-MOVING_COUNT = 2
+MOVING_COUNT = 3
 
 
 class Filterwheel:
