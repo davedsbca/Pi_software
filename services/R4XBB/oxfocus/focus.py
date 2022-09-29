@@ -73,6 +73,7 @@ class Focus:
         self._stop_motion = False
         pmd = Focus._pmd
         axis = PMDAxis(0)
+        pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
         pmd.SetSignalSense(axis, PMDSignalSense(0x0835))
         pmd.SetEncoderSource(axis, PMDEncoderSource.INCREMENTAL)
         pmd.SetEncoderToStepRatio(axis, FOCUS_ENCODER_RATIO_COUNTS, FOCUS_ENCODER_RATIO_STEPS)
@@ -162,6 +163,7 @@ class Focus:
                     pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE)
                     pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE)
                     pmd.SetActualPosition(axis, 0)
+                    pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
                     motor.move_to_position(-round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
         if not at_negative_limit:
             self._wait_for_motion_complete()
@@ -193,6 +195,7 @@ class Focus:
             pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 3)
             pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 2)
             pmd.SetActualPosition(axis, 0)
+            pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
             motor.move_to_position(-round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
         self._wait_for_motion_complete()
         with pmd_lock:
@@ -206,7 +209,8 @@ class Focus:
             pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 5)
             pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 4)
             pmd.SetActualPosition(axis, 0)
-            motor.move_to_position(-round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
+            pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
+            motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
         self._wait_for_motion_complete()
         with pmd_lock:
             status = pmd.GetEventStatus(axis)
@@ -343,8 +347,10 @@ class Focus:
                 return
             self._stop_motion = True
         pmd = Focus._pmd
+        axis = self._motor.axis
         with pmd.lock:
-            pmd.SetStopMode(self._motor.axis, PMDStopMode.ABRUPT_STOP)
+            pmd.SetStopMode(axis, PMDStopMode.ABRUPT_STOP)
+            pmd.Update(axis)
 
     def change_position(self, position: float) -> typing.Tuple[bool, str]:
         """Causes focus stage to start moving to the specified position

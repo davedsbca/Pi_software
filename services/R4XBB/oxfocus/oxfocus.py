@@ -259,12 +259,13 @@ def focus_position():
         position = focus_dict['position']
         if not isinstance(position, float):
             return is_not_float('position')
-        if position < -FOCUS_STAGE_LENGTH_MM or position >= FOCUS_STAGE_LENGTH_MM:
+        if position < -FOCUS_STAGE_LENGTH_MM or position > FOCUS_STAGE_LENGTH_MM:
             return float_out_of_range('position', position, -FOCUS_STAGE_LENGTH_MM, FOCUS_STAGE_LENGTH_MM)
         changing, errmsg = focus.change_position(position)
         if not changing:
             focus_position_error_dict['timestamp'] = get_timestamp()
             focus_position_error_dict['errmsg'] = errmsg
+            focus_position_error_dict['focus']['position'] = focus.get_position()
             return resource_conflict(focus_position_error_dict)
     focus_position_dict['timestamp'] = get_timestamp()
     focus_position_dict['focus']['position'] = focus.get_position()
@@ -668,7 +669,8 @@ status_dict = {
     'load_avg_5m': 0.0,
     'load_avg_15m': 0.0,
     'resources': [
-        'filterwheels'
+        'filterwheels',
+        'focus'
     ]
 }
 
