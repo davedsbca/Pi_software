@@ -67,12 +67,12 @@ while trials > 0:
     while moving:
         time.sleep(1.0)
         moving = http_get('focus/moving')['focus']['moving']
-    position = http_get('focus/position')['focus']['position']
-    nsum += position
-    if position < nmin:
-        nmin = position
-    if position > nmax:
-        nmax = position
+    nlimit = http_get('focus/position')['focus']['position']
+    nsum += nlimit
+    if nlimit < nmin:
+        nmin = nlimit
+    if nlimit > nmax:
+        nmax = nlimit
     
     # move to the postive limit
     report(f'  trial #{trial}: moving to positive limit...')
@@ -81,14 +81,14 @@ while trials > 0:
     while moving:
         time.sleep(1.0)
         moving = http_get('focus/moving')['focus']['moving']
-    position = http_get('focus/position')['focus']['position']
-    psum += position
-    if position < pmin:
-        pmin = position
-    if position > pmax:
-        pmax = position
+    plimit = http_get('focus/position')['focus']['position']
+    psum += plimit
+    if plimit < pmin:
+        pmin = plimit
+    if plimit > pmax:
+        pmax = plimit
     
-    report(f'  trial #{trial}: (avg/min/max) positive limit: {psum/trial:.3f}/{pmin:.3f}/{pmax:.3f} negative limit: {nsum/trial:.3f}/{nmin:.3f}/{nmax:.3f}')
+    report(f'  trial #{trial}: positive limit: {plimit:.3f} negative limit: {nlimit:.3f}')
     print('')
     trials -= 1
 
@@ -98,3 +98,5 @@ while moving:
     time.sleep(1.0)
     moving = http_get('focus/moving')['focus']['moving']
 print(f'{trial} trials of limit position reporting complete.')
+print(f'(avg/min/max) positive limit: {psum/trial:.3f}/{pmin:.3f}/{pmax:.3f} negative limit: {nsum/trial:.3f}/{nmin:.3f}/{nmax:.3f}')
+

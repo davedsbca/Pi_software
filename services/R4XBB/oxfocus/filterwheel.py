@@ -403,8 +403,10 @@ class Filterwheel:
                 return
             self._stop_motion = True
         pmd = Filterwheel._pmd
+        axis = self._motor.axis
         with pmd.lock:
-            pmd.SetStopMode(self._motor.axis, PMDStopMode.ABRUPT_STOP)
+            pmd.SetStopMode(axis, PMDStopMode.ABRUPT_STOP)
+            pmd.Update(axis)
 
     def change_position(self, position: int) -> bool:
         """Causes filterwheel to start moving to the specified position
