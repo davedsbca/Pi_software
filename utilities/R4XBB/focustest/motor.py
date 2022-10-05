@@ -132,9 +132,9 @@ class Motor:
         position = self._pmd.GetActualPosition(self.axis)
         if microstepping == 1:
             return position
-        elif position < 0:
-            return int((position - microstepping / 2) // microstepping)
-        return int((position + microstepping / 2) // microstepping)
+        if position % microstepping > microstepping // 2:
+            return (position // microstepping) + 1
+        return position // microstepping
 
     def set_position(self, position: int) -> None:
         """Sets current physical step position value of motor

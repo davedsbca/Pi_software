@@ -30,7 +30,10 @@ class Focus:
         return False
 
     def get_status(self):
-        return 0.0, self._position, self._homing != 0, self._moving != 0, self._at_negative_limit, self._at_positive_limit
+        return self._position, self._homing != 0, self._moving != 0, self._at_negative_limit, self._at_positive_limit
+
+    def get_config(self):
+        return 0.0, False
 
     def home(self):
         if self._homing:

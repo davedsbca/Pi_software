@@ -24,12 +24,19 @@ class TestFocusAPI(TestCase):
         assert response.status_code == 200
         assert response.json['timestamp']
         focus = response.json['focus']
-        assert focus['mechanical_zero_offset'] == 0.0
         assert focus['position'] == 0.0
         assert focus['homing'] is False
         assert focus['moving'] is False
         assert focus['negative_limit'] is False
         assert focus['positive_limit'] is False
+
+    def test_gets_focus_config(self):
+        response = self.app.get('/focus/config')
+        assert response.status_code == 200
+        assert response.json['timestamp']
+        focus = response.json['focus']
+        assert focus['mechanical_zero_offset'] == 0.0
+        assert focus['encoder_disabled'] is False
 
     def test_gets_focus_homing_status(self):
         response = self.app.get('/focus/homing')

@@ -123,6 +123,7 @@ while trials > 0:
     pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
     pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 3)
     pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 2)
+    pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
     motor.move_to_position(-round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
     wait_for_motion_complete()
     status = pmd.GetEventStatus(axis)
@@ -134,6 +135,7 @@ while trials > 0:
     pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.ABRUPT_STOP, PMDTrigger.SIGNAL_STATUS)
     pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 5)
     pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 4)
+    pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
     motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
     wait_for_motion_complete()
     status = pmd.GetEventStatus(axis)
@@ -149,6 +151,7 @@ while trials > 0:
         report(f'  trial #{trial}: moving to positive limit...')
         pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE)
         pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE)
+        pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
         motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
         wait_for_motion_complete()
     at_positive_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.POSITIVE_LIMIT
@@ -172,6 +175,7 @@ while trials > 0:
     report(f'  trial #{trial}: moving to positive limit again...')
     pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 5)
     pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 4)
+    pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
     motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
     wait_for_motion_complete()
     at_positive_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.POSITIVE_LIMIT
@@ -189,7 +193,7 @@ while trials > 0:
         nmin = negative_limit
     if negative_limit > nmax:
         nmax = negative_limit
-    report(f'  trial #{trial}: (avg/min/max) positive limit: {psum/trial:.3f}/{pmin:.3f}/{pmax:.3f} negative limit: {nsum/trial:.3f}/{nmin:.3f}/{nmax:.3f}')
+    report(f'  trial #{trial}: positive limit: {positive_limit:.3f} negative limit: {negative_limit:.3f}')
     print('')
     trials -= 1
 
@@ -199,3 +203,4 @@ pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
 motor.move_to_position(0)
 wait_for_motion_complete()
 print(f'{trial} trials of limit position reporting complete.')
+print(f'(avg/min/max) positive limit: {psum/trial:.3f}/{pmin:.3f}/{pmax:.3f} negative limit: {nsum/trial:.3f}/{nmin:.3f}/{nmax:.3f}')

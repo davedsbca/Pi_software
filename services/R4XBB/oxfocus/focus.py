@@ -23,6 +23,7 @@ FOCUS_ENCODER_RATIO_STEPS = 14955  # these values are optimal for 256 microstepp
 
 # constants, user configurable
 FOCUS_CONFIG_FILE = '/lco/etc/focus.conf'
+FOCUS_INDEX_OFFSET_FILE = '/lco/state/index_offset'
 FOCUS_MOTOR_DRIVE_CURRENT_AMPS = 0.8
 FOCUS_MOTOR_HOLD_CURRENT_AMPS = 0.0
 FOCUS_MOTOR_MICROSTEPPING = 256
@@ -60,10 +61,11 @@ class Focus:
     _pmd = None
     _threading_lock = None
 
-    def __init__(self, key: object, mechanical_zero_offset: float):
+    def __init__(self, key: object, mechanical_zero_offset: float, encoder_disabled: bool):
         if key != Focus.__instantiation_key:
             raise TypeError('Focus instantiation prohibited; use factory method get_focus')
         self._mechanical_zero_offset = mechanical_zero_offset
+        self._encoder_disabled = encoder_disabled
         self._motion_thread = threading.Thread(target=self._execute_move_on_event, daemon=True)
         self._motion_thread.name = f'focus motion (0x{id(self._motion_thread):08X})'
         self._motion_thread_running = False
@@ -75,7 +77,8 @@ class Focus:
         axis = PMDAxis(0)
         pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
         pmd.SetSignalSense(axis, PMDSignalSense(0x0835))
-        pmd.SetEncoderSource(axis, PMDEncoderSource.INCREMENTAL)
+        if not encoder_disabled:
+            pmd.SetEncoderSource(axis, PMDEncoderSource.INCREMENTAL)
         pmd.SetEncoderToStepRatio(axis, FOCUS_ENCODER_RATIO_COUNTS, FOCUS_ENCODER_RATIO_STEPS)
         pmd.SetActualPositionUnits(axis, PMDPositionUnits.STEPS)
         pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.ABRUPT_STOP)
@@ -96,22 +99,25 @@ class Focus:
         """
         cls._pmd = pmd
         cls._threading_lock = threading.Lock()
-        if os.path.exists(FOCUS_CONFIG_FILE):
+        try:
             with open(FOCUS_CONFIG_FILE, 'rb') as config_file:
                 config = json.load(config_file)
             mechanical_zero_offset = config['focus']['mechanical_zero_offset']
-        else:
+            encoder_disabled = config['focus']['encoder_disabled']
+        except FileNotFoundError:
             with open(FOCUS_CONFIG_FILE, 'w') as config_file:
                 config_file.write(
 '''{
     "focus": {
-        "mechanical_zero_offset": 0.0
+        "mechanical_zero_offset": 0.0,
+        "encoder_disabled": false
     }
 }
 '''
                 )
             mechanical_zero_offset = 0.0
-        return Focus(cls.__instantiation_key, mechanical_zero_offset)
+            encoder_disabled = False
+        return Focus(cls.__instantiation_key, mechanical_zero_offset, encoder_disabled)
 
     def _shutdown_focus(self) -> None:
         """ Releases all system resources used by Focus object and cuts power to focus stage's motor
@@ -171,60 +177,79 @@ class Focus:
             at_negative_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.NEGATIVE_LIMIT
         if not at_negative_limit:
             raise MotionError('failed to detect negative limit')
-        # move towards the positive limit and coast to a stop when the index is detected
-        bitmask = PMDSignalStatus.ENCODER_INDEX.value
-        value = (bitmask << 16)
-        breakpt = PMDBreakpoint.BREAKPOINT1
-        with pmd_lock:
-            pmd.SetBreakpointValue(axis, breakpt, value)
-            pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
-            pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 1)
-            pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE)
-            pmd.SetActualPosition(axis, 0)
-            pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
-            motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
-        self._wait_for_motion_complete()
-        with pmd_lock:
-            status = pmd.GetEventStatus(axis)
-        if not (status & PMDEventStatus.BREAKPOINT1):
-            raise MotionError('failed to detect encoder index moving to positive limit')
-        # move towards the negative limit at 1/4 speed and coast to a stop when the index is detected
-        with pmd_lock:
-            pmd.SetBreakpointValue(axis, breakpt, value)
-            pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
-            pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 3)
-            pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 2)
-            pmd.SetActualPosition(axis, 0)
-            pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
-            motor.move_to_position(-round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
-        self._wait_for_motion_complete()
-        with pmd_lock:
-            status = pmd.GetEventStatus(axis)
-        if not (status & PMDEventStatus.BREAKPOINT1):
-            raise MotionError('failed to detect encoder index moving to negative limit')
-        # move towards the postive limit again at 1/16 speed and immediately stop when the index is detected
-        with pmd_lock:
-            pmd.SetBreakpointValue(axis, breakpt, value)
-            pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.ABRUPT_STOP, PMDTrigger.SIGNAL_STATUS)
-            pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 5)
-            pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 4)
-            pmd.SetActualPosition(axis, 0)
-            pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
-            motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
-        self._wait_for_motion_complete()
-        with pmd_lock:
-            status = pmd.GetEventStatus(axis)
-        if not (status & PMDEventStatus.BREAKPOINT1):
-            raise MotionError('failed to detect encoder index moving back to positive limit')
-        # zero position
-        with pmd_lock:
-            pmd.SetActualPosition(axis, 0)
+        if self._encoder_disabled:
+            # retrieve the index offset from the last successful home
+            try:
+                with open(FOCUS_INDEX_OFFSET_FILE, 'r') as index_offset_file:
+                    index_offset = float(index_offset_file.readline())
+            except (FileNotFoundError, ValueError):
+                raise MotionError('unable to obtain valid index offset')
+            with pmd_lock:
+                pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE)
+                pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE)
+                pmd.SetActualPosition(axis, 0)
+                pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
+                motor.move_to_position(round(index_offset * FOCUS_STAGE_STEPS_PER_MM))
+            self._wait_for_motion_complete()
+            with pmd_lock:
+                pmd.SetActualPosition(axis, 0)
+        else:
+            # move towards the positive limit and coast to a stop when the index is detected
+            bitmask = PMDSignalStatus.ENCODER_INDEX.value
+            value = (bitmask << 16)
+            breakpt = PMDBreakpoint.BREAKPOINT1
+            with pmd_lock:
+                pmd.SetBreakpointValue(axis, breakpt, value)
+                pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
+                pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 1)
+                pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE)
+                pmd.SetActualPosition(axis, 0)
+                pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
+                motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
+            self._wait_for_motion_complete()
+            with pmd_lock:
+                status = pmd.GetEventStatus(axis)
+            if not (status & PMDEventStatus.BREAKPOINT1):
+                raise MotionError('failed to detect encoder index moving to positive limit')
+            # move towards the negative limit at 1/4 speed and coast to a stop when the index is detected
+            with pmd_lock:
+                pmd.SetBreakpointValue(axis, breakpt, value)
+                pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
+                pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 3)
+                pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 2)
+                pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
+                motor.move_to_position(-round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
+            self._wait_for_motion_complete()
+            with pmd_lock:
+                status = pmd.GetEventStatus(axis)
+            if not (status & PMDEventStatus.BREAKPOINT1):
+                raise MotionError('failed to detect encoder index moving to negative limit')
+            # move towards the postive limit again at 1/16 speed and immediately stop when the index is detected
+            with pmd_lock:
+                pmd.SetBreakpointValue(axis, breakpt, value)
+                pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.ABRUPT_STOP, PMDTrigger.SIGNAL_STATUS)
+                pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 5)
+                pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 4)
+                pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
+                motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
+            self._wait_for_motion_complete()
+            with pmd_lock:
+                status = pmd.GetEventStatus(axis)
+            if not (status & PMDEventStatus.BREAKPOINT1):
+                raise MotionError('failed to detect encoder index moving back to positive limit')
+            # save index offset and zero position
+            with pmd_lock:
+                index_offset = motor.get_position() / FOCUS_STAGE_STEPS_PER_MM
+                pmd.SetActualPosition(axis, 0)
+            with open(FOCUS_INDEX_OFFSET_FILE, 'w') as index_offset_file:
+                index_offset_file.write(f'{index_offset}\n')
         # move to mechanical zero offset, if any
         if self._mechanical_zero_offset != 0.0:
             with pmd_lock:
                 pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE >> 1)
                 pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE >> 1)
-                motor.move_to_position(self._mechanical_zero_offset)
+                pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
+                motor.move_to_position(round(self._mechanical_zero_offset * FOCUS_STAGE_STEPS_PER_MM))
             self._wait_for_motion_complete()
             with pmd_lock:
                 pmd.SetActualPosition(axis, 0)
@@ -302,12 +327,11 @@ class Focus:
         """
         return self._motion_thread_running and self._move != self._home
 
-    def get_status(self) -> typing.Tuple[float, float, bool, bool, bool, bool]:
+    def get_status(self) -> typing.Tuple[float, bool, bool, bool, bool]:
         """Returns status of focus stage
 
-        :return: offset of home (zero) position from encoder index mark, offset of focus
-                 position from zero position, true if focus is currently homing, true if
-                 focus position if currently changing, true if focus stage is at the
+        :return: offset of focus position from zero position, true if focus is currently homing,
+                 true if focus position if currently changing, true if focus stage is at the
                  negative limit, true if focus stage is at the positive limit
         """
         pmd = Focus._pmd
@@ -319,8 +343,10 @@ class Focus:
         moving = self._motion_thread_running and self._move != self._home
         at_negative_limit = not signal_status & PMDSignalStatus.NEGATIVE_LIMIT
         at_postive_limit = not signal_status & PMDSignalStatus.POSITIVE_LIMIT
-        return self._mechanical_zero_offset, position, homing, moving, at_negative_limit, at_postive_limit
-        
+        return position, homing, moving, at_negative_limit, at_postive_limit
+
+    def get_config(self) -> typing.Tuple[float, bool]:
+        return self._mechanical_zero_offset, self._encoder_disabled
 
     def home(self) -> bool:
         """Causes focus stage to start moving to its home position

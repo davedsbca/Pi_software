@@ -132,7 +132,6 @@ def log_request():
 focus_status_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'focus': {
-        'mechanical_zero_offset': 0.0,
         'position': 0.0,
         'homing': True,
         'moving': True,
@@ -145,15 +144,33 @@ focus_status_dict = {
 @app.route('/focus', methods=['GET'])
 def get_focus():
     focus_status_dict['timestamp'] = get_timestamp()
-    mechanical_zero_offset, position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
+    position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
     focus_dict = focus_status_dict['focus']
-    focus_dict['mechanical_zero_offset'] = mechanical_zero_offset
     focus_dict['position'] = position
     focus_dict['homing'] = homing
     focus_dict['moving'] = moving
     focus_dict['negative_limit'] = at_negative_limit
     focus_dict['positive_limit'] = at_positive_limit
     return focus_status_dict
+
+
+focus_config_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'focus': {
+        'mechanical_zero_offset': 0.0,
+        'encoder_disabled': False
+    }
+}
+
+
+@app.route('/focus/config', methods=['GET'])
+def get_focus_config():
+    focus_config_dict['timestamp'] = get_timestamp()
+    mechanical_zero_offset, encoder_disabled = focus.get_config()
+    focus_dict = focus_config_dict['focus']
+    focus_dict['mechanical_zero_offset'] = mechanical_zero_offset
+    focus_dict['encoder_disabled'] = encoder_disabled
+    return focus_config_dict
 
 
 focus_homing_dict = {

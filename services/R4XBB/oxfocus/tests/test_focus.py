@@ -18,6 +18,49 @@ class TestGetFocus(TestCase):
         assert focus._motor._microstepping == FOCUS_MOTOR_MICROSTEPPING
 
 
+class TestGetConfig(TestCase):
+
+    def test_get_config(self):
+        """
+        Test get_config() returns the current focus stage configuration
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+        pmd.GetActualPosition.return_value = 0
+
+        # simulate configuration of mechanical_zero_offset at -0.45mm
+        cfg = '{"focus":{"mechanical_zero_offset":-0.45, "encoder_disabled":false}}'
+        with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
+            focus = Focus.get_focus(pmd)
+
+        mechanical_zero_offset, encoder_disabled = focus.get_config()
+        assert mechanical_zero_offset == -0.45
+        assert encoder_disabled == False
+
+    def test_get_config_with_encoder_disabled(self):
+        """
+        Test get_config() returns the a focus stage configuration with the encoder disabled
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+        pmd.GetActualPosition.return_value = 0
+
+        # simulate configuration of mechanical_zero_offset at 3.33mm and encoder disabled
+        cfg = '{"focus":{"mechanical_zero_offset":3.33, "encoder_disabled":true}}'
+        with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
+            focus = Focus.get_focus(pmd)
+
+        mechanical_zero_offset, encoder_disabled = focus.get_config()
+        assert mechanical_zero_offset == 3.33
+        assert encoder_disabled == True
+
+
 class TestGetStatus(TestCase):
 
     def test_get_status(self):
@@ -32,13 +75,11 @@ class TestGetStatus(TestCase):
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
         pmd.GetActualPosition.return_value = round(3.0 * FOCUS_STAGE_STEPS_PER_MM * FOCUS_MOTOR_MICROSTEPPING)
 
-        # simulate configuration of mechanical_zero_offset at 1.0mm
-        cfg = '{"focus":{"mechanical_zero_offset":1.0}}'
+        cfg = '{"focus":{"mechanical_zero_offset":0.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
-        mechanical_zero_offset, position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
-        assert mechanical_zero_offset == 1.0
+        position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
         assert position == 3.0
         assert homing == False
         assert moving == False
@@ -57,13 +98,11 @@ class TestGetStatus(TestCase):
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.POSITIVE_LIMIT)
         pmd.GetActualPosition.return_value = round(-22.5 * FOCUS_STAGE_STEPS_PER_MM * FOCUS_MOTOR_MICROSTEPPING)
 
-        # simulate configuration of mechanical_zero_offset at -0.45mm
-        cfg = '{"focus":{"mechanical_zero_offset":-0.45}}'
+        cfg = '{"focus":{"mechanical_zero_offset":0.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
-        mechanical_zero_offset, position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
-        assert mechanical_zero_offset == -0.45
+        position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
         assert position == -22.5
         assert homing == False
         assert moving == False
@@ -82,13 +121,11 @@ class TestGetStatus(TestCase):
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT)
         pmd.GetActualPosition.return_value = round(23.25 * FOCUS_STAGE_STEPS_PER_MM * FOCUS_MOTOR_MICROSTEPPING)
 
-        # simulate configuration of mechanical_zero_offset at 3.33mm
-        cfg = '{"focus":{"mechanical_zero_offset":3.33}}'
+        cfg = '{"focus":{"mechanical_zero_offset":0.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
-        mechanical_zero_offset, position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
-        assert mechanical_zero_offset == 3.33
+        position, homing, moving, at_negative_limit, at_positive_limit = focus.get_status()
         assert position == 23.25
         assert homing == False
         assert moving == False
@@ -116,7 +153,7 @@ class TestHome(TestCase):
         pmd.GetEventStatus.return_value = PMDEventStatus(PMDEventStatus.BREAKPOINT1)
 
         # simulate configuration of mechanical_zero_offset at 1.0mm
-        cfg = '{"focus":{"mechanical_zero_offset":1.00}}'
+        cfg = '{"focus":{"mechanical_zero_offset":1.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
@@ -149,7 +186,7 @@ class TestHome(TestCase):
         pmd.GetEventStatus.return_value = PMDEventStatus(PMDEventStatus.BREAKPOINT1)
 
         # simulate configuration of mechanical_zero_offset at 1.0mm
-        cfg = '{"focus":{"mechanical_zero_offset":1.00}}'
+        cfg = '{"focus":{"mechanical_zero_offset":1.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
@@ -183,7 +220,7 @@ class TestChangePosition(TestCase):
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
 
         # simulate configuration of mechanical_zero_offset at 0.0mm
-        cfg = '{"focus":{"mechanical_zero_offset":0.00}}'
+        cfg = '{"focus":{"mechanical_zero_offset":0.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
@@ -216,7 +253,7 @@ class TestChangePosition(TestCase):
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
 
         # simulate configuration of mechanical_zero_offset at 0.0mm
-        cfg = '{"focus":{"mechanical_zero_offset":0.00}}'
+        cfg = '{"focus":{"mechanical_zero_offset":0.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
@@ -248,7 +285,7 @@ class TestChangePosition(TestCase):
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NONE)
 
         # simulate configuration of mechanical_zero_offset at 0.0mm
-        cfg = '{"focus":{"mechanical_zero_offset":0.00}}'
+        cfg = '{"focus":{"mechanical_zero_offset":0.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
@@ -283,7 +320,7 @@ class TestStop(TestCase):
         pmd.SetStopMode = Mock(side_effect=mock_stop)
 
         # simulate configuration of mechanical_zero_offset at 0.0mm
-        cfg = '{"focus":{"mechanical_zero_offset":0.00}}'
+        cfg = '{"focus":{"mechanical_zero_offset":0.0, "encoder_disabled":false}}'
         with patch("builtins.open", mock_open(read_data=cfg)) as mock_file:
             focus = Focus.get_focus(pmd)
 
