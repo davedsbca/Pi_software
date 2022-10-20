@@ -274,6 +274,8 @@ def focus_position():
         if 'position' not in focus_dict:
             return float_not_found('position')
         position = focus_dict['position']
+        if isinstance(position, int):
+            position = float(position)
         if not isinstance(position, float):
             return is_not_float('position')
         if position < -FOCUS_STAGE_LENGTH_MM or position > FOCUS_STAGE_LENGTH_MM:
@@ -706,6 +708,7 @@ def log_response(response):
         log.debug(response.data)
     return response
 
+focus.home()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0')
