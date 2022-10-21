@@ -52,12 +52,7 @@ $(document).ready(function() {
     $('td.focus_plm', $table).html(focus.positive_limit.toString());
   }
 
-  function refreshFocus() {
-    $.getJSON(serviceURL + '/focus', function(data) {
-      updateFocus(data.focus);
-      $('table#Focus td.focus_err_msg').html('&nbsp;');
-    });
-  };
+  const $focusRefreshBtn = $('table#focus_nfo button#focus_refresh');
 
   function pollFocus() {
     $.getJSON(serviceURL + '/focus', function(data) {
@@ -65,9 +60,17 @@ $(document).ready(function() {
       updateFocus(focus);
       if (focus.homing || focus.moving) {
         setTimeout(pollFocus, 1000);
+      } else {
+        $('table#Focus td.focus_err_msg').html('&nbsp;');
+        $focusRefreshBtn.prop('disabled', false);
       }
     });
   };
+
+  function refreshFocus() {
+    $focusRefreshBtn.prop('disabled', true);
+    pollFocus();  
+  }
 
   function homeFocus() {
     const body = {
@@ -82,7 +85,7 @@ $(document).ready(function() {
       processData: false,
       data: JSON.stringify(body),
       success: function(result) {
-        setTimeout(pollFocus, 1000);
+        refreshFocus();
       },
       error: function(result) {
         $('table#Focus td.focus_err_msg').html(result.responseJSON.errmsg);
@@ -103,7 +106,7 @@ $(document).ready(function() {
       processData: false,
       data: JSON.stringify(body),
       success: function(result) {
-        setTimeout(pollFocus, 1000);
+        refreshFocus();
       },
       error: function(result) {
         $('table#Focus td.focus_err_msg').html(result.responseJSON.errmsg);
@@ -119,7 +122,7 @@ $(document).ready(function() {
     $('td.focus_enc', $table).html(focus.encoder_disabled.toString());
   });
   refreshFocus();
-  $('table#focus_nfo button#focus_refresh').click(function() {
+  $focusRefreshBtn.click(function() {
     refreshFocus();
   });
   $('table#focus_nfo button#focus_home').click(function() {
@@ -143,46 +146,49 @@ $(document).ready(function() {
     return result;
   };
 
-  function updateFilterwheelStats(fwid, fwdata) {
-    const $table = $('table#fw_' + fwid)
-    const tdtag = 'td.fw_' + fwid;
-    $(tdtag + '_temp', $table).html(formatEnv(fwdata.environment.temperature));
-    $(tdtag + '_hum', $table).html(formatEnv(fwdata.environment.humidity));
-    $(tdtag + '_pos', $table).html(formatPosition(fwdata.position));
+  function updateFilterwheelStats(filterwheel) {
+    const $table = $('table#fw_0')
+    const tdtag = 'td.fw_0';
+    $(tdtag + '_temp', $table).html(formatEnv(filterwheel.environment.temperature));
+    $(tdtag + '_hum', $table).html(formatEnv(filterwheel.environment.humidity));
+    $(tdtag + '_pos', $table).html(formatPosition(filterwheel.position));
   };
 
-  function refreshFilterwheel(fwid) {
-    $.getJSON(serviceURL + '/filterwheel/' + fwid, function(data) {
-      updateFilterwheelStats(fwid, data.filterwheel);
-      $('table#Filterwheel td.fw_err_msg').html('&nbsp;');
-    });
-  };
+  const $fwRefreshBtn = $('table#fw_0 button#fw_0_refresh');
 
-  function pollFilterwheel(fwid) {
-    $.getJSON(serviceURL + '/filterwheel/' + fwid, function(data) {
+  function pollFilterwheel() {
+    $.getJSON(serviceURL + '/filterwheel/0', function(data) {
       const filterwheel = data.filterwheel;
-      updateFilterwheelStats(fwid, filterwheel);
+      updateFilterwheelStats(filterwheel);
       if (filterwheel.position === 808) {
-        setTimeout(pollFilterwheel, 1000, fwid);
+        setTimeout(pollFilterwheel, 1000);
+      } else {
+        $('table#Filterwheel td.fw_err_msg').html('&nbsp;');
+        $fwRefreshBtn.prop('disabled', false);
       }
     });
   };
 
-  function homeFilterwheel(fwid) {
+  function refreshFilterwheel(fwid) {
+    $fwRefreshBtn.prop('disabled', true);
+    pollFilterwheel();
+  };
+
+  function homeFilterwheel() {
     const body = {
       filterwheel: {
-        id: fwid,
+        id: 0,
         homing: true
       }
     };
     $.ajax({
-      url: serviceURL + '/filterwheel/' + fwid + '/homing',
+      url: serviceURL + '/filterwheel/0/homing',
       method: 'PUT',
       contentType: 'application/json',
       processData: false,
       data: JSON.stringify(body),
       success: function(result) {
-        setTimeout(pollFilterwheel, 1000, fwid);
+        refreshFilterwheel();
       },
       error: function(result) {
         $('table#Filterwheel td.fw_err_msg').html(result.responseJSON.errmsg);
@@ -190,21 +196,21 @@ $(document).ready(function() {
     });
   };
 
-  function moveFilterwheel(fwid) {
+  function moveFilterwheel() {
     const body = {
       filterwheel: {
-        id: fwid,
-        position: parseInt($('td.fw_' + fwid + '_move', $('table#fw_' + fwid)).html())
+        id: 0,
+        position: parseInt($('td.fw_0_move', $('table#fw_0')).html())
       }
     };
     $.ajax({
-      url: serviceURL + '/filterwheel/' + fwid + '/position',
+      url: serviceURL + '/filterwheel/0/position',
       method: 'PUT',
       contentType: 'application/json',
       processData: false,
       data: JSON.stringify(body),
       success: function(result) {
-        setTimeout(pollFilterwheel, 1000, fwid);
+        refreshFilterwheel();
       },
       error: function(result) {
         $('table#Filterwheel td.fw_err_msg').html(result.responseJSON.errmsg);
@@ -212,21 +218,23 @@ $(document).ready(function() {
     });
   };
 
-  const filterwheelURL = serviceURL + '/filterwheels';
+  const filterwheelURL = serviceURL + '/filterwheel/0';
   $.getJSON(filterwheelURL, function(data) {
-    data.filterwheels.forEach(function(object, idx) {
-      const $table = $('table#fw_' + idx);
-      $('td.fw_' + idx + '_type', $table).html($.nbspad(object.filterwheel.type.positions, 8));
-      updateFilterwheelStats(idx, object.filterwheel);
-      $('button#fw_' + idx + '_refresh', $table).click(function() {
-        refreshFilterwheel(idx);
-      });
-      $('button#fw_' + idx + '_home', $table).click(function() {
-        homeFilterwheel(idx);
-      });
-      $('button#fw_' + idx + '_move', $table).click(function() {
-        moveFilterwheel(idx);
-      });
+    const $table = $('table#fw_0');
+    $('td.fw_0_type', $table).html($.nbspad(data.filterwheel.type.positions, 8));
+    updateFilterwheelStats(data.filterwheel);
+    if (data.filterwheel.position === 808) {
+      $fwRefreshBtn.prop('disabled', true);
+      setTimeout(pollFilterwheel, 1000);
+    }
+    $('button#fw_0_refresh', $table).click(function() {
+      refreshFilterwheel();
+    });
+    $('button#fw_0_home', $table).click(function() {
+      homeFilterwheel();
+    });
+    $('button#fw_0_move', $table).click(function() {
+      moveFilterwheel();
     });
   });
 
