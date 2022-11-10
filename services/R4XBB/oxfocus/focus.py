@@ -126,7 +126,7 @@ class Focus:
         self._stop_motion = True
         self._motion_event.set()
         self._motion_thread.join(1)
-        log.info(f'Thread {self._motion_thread.name} complete')
+        log.debug(f'Thread {self._motion_thread.name} complete')
         self._motor.power_down()
         self._motor.disable_encoder()
 
@@ -280,13 +280,13 @@ class Focus:
     def _execute_move_on_event(self) -> None:
         """Method invoked by the run method of the motion thread of focus stage
         """
-        log.info(f'Thread {self._motion_thread.name} starting')
+        log.debug(f'Thread {self._motion_thread.name} starting')
         while not self._exit_motion_thread:
             self._motion_event.wait()
             self._motion_event.clear()
             if self._exit_motion_thread:
                 break
-            log.info(f'Thread {self._motion_thread.name} running')
+            log.debug(f'Thread {self._motion_thread.name} running')
             try:
                 if isinstance(self._move, tuple):
                     self._move[0](self._move[1])

@@ -124,9 +124,13 @@ def resource_conflict(resource: dict) -> Response:
 
 @app.before_request
 def log_request():
-    log.info(f'{request.headers.get("X-Forwarded-For", request.remote_addr)} {request.method} {request.url}')
-    if log.isEnabledFor(logging.DEBUG) and request.method == 'PUT' and request.is_json:
-        log.debug(request.data)
+    msg = f'{request.headers.get("X-Forwarded-For", request.remote_addr)} {request.method} {request.url}'
+    if request.method == 'PUT':
+        log.info(msg)
+        if request.is_json:
+            log.info(request.data)
+    else:
+        log.debug(msg)
 
 
 focus_status_dict = {
@@ -703,9 +707,15 @@ def status():
 @app.after_request
 def log_response(response):
     ip = request.headers.get("X-Forwarded-For", request.remote_addr)
-    log.info(f'{ip} {response.status_code} {HTTPStatus(response.status_code).name}')
-    if log.isEnabledFor(logging.DEBUG) and response.is_json:
-        log.debug(response.data)
+    msg = f'{ip} {response.status_code} {HTTPStatus(response.status_code).name}'
+    if request.method == 'PUT':
+        log.info(msg)
+        if response.is_json:
+            log.info(response.data)
+    else:
+        log.debug(msg)
+        if response.is_json:
+            log.debug(response.data)
     return response
 
 focus.home()
