@@ -20,7 +20,7 @@
 3\. ```cd``` to ```/lco/bin```, create a Python 3 virtual environment ```venv```, activate it and then ```pip install``` the file ```requirements.txt``` from the ```.../Pi_software/services/R4XBB/``` directory
 
 ```
- eng@raspberrypi:/lco/bin $ virtualenv -p /usr/bin/python3 venv
+ eng@raspberrypi:/lco/bin $ python -m venv venv
  eng@raspberrypi:/lco/bin $ . venv/bin/activate
  (venv) eng@raspberrypi:/lco/bin $ pip install -r .../Pi_software/services/R4XBB/requirements.txt
 ```
