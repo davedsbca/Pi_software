@@ -20,7 +20,7 @@
 3\. ```cd``` to ```/lco/bin```, create a Python 3 virtual environment ```venv```, activate it and then ```pip install``` the file ```requirements.txt``` from the ```.../Pi_software/services/R4XBB/``` directory
 
 ```
- eng@raspberrypi:/lco/bin $ python -m venv venv
+ eng@raspberrypi:/lco/bin $ virtualenv -p /usr/bin/python3 venv
  eng@raspberrypi:/lco/bin $ . venv/bin/activate
  (venv) eng@raspberrypi:/lco/bin $ pip install -r .../Pi_software/services/R4XBB/requirements.txt
 ```
@@ -35,7 +35,7 @@
  http = =0
  uid = eng
  gid = eng
- wsgi-file = oxfocus.py
+ wsgi-file = webapi.py
  callable = app
  enable-threads
  lazy
@@ -47,11 +47,11 @@
 
 ## As ```root```,
 
-6\. Create a text file ```/etc/systemd/system/oxfocus.service``` with the following contents:
+6\. Create a text file ```/etc/systemd/system/lco-webapi.service``` with the following contents:
 
 ```
  [Unit]
- Description=Auxiliary Focus Controller Service
+ Description=LCO RPi WebAPI Service
  After=network.target
  
  [Service]
@@ -83,6 +83,6 @@ beneath the line
  /var/log/syslog
 ```
 
-9\. Run the command ```systemctl enable oxfocus``` to start the service on boot
+9\. Run the command ```systemctl enable lco-webapi``` to start the service on boot
 
 10\. Reboot

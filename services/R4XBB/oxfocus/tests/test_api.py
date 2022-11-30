@@ -7,7 +7,7 @@ current_directory = os.path.dirname(__file__)
 sys.path.insert(0, current_directory)
 sys.modules['focus'] = __import__('mock_focus')
 sys.modules['filterwheel'] = __import__('mock_filterwheel')
-from oxfocus import app
+from webapi import app
 del sys.modules['focus']
 del sys.modules['filterwheel']
 sys.path.remove(current_directory)

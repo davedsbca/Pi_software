@@ -718,7 +718,8 @@ def log_response(response):
             log.debug(response.data)
     return response
 
-focus.home()
+if 'unittest' not in sys.modules.keys():
+    focus.home()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0')
