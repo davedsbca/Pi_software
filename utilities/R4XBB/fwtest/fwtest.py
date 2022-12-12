@@ -19,7 +19,7 @@ if fw_num < 1 or fw_num > 3 or trials < 1 or trials > 9999:
 
 if fw_num == 1:
     fw = FW1
-if fw_num == 2:
+elif fw_num == 2:
     fw = FW2
 else:
     fw = FW3

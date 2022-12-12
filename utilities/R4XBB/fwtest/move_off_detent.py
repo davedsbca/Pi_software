@@ -31,8 +31,8 @@ motor = Motor(pmd, axis, FW_MOTOR_DRIVE_CURRENT_AMPS, FW_MOTOR_HOLD_CURRENT_AMPS
 
 pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
 pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
-position = pmd.GetActualPosition(axis)
-position += round(FW_STEPS_PER_POSITION / 2 * FW_MOTOR_MICROSTEPPING)
+position = motor.get_position()
+position += round(FW_STEPS_PER_POSITION / 2)
 motor.move_to_position(position)
 status = pmd.GetActivityStatus(axis)
 while status.in_motion:

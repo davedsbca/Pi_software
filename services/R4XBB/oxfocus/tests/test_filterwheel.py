@@ -5,19 +5,6 @@ from unittest.mock import Mock, MagicMock
 from PY_Motion.pmd_types import PMDActivityStatus, PMDEventStatus, PMDSignalStatus
 from filterwheel import Filterwheel, FW_FILTER_POSITIONS
 
-# import logging
-# import sys
-# import time
-# log = logging.getLogger()
-# log.level = logging.DEBUG
-# formatter = logging.Formatter('%(asctime)s %(message)s', style='%')
-# formatter.converter = time.gmtime
-# formatter.default_time_format = '%Y-%m-%dT%H:%M:%S'
-# formatter.default_msec_format = '%s.%03dZ'
-# stream_handler = logging.StreamHandler(sys.stdout)
-# stream_handler.setFormatter(formatter)
-# log.addHandler(stream_handler)
-
 
 class TestGetFilterwheels(TestCase):
 
