@@ -161,6 +161,7 @@ def get_focus():
 focus_config_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'focus': {
+        'motor_drive_current': 0.0,
         'mechanical_zero_offset': 0.0,
         'encoder_disabled': False
     }
@@ -170,8 +171,9 @@ focus_config_dict = {
 @app.route('/focus/config', methods=['GET'])
 def get_focus_config():
     focus_config_dict['timestamp'] = get_timestamp()
-    mechanical_zero_offset, encoder_disabled = focus.get_config()
+    motor_drive_current, mechanical_zero_offset, encoder_disabled = focus.get_config()
     focus_dict = focus_config_dict['focus']
+    focus_dict['motor_drive_current'] = motor_drive_current
     focus_dict['mechanical_zero_offset'] = mechanical_zero_offset
     focus_dict['encoder_disabled'] = encoder_disabled
     return focus_config_dict
@@ -480,6 +482,24 @@ def get_filterwheel_environ(fw_id: int):
     return filterwheel_environ_dict
 
 
+filterwheel_config_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'filterwheel': {
+        'id': 0,
+        'motor_drive_current': 0.0
+    }
+}
+
+
+@app.route('/filterwheel/<int:fw_id>/config', methods=['GET'])
+def get_filterwheel_config(fw_id: int):
+    if fw_id != 0:
+        abort(404)
+    filterwheel_config_dict['timestamp'] = get_timestamp()
+    filterwheel_config_dict['filterwheel']['motor_drive_current'] = filterwheel.get_config()
+    return filterwheel_config_dict
+
+
 all_filterwheels_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheels': [
@@ -676,6 +696,24 @@ def get_all_filterwheel_environs():
     return all_filterwheel_environs_dict
 
 
+all_filterwheel_configs_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'filterwheels': [
+        {'filterwheel': {
+            'id': 0,
+            'motor_drive_current': 0.0
+        }}
+    ]
+}
+
+
+@app.route('/filterwheels/config', methods=['GET'])
+def get_all_filterwheel_configs():
+    all_filterwheel_configs_dict['timestamp'] = get_timestamp()
+    all_filterwheel_configs_dict['filterwheels'][0]['filterwheel']['motor_drive_current'] = filterwheel.get_config()
+    return all_filterwheel_configs_dict
+
+
 status_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'name': 'oxfocus',
@@ -691,6 +729,7 @@ status_dict = {
     'load_avg_1m': 0.0,
     'load_avg_5m': 0.0,
     'load_avg_15m': 0.0,
+    'cpu_temp': 0.0,
     'resources': [
         'filterwheels',
         'focus'

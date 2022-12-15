@@ -61,7 +61,7 @@ class Focus:
     _pmd = None
     _threading_lock = None
 
-    def __init__(self, key: object, mechanical_zero_offset: float, encoder_disabled: bool):
+    def __init__(self, key: object, motor_drive_current: float, mechanical_zero_offset: float, encoder_disabled: bool):
         if key != Focus.__instantiation_key:
             raise TypeError('Focus instantiation prohibited; use factory method get_focus')
         self._mechanical_zero_offset = mechanical_zero_offset
@@ -83,7 +83,7 @@ class Focus:
         pmd.SetActualPositionUnits(axis, PMDPositionUnits.STEPS)
         pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.ABRUPT_STOP)
         pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.ABRUPT_STOP)
-        self._motor = Motor(pmd, axis, FOCUS_MOTOR_DRIVE_CURRENT_AMPS, FOCUS_MOTOR_HOLD_CURRENT_AMPS, FOCUS_MOTOR_MICROSTEPPING)
+        self._motor = Motor(pmd, axis, motor_drive_current, FOCUS_MOTOR_HOLD_CURRENT_AMPS, FOCUS_MOTOR_MICROSTEPPING)
         self._motor.enable_encoder()
         atexit.register(self._shutdown_focus)
         log.info(f'Focus stage initialized on axis {axis.value}')
@@ -99,25 +99,25 @@ class Focus:
         """
         cls._pmd = pmd
         cls._threading_lock = threading.Lock()
+        motor_drive_current = FOCUS_MOTOR_DRIVE_CURRENT_AMPS
+        mechanical_zero_offset = 0.0
+        encoder_disabled = False
         try:
             with open(FOCUS_CONFIG_FILE, 'rb') as config_file:
-                config = json.load(config_file)
-            mechanical_zero_offset = config['focus']['mechanical_zero_offset']
-            encoder_disabled = config['focus']['encoder_disabled']
+                config = json.load(config_file)['focus']
+            motor_drive_current = float(config['motor_drive_current'])
+            mechanical_zero_offset = float(config['mechanical_zero_offset'])
+            encoder_disabled = config['encoder_disabled']
         except FileNotFoundError:
             with open(FOCUS_CONFIG_FILE, 'w') as config_file:
-                config_file.write(
-'''{
-    "focus": {
-        "mechanical_zero_offset": 0.0,
-        "encoder_disabled": false
-    }
-}
-'''
-                )
-            mechanical_zero_offset = 0.0
-            encoder_disabled = False
-        return Focus(cls.__instantiation_key, mechanical_zero_offset, encoder_disabled)
+                config_file.write(json.dumps(
+                    {'focus': {
+                        'motor_drive_current': motor_drive_current,
+                        'mechanical_zero_offset': mechanical_zero_offset,
+                        'encoder_disabled': encoder_disabled
+                    }}, indent = 4
+                ))
+        return Focus(cls.__instantiation_key, motor_drive_current, mechanical_zero_offset, encoder_disabled)
 
     def _shutdown_focus(self) -> None:
         """ Releases all system resources used by Focus object and cuts power to focus stage's motor
@@ -345,8 +345,13 @@ class Focus:
         at_postive_limit = not signal_status & PMDSignalStatus.POSITIVE_LIMIT
         return position, homing, moving, at_negative_limit, at_postive_limit
 
-    def get_config(self) -> typing.Tuple[float, bool]:
-        return self._mechanical_zero_offset, self._encoder_disabled
+    def get_config(self) -> typing.Tuple[float, float, bool]:
+        """Returns focus stage configuration
+
+        :return: focus stage motor drive current, offset of zero position from encoder index,
+                true if the encoder has been disabled
+        """
+        return self._motor.drive_current, self._mechanical_zero_offset, self._encoder_disabled
 
     def home(self) -> bool:
         """Causes focus stage to start moving to its home position

@@ -9,6 +9,14 @@ $.nbspad = function(value, width) {
   return result;
 };
 
+function formatToFixed2(value) {
+  return (Math.round(value * 100) / 100).toFixed(2);
+};
+
+function formatToFixed3(value) {
+  return (Math.round(value * 1000) / 1000).toFixed(3);
+};
+
 $(document).ready(function() {
 
   const serviceURL = 'http://' + window.location.hostname;
@@ -28,6 +36,7 @@ $(document).ready(function() {
   const $statusLoadAvg1Min = $('td.loadavg_1min', $statusTable);
   const $statusLoadAvg5Min = $('td.loadavg_5min', $statusTable);
   const $statusLoadAvg15Min = $('td.loadavg_15min', $statusTable);
+  const $statusCPUTemp = $('td.cpu_temp', $statusTable);
 
   function refreshStatus() {
     $.getJSON(statusURL, function(data) {
@@ -43,6 +52,7 @@ $(document).ready(function() {
       $statusLoadAvg1Min.html(data.load_avg_1m);
       $statusLoadAvg5Min.html(data.load_avg_5m);
       $statusLoadAvg15Min.html(data.load_avg_15m);
+      $statusCPUTemp.html(data.cpu_temp);
     });
   }
 
@@ -65,12 +75,8 @@ $(document).ready(function() {
   const $focusMoveToPos = $('td.focus_goto', $focusTable);
   const $focusErrMsg = $('table#Focus td.focus_err_msg');
 
-  function formatFocus(value) {
-    return (Math.round(value * 1000) / 1000).toFixed(3);
-  }
-
   function updateFocus(focus) {
-    $focusPosition.html(formatFocus(focus.position));
+    $focusPosition.html(formatToFixed3(focus.position));
     $focusHoming.html(focus.homing.toString());
     $focusMoving.html(focus.moving.toString());
     $focusNegativeLimit.html(focus.negative_limit.toString());
@@ -130,7 +136,8 @@ $(document).ready(function() {
 
   $.getJSON(serviceURL + '/focus/config', function(data) {
     const focus = data.focus;
-    $('td.focus_mzo', $focusTable).html(formatFocus(focus.mechanical_zero_offset));
+    $('td.focus_drv', $focusTable).html(formatToFixed2(focus.motor_drive_current));
+    $('td.focus_mzo', $focusTable).html(formatToFixed3(focus.mechanical_zero_offset));
     $('td.focus_enc', $focusTable).html(focus.encoder_disabled.toString());
   });
   refreshFocus();
@@ -156,10 +163,6 @@ $(document).ready(function() {
   const $filterwheelMoveToPos = $('td.fw_0_move', $filterwheelTable);
   const $filterwheelErrMsg = $('table#Filterwheel td.fw_err_msg');
 
-  function formatEnv(value) {
-    return (Math.round(value * 100) / 100).toFixed(2);
-  }
-
   function formatPosition(value) {
     var result = value;
     if (value === -1) {
@@ -171,8 +174,8 @@ $(document).ready(function() {
   }
 
   function updateFilterwheelStats(filterwheel) {
-    $filterwheelTemperature.html(formatEnv(filterwheel.environment.temperature));
-    $filterwheelHumidity.html(formatEnv(filterwheel.environment.humidity));
+    $filterwheelTemperature.html(formatToFixed2(filterwheel.environment.temperature));
+    $filterwheelHumidity.html(formatToFixed2(filterwheel.environment.humidity));
     $filterwheelPosition.html(formatPosition(filterwheel.position));
   }
 
@@ -227,6 +230,9 @@ $(document).ready(function() {
     });
   }
 
+  $.getJSON(filterwheelURL + '/config', function(data) {
+    $('td.fw_0_drv', $filterwheelTable).html(formatToFixed2(data.filterwheel.motor_drive_current));
+  });
   $.getJSON(filterwheelURL, function(data) {
     const filterwheel = data.filterwheel;
     $('td.fw_0_type', $filterwheelTable).html($.nbspad(filterwheel.type.positions, 8));

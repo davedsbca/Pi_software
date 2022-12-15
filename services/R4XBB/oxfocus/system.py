@@ -51,4 +51,7 @@ class System:
         status_dict['load_avg_1m'] = float(loadavg[0])
         status_dict['load_avg_5m'] = float(loadavg[1])
         status_dict['load_avg_15m'] = float(loadavg[2])
+        with open('/sys/class/thermal/thermal_zone0/temp') as proc_file:
+            cpu_temp = proc_file.readline()
+        status_dict['cpu_temp'] = float(cpu_temp) / 1000
         return status_dict

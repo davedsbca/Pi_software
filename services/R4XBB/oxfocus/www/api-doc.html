@@ -30,6 +30,7 @@ table.explain td:nth-child(2){padding-left:2ch}
   <a href="#getFilterwheelPosition">Get Filterwheel Position</a>
   <a href="#setFilterwheelPosition">Set Filterwheel Position</a>
   <a href="#getFilterwheelEnvironment">Get Filterwheel Environment</a>
+  <a href="#getFilterwheelConfig">Get Filterwheel Configuration</a>
   <a href="#getAllFilterwheels">Get All Filterwheels</a>
   <a href="#getAllFilterwheelTypes">Get All Filterwheel Types</a>
   <a href="#getAllFilterwheelsHoming">Get All Filterwheels Homing Status</a>
@@ -37,6 +38,7 @@ table.explain td:nth-child(2){padding-left:2ch}
   <a href="#getAllFilterwheelPositions">Get All Filterwheel Positions</a>
   <a href="#setAllFilterwheelPositions">Set All Filterwheel Positions</a>
   <a href="#getAllFilterwheelEnvironments">Get All Filterwheel Environments</a>
+  <a href="#getAllFilterwheelConfigs">Get All Filterwheel Configurations</a>
   <h4 style="text-align:center">Status</h4>
   <a href="#getControllerStatus">Get Controller Status</a>
 </nav>
@@ -58,8 +60,9 @@ table.explain td:nth-child(2){padding-left:2ch}
 <div class="w3-container">
   <center><h1>Focus</h1></center>
 <p>The Focus axis is configured by editing the /lco/etc/focus.conf file on the controller
-from a bash prompt to adjust the value of the mechanical zero offset and/or disable the
-encoder.</p>
+from a bash prompt to adjust the value of the motor drive current, mechanical zero offset
+and/or disable the encoder.
+</p>
 </div>
 
 <p>
@@ -434,6 +437,8 @@ Content-Type: application/json
 <div class="w3-container w3-white w3-border"><h5>
 <b>Values</b>
 <table class="w3-table">
+<tr><td><code><i>motor_drive_current</i></code>
+<td>floating point value [0.04 - 2.0] = motor drive current in amps
 <tr><td><code><i>mechanical_zero_offset&nbsp;</i></code>
 <td>floating point value [-50.0 - 50.0] = offset of home (zero) position from
  encoder index mark in millimeters
@@ -454,6 +459,7 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "focus": {
+    "motor_drive_current: 0.8,
     "mechanical_zero_offset: 0.0,
     "encoder_disabled": false
 } }
@@ -465,6 +471,9 @@ Content-Type: application/json
 <div class="w3-container">
   <center><h1>Filterwheels</h1></center>
 <p>The OxFocus controller has a single ten position filter wheel.</p>
+<p>The filter wheel is configured by editing the /lco/etc/filterwheel.conf file on the controller
+from a bash prompt to adjust the value of the motor drive current.
+</p>
 </div>
 
 <p>
@@ -856,7 +865,7 @@ Content-Type: application/json
 <td>integer ID of filterwheel [= 0]
 </table>
 </h5></div>
-<div class="w3-container w3-white w3-border" id="FilterwheelEnvironment"><h5>
+<div class="w3-container w3-white w3-border"><h5>
 <b>Values</b>
 <table class="w3-table explain">
 <tr><td><code><i>temperature</i></code>
@@ -882,6 +891,50 @@ Content-Type: application/json
     "environment": {
       "temperature": 27.0,
       "humidity": 51.2
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelConfig"><h4>
+<span class="w3-text-blue">Get Filterwheel Configuration</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/config</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the configuration of the specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [= 0]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>motor_drive_current</i></code>
+<td>floating point value [0.04 - 2.0] = motor drive current in amps
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "motor_drive_current: 0.8
 } }
 </pre>
 </div>
@@ -1271,6 +1324,46 @@ Content-Type: application/json
           "temperature": 27.0,
           "humidity": 51.2
     } } }
+] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelConfigs"><h4>
+<span class="w3-text-blue">Get All Filterwheel Configurations</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/config</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the motor drive currents of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>motor_drive_current</i></code>
+<td>floating point value [0.04 - 2.0] = motor drive current in amps
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "motor_drive_current": 0.8
+    } }
 ] }
 </pre>
 </div>
