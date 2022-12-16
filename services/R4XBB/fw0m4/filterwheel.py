@@ -1,4 +1,5 @@
 import atexit
+import json
 import logging
 import threading
 import time
@@ -20,6 +21,7 @@ FW_PULLEY_RATIO = 72.0 / 19.0
 FW_FILTER_POSITIONS = 14
 
 # constants, user configurable
+FW_CONFIG_FILE = '/lco/etc/filterwheel.conf'
 FW_MOTOR_DRIVE_CURRENT_AMPS = 0.35
 FW_MOTOR_HOLD_CURRENT_AMPS = 0.0
 FW_MOTOR_MICROSTEPPING = 64
@@ -72,7 +74,7 @@ class Filterwheel:
     _threading_lock = None
     _filterwheels = None
 
-    def __init__(self, key: object, fw_id: int, positions: int):
+    def __init__(self, key: object, fw_id: int, positions: int, motor_drive_current: float):
         if key != Filterwheel.__instantiation_key:
             raise TypeError('Filterwheel instantiation prohibited; use factory method get_filterwheels')
         self.filter_positions = positions
@@ -94,7 +96,9 @@ class Filterwheel:
         pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
         pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
         pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
-        self._motor = Motor(pmd, axis, FW_MOTOR_DRIVE_CURRENT_AMPS, FW_MOTOR_HOLD_CURRENT_AMPS, FW_MOTOR_MICROSTEPPING)
+        self._motor = Motor(pmd, axis, motor_drive_current, FW_MOTOR_HOLD_CURRENT_AMPS, FW_MOTOR_MICROSTEPPING)
+        self._temperature = -46.85
+        self._humidity = -6.0
         atexit.register(self._shutdown_filterwheel)
         log.info(f'Filterwheel {fw_id} has {self.filter_positions} positions')
         self._motion_thread.start()
@@ -111,7 +115,19 @@ class Filterwheel:
         cls._pmd = pmd
         cls._fpga = fpga
         cls._threading_lock = threading.Lock()
-        cls._filterwheels = [Filterwheel(cls.__instantiation_key, 0, FW_FILTER_POSITIONS)]
+        motor_drive_current = FW_MOTOR_DRIVE_CURRENT_AMPS
+        try:
+            with open(FW_CONFIG_FILE, 'rb') as config_file:
+                config = json.load(config_file)['filterwheel']
+            motor_drive_current = float(config['motor_drive_current'])
+        except FileNotFoundError:
+            with open(FW_CONFIG_FILE, 'w') as config_file:
+                config_file.write(json.dumps(
+                    {'filterwheel': {
+                        'motor_drive_current': motor_drive_current
+                    }}, indent = 4
+                ))
+        cls._filterwheels = [Filterwheel(cls.__instantiation_key, 0, FW_FILTER_POSITIONS, motor_drive_current)]
         return cls._filterwheels
 
     def _shutdown_filterwheel(self) -> None:
@@ -358,10 +374,14 @@ class Filterwheel:
 
         :return: temperature in degrees Celsius, percent relative humidity
         """
-        with Filterwheel._fpga.lock:
-            temperature = self._get_temperature()
-            humidity = self._get_humidity()
-        return temperature, humidity
+        if not self._motion_thread_running:
+            try:
+                with Filterwheel._fpga.lock:
+                    self._temperature = self._get_temperature()
+                    self._humidity = self._get_humidity()
+            except SensorError as ex:
+                log.error(f'{ex.__class__.__name__}: {ex}')
+        return self._temperature, self._humidity
 
     def get_status(self) -> typing.Tuple[int, float, float]:
         """Returns current position, temperature and relative humidity of filterwheel
@@ -371,12 +391,24 @@ class Filterwheel:
                   position bits (bits 3 - 0), temperature in degrees Celsius, percent relative
                   humidity
         """
-        position = 808 if self._motion_thread_running else self._get_filter_position()
-        with Filterwheel._fpga.lock:
-            temperature = self._get_temperature()
-            humidity = self._get_humidity()
-        return position, temperature, humidity
+        if self._motion_thread_running:
+            position = 808
+        else:
+            position = self._get_filter_position()
+            try:
+                with Filterwheel._fpga.lock:
+                    self._temperature = self._get_temperature()
+                    self._humidity = self._get_humidity()
+            except SensorError as ex:
+                log.error(f'{ex.__class__.__name__}: {ex}')
+        return position, self._temperature, self._humidity
         
+    def get_config(self) -> float:
+        """Returns motor drive current for the filterwheel
+
+        :return: filterwheel motor drive current in amps
+        """
+        return self._motor.drive_current
 
     def home(self) -> bool:
         """Causes filterwheel to start moving to its home position

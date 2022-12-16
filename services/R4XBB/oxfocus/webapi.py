@@ -25,7 +25,6 @@ if 'unittest' not in sys.modules.keys():
 
 app = Flask(__name__)
 logging.getLogger('werkzeug').disabled = True
-app.logger.disabled = True
 
 fpga = FPGAInterface()
 pmd = PMDAxisInterface()
