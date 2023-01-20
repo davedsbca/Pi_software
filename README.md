@@ -3,6 +3,14 @@ Software for RPi boards
 
 # Deploy
 
+This project supports multiple hardware platforms and software applications. The chosen configuration is specified as
+parameters to the bolt command below. Some hardware options have a single application so the APPLICATION field should be left blank.
+Supported options are:
+* 40cm Rev2 Controller (HARDWARE=0m4rev2 APPLICATION=)
+* PTR Filterwheel (HARDWARE=fwptr APPLICATION=)
+* 40cm Filterwheel (HARDWARE=R4XBB APPLICATION=fw0m4)
+* Oxfocus (HARDWARE=R4XBB APPLICATION=oxfocus)
+
 To deploy:
 * On Pi controller
   * Install Raspberry Pi OS Lite to Pi controller
@@ -14,4 +22,4 @@ To deploy:
   * Install puppet-bolt
   * ssh-copy-id eng@172.16.4.22
   * cd deploy
-  * bolt command run @pisetup.bolt --targets eng@172.16.4.22
+  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var HARDWARE=R4XBB --env-var APPLICATION=oxfocus
