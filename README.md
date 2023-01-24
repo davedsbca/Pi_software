@@ -6,7 +6,6 @@ Software for RPi boards
 This project supports multiple hardware platforms and software applications. The chosen configuration is specified as
 parameters to the bolt command below. Some hardware options have a single application so the APPLICATION field should be left blank.
 Supported options are:
-* 40cm Rev2 Controller (HARDWARE=0m4rev2 APPLICATION=)
 * PTR Filterwheel (HARDWARE=fwptr APPLICATION=)
 * 40cm Filterwheel (HARDWARE=R4XBB APPLICATION=fw0m4)
 * Oxfocus (HARDWARE=R4XBB APPLICATION=oxfocus)
