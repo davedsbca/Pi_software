@@ -1,2 +1,25 @@
 # Pi_software
 Software for RPi boards
+
+# Deploy
+
+This project supports multiple hardware platforms and software applications. The chosen configuration is specified as
+parameters to the bolt command below. Some hardware options have a single application so the APPLICATION field should be left blank.
+Supported options are:
+* PTR Filterwheel (HARDWARE=fwptr APPLICATION=)
+* 40cm Filterwheel (HARDWARE=R4XBB APPLICATION=fw0m4)
+* Oxfocus (HARDWARE=R4XBB APPLICATION=oxfocus)
+* In addition, the Pi_Software project tag must be specified using the environment variable TAG. 
+
+To deploy:
+* On Pi controller
+  * Install Raspberry Pi OS Lite to Pi controller
+    * Enable ssh 
+    * Add eng account
+    * Set local timezone to UTC and keyboard to US
+    * Find IP address assigned to Pi, e.g. 172.16.4.22
+* On build server
+  * Install puppet-bolt
+  * ssh-copy-id eng@172.16.4.22
+  * cd deploy
+  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=0.1.0 --env-var HARDWARE=R4XBB --env-var APPLICATION=oxfocus

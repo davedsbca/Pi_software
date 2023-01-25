@@ -1,0 +1,16 @@
+# Service script for pi application.
+# The latest version of this file should be uploaded to fsfs.lco.gtn:/data/repos/rpi to be served from
+# http://packagerepo.lco.gtn/repos/rpi/
+
+[Unit]
+ Description=LCO RPi WebAPI Service
+ After=network.target
+
+ [Service]
+ WorkingDirectory=/lco/bin
+ Environment=LOGLEVEL=WARNING
+ ExecStart=/lco/bin/venv/bin/uwsgi --ini /lco/etc/uwsgi.ini
+ Restart=always
+
+ [Install]
+ WantedBy=multi-user.target
