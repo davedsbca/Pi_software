@@ -57,7 +57,8 @@ cd /home/eng &&
 git config --global user.name "eng" &&
 git config --global user.email "eng@lco.global" &&
 git clone git@github.com:LCOGT/Pi_software.git &&
-git checkout tags/${TAG} -b deploy_${TAG}
+cd Pi_software &&
+git checkout tags/${TAG} -b deploy_${TAG} &&
 
 # build virtual environment
 cd /lco/bin && python -m venv venv && source /lco/bin/venv/bin/activate &&
