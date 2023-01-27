@@ -21,10 +21,10 @@ sudo sed -i "$ a dtoverlay=disable-bt" /boot/config.txt &&
 sudo sed -i "$ a dtoverlay=disable-wifi" /boot/config.txt &&
 sudo sed -i "$ a dtoverlay=uart5" /boot/config.txt &&
 
-sudo sed -i "$ a # Put a 50MHz clock signal out via GPCLK0 on GPIO4" /etc/rc.local &&
-sudo sed -i "$ a /usr/local/sbin/minimal_clk -q 50m" /etc/rc.local &&
-sudo sed -i "$ a # Set GPIO5 to an output and drive high to enable USB port" /etc/rc.local &&
-sudo sed -i "$ a /usr/bin/raspi-gpio set 5 op dh" /etc/rc.local &&
+sudo sed -i "/^exit 0/i # Put a 50MHz clock signal out via GPCLK0 on GPIO4" /etc/rc.local &&
+sudo sed -i "/^exit 0/i /usr/local/sbin/minimal_clk -q 50m" /etc/rc.local &&
+sudo sed -i "/^exit 0/i # Set GPIO5 to an output and drive high to enable USB port" /etc/rc.local &&
+sudo sed -i "/^exit 0/i /usr/bin/raspi-gpio set 5 op dh" /etc/rc.local &&
 
 sudo apt install -y python3-dev python3-venv git &&
 
