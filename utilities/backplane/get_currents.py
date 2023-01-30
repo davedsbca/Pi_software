@@ -34,10 +34,7 @@ adc.xfer([WRITE_REG, OSR_CFG, OSR_AVG128])
 adc.xfer([WRITE_REG, SEQUENCE_CFG, SEQ_START | SEQ_MODE_AUTO])
 
 time.sleep(0.001)
-response = adc.xfer([0x00, 0x00])
-value = int.from_bytes(response, byteorder='big')
-amps = (6.25 * value) / 0xffff
-print(f'null  0x{value:04x} {amps:03.2f}A')
+response = adc.xfer([0x00, 0x00]) # throw away first value
 
 for i in range(8):
     time.sleep(0.001)
@@ -62,10 +59,7 @@ adc.xfer([WRITE_REG, OSR_CFG, OSR_AVG128])
 adc.xfer([WRITE_REG, SEQUENCE_CFG, SEQ_START | SEQ_MODE_AUTO])
 
 time.sleep(0.001)
-response = adc.xfer([0x00, 0x00])
-value = int.from_bytes(response, byteorder='big')
-amps = (6.25 * value) / 0xffff
-print(f'null  0x{value:04x} {amps:03.2f}A')
+response = adc.xfer([0x00, 0x00]) # throw away first value
 
 for i in range(4):
     time.sleep(0.001)

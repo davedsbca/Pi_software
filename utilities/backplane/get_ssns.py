@@ -4,6 +4,7 @@ from smbus2 import SMBus
 
 DS2411_POWER_DELAY_SECS = 0.002
 W1BUS_SCAN_TIME_SECS = 0.050
+BACKPLANE_SSN_CHIPSELECT_BIT = 0b0001000000000000
 
 def show_usage():
     print('''usage: get_ssns''')
@@ -25,8 +26,8 @@ if i2c1.read_word_data(0x23, 0x06) != 0xf000:
 
 # Make sure no SSN devices have their chip select lines activated
 state = i2c1.read_word_data(0x21, 0x02) # check backplane
-if not state & 0b0001000000000000: # backplane SSN chip is activated
-    i2c1.write_word_data(0x21, 0x02, state | 0b0001000000000000) # deactivate it
+if not state & BACKPLANE_SSN_CHIPSELECT_BIT: # backplane SSN chip is activated
+    i2c1.write_word_data(0x21, 0x02, state | BACKPLANE_SSN_CHIPSELECT_BIT) # deactivate it
 state = i2c1.read_word_data(0x23, 0x02) # check slots
 if state != 0xffff: # one or more slot SSN chips are activated
     i2c1.write_word_data(0x23, 0x02, 0xffff) # deactivate them
@@ -46,15 +47,14 @@ if not w1_master_slaves.startswith('not found.'):
 
 for slot in range(13):
 
+    # activate the chip select line of the appropriate SSN device
     if slot == 0:
         csslot_i2c_device_address = 0x21
-        slot = 13
+        state = i2c1.read_word_data(csslot_i2c_device_address, 0x02)
+        i2c1.write_word_data(csslot_i2c_device_address, 0x02, state & ~BACKPLANE_SSN_CHIPSELECT_BIT)
     else:
         csslot_i2c_device_address = 0x23
-
-    # activate the chip select line of the appropriate SSN device
-    state = i2c1.read_word_data(csslot_i2c_device_address, 0x02)
-    i2c1.write_word_data(csslot_i2c_device_address, 0x02, state & ~(1 << (slot - 1)))
+        i2c1.write_word_data(csslot_i2c_device_address, 0x02, 0xffff & ~(1 << (slot - 1)))
 
     # give it some time to power up
     time.sleep(DS2411_POWER_DELAY_SECS)
@@ -71,7 +71,10 @@ for slot in range(13):
         w1_master_slaves = sys_param.read().rstrip()
 
     # deactivate the chip select line of the appropriate SSN device
-    i2c1.write_word_data(csslot_i2c_device_address, 0x02, state)
+    if slot == 0:
+        i2c1.write_word_data(csslot_i2c_device_address, 0x02, state)
+    else:
+        i2c1.write_word_data(csslot_i2c_device_address, 0x02, 0xffff)
 
     # give the power some time to drain
     time.sleep(DS2411_POWER_DELAY_SECS)
@@ -83,7 +86,7 @@ for slot in range(13):
         # trim off the family ID
         w1_master_slaves = w1_master_slaves[3:]
 
-    if slot == 13:
+    if slot == 0:
         print(f'backplane: {w1_master_slaves}')
     else:
         print(f'   Slot{slot:02d}: {w1_master_slaves}')
