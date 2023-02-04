@@ -76,10 +76,13 @@ class Focus:
         pmd = Focus._pmd
         axis = PMDAxis(0)
         pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
-        pmd.SetSignalSense(axis, PMDSignalSense(0x0835))
-        if not encoder_disabled:
+        if encoder_disabled:
+            pmd.SetSignalSense(axis, PMDSignalSense(0x0834))
+            pmd.SetEncoderToStepRatio(axis, 1, 1)
+        else:
+            pmd.SetSignalSense(axis, PMDSignalSense(0x0835))
+            pmd.SetEncoderToStepRatio(axis, FOCUS_ENCODER_RATIO_COUNTS, FOCUS_ENCODER_RATIO_STEPS)
             pmd.SetEncoderSource(axis, PMDEncoderSource.INCREMENTAL)
-        pmd.SetEncoderToStepRatio(axis, FOCUS_ENCODER_RATIO_COUNTS, FOCUS_ENCODER_RATIO_STEPS)
         pmd.SetActualPositionUnits(axis, PMDPositionUnits.STEPS)
         pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.ABRUPT_STOP)
         pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.ABRUPT_STOP)
