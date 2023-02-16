@@ -11,18 +11,29 @@ USECS_PER_SEC = 1000000
 CRC8_POLYNOMIAL = 0x131  # P(x) = x^8 + x^5 + x^4 + 1 = 100110001
 
 # constants, determined by hardware
-FW_MOTOR_STEPS_PER_REV = 200
-FW_PULLEY_RATIO = 72.0 / 19.0
-FW_FILTER_POSITIONS = 14
+
+###### delta-rho filterwheel ######
+#FW_MOTOR_STEPS_PER_REV = 200
+#FW_PULLEY_RATIO = 72.0 / 19.0
+#FW_FILTER_POSITIONS = 14
+#FW_MOTOR_DRIVE_CURRENT_AMPS = 0.35
+#FW_VELOCITY_STEPS_PER_SEC = 70.0
+#FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 70.0
+#FW_MOTOR_SETTLE_TIME_SECS = 0.25  # time to wait after setting hold current before reading position
+
+###### oxfocus filterwheel ######
+FW_MOTOR_STEPS_PER_REV = 400
+FW_PULLEY_RATIO = 59.0 / 9.309
+FW_FILTER_POSITIONS = 10
+FW_MOTOR_DRIVE_CURRENT_AMPS = 0.6
+FW_VELOCITY_STEPS_PER_SEC = 150.0
+FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 15.0
+FW_MOTOR_SETTLE_TIME_SECS = 0.5  # time to wait after setting hold current before reading position
 
 # constants, user configurable
-FW_MOTOR_DRIVE_CURRENT_AMPS = 0.35
 FW_MOTOR_HOLD_CURRENT_AMPS = 0.0
 FW_MOTOR_MICROSTEPPING = 64
-FW_VELOCITY_STEPS_PER_SEC = 70.0
-FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 70.0
 FW_MOTOR_STOP_TIME_SECS = 0.2     # time to wait after moving before setting hold current
-FW_MOTOR_SETTLE_TIME_SECS = 0.25  # time to wait after setting hold current before reading position
 
 # constants, calculated
 FW_STEPS_PER_REV = FW_MOTOR_STEPS_PER_REV * FW_PULLEY_RATIO
