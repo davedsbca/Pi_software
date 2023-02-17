@@ -19,6 +19,7 @@ CRC8_POLYNOMIAL = 0x131  # P(x) = x^8 + x^5 + x^4 + 1 = 100110001
 FW_MOTOR_STEPS_PER_REV = 400
 FW_PULLEY_RATIO = 59.0 / 9.309
 FW_FILTER_POSITIONS = 10
+FW_MIN_STEPS_PER_POS = 30
 
 # constants, user configurable
 FW_CONFIG_FILE = '/lco/etc/filterwheel.conf'
@@ -28,7 +29,7 @@ FW_MOTOR_MICROSTEPPING = 64
 FW_VELOCITY_STEPS_PER_SEC = 150.0
 FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 15.0
 FW_MOTOR_STOP_TIME_SECS = 0.2     # time to wait after moving before setting hold current
-FW_MOTOR_SETTLE_TIME_SECS = 0.25  # time to wait after setting hold current before reading position
+FW_MOTOR_SETTLE_TIME_SECS = 0.5   # time to wait after setting hold current before reading position
 
 # constants, calculated
 FW_STEPS_PER_REV = FW_MOTOR_STEPS_PER_REV * FW_PULLEY_RATIO
@@ -74,14 +75,16 @@ class Filterwheel:
     _threading_lock = None
     _filterwheels = None
 
-    def __init__(self, key: object, fw_id: int, positions: int, motor_drive_current: float):
+    def __init__(self, key: object, fw_id: int, positions: int, motor_drive_current: float, ignore_detent_sensor: bool):
         if key != Filterwheel.__instantiation_key:
             raise TypeError('Filterwheel instantiation prohibited; use factory method get_filterwheels')
+        self._fw_id = fw_id
         self.filter_positions = positions
         self._steps_per_position = FW_STEPS_PER_REV / positions
         self._max_filter_position = positions - 1
         self._max_position_delta = positions // 2
         self._min_position_delta = -self._max_position_delta
+        self._ignore_detent_sensor = ignore_detent_sensor
         self._motion_thread = threading.Thread(target=self._execute_move_on_event, daemon=True)
         self._motion_thread.name = f'filterwheel {fw_id} motion (0x{id(self._motion_thread):08X})'
         self._motion_thread_running = False
@@ -91,14 +94,16 @@ class Filterwheel:
         self._stop_motion = False
         pmd = Filterwheel._pmd
         axis = PMDAxis(1)
-        pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
-        pmd.SetSignalSense(axis, PMDSignalSense(0x1805))
-        pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
-        pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
-        pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
-        self._motor = Motor(pmd, axis, motor_drive_current, FW_MOTOR_HOLD_CURRENT_AMPS, FW_MOTOR_MICROSTEPPING)
-        self._temperature = -46.85
-        self._humidity = -6.0
+        with pmd.lock:
+            pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
+            pmd.SetSignalSense(axis, PMDSignalSense(0x1805))
+            pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
+            pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
+            pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
+            self._motor = Motor(pmd, axis, motor_drive_current, FW_MOTOR_HOLD_CURRENT_AMPS, FW_MOTOR_MICROSTEPPING)
+        with Filterwheel._fpga.lock:
+            self._temperature = self._get_temperature()
+            self._humidity = self._get_humidity()
         atexit.register(self._shutdown_filterwheel)
         log.info(f'Filterwheel {fw_id} has {self.filter_positions} positions')
         self._motion_thread.start()
@@ -116,18 +121,23 @@ class Filterwheel:
         cls._fpga = fpga
         cls._threading_lock = threading.Lock()
         motor_drive_current = FW_MOTOR_DRIVE_CURRENT_AMPS
+        ignore_detent_sensor = False
         try:
             with open(FW_CONFIG_FILE, 'rb') as config_file:
                 config = json.load(config_file)['filterwheel']
             motor_drive_current = float(config['motor_drive_current'])
+            ignore_detent_sensor = config['ignore_detent_sensor']
         except FileNotFoundError:
             with open(FW_CONFIG_FILE, 'w') as config_file:
                 config_file.write(json.dumps(
                     {'filterwheel': {
-                        'motor_drive_current': motor_drive_current
+                        'motor_drive_current': motor_drive_current,
+                        'ignore_detent_sensor': ignore_detent_sensor,
                     }}, indent = 4
                 ))
-        cls._filterwheels = [Filterwheel(cls.__instantiation_key, 0, FW_FILTER_POSITIONS, motor_drive_current)]
+        cls._filterwheels = [
+            Filterwheel(cls.__instantiation_key, 0, FW_FILTER_POSITIONS, motor_drive_current, ignore_detent_sensor)
+        ]
         return cls._filterwheels
 
     def _shutdown_filterwheel(self) -> None:
@@ -138,7 +148,8 @@ class Filterwheel:
         self._motion_event.set()
         self._motion_thread.join(1)
         log.debug(f'Thread {self._motion_thread.name} complete')
-        self._motor.power_down()
+        with Filterwheel._pmd.lock:
+            self._motor.power_down()
 
     def _get_filter_position(self) -> int:
         """Returns current filter position of filterwheel or value 1024-1103 where the value is
@@ -150,8 +161,11 @@ class Filterwheel:
         """
         with Filterwheel._fpga.lock:
             position = Filterwheel._fpga.xfer(SPI_COMMAND_READ_FW_POSITION)[2]
-        with Filterwheel._pmd.lock:
-            in_detent = not Filterwheel._pmd.GetSignalStatus(self._motor.axis) & PMDSignalStatus.HOME
+        if self._ignore_detent_sensor:
+            in_detent = True
+        else:
+            with Filterwheel._pmd.lock:
+                in_detent = not Filterwheel._pmd.GetSignalStatus(self._motor.axis) & PMDSignalStatus.HOME
         if in_detent:
             if self.filter_positions > position >= 1:
                 return position
@@ -160,7 +174,7 @@ class Filterwheel:
         if position == 0:
             return -1
         position = 1024 + position if in_detent else 1024 + 64 + position
-        log.warning(f'filterwheel {self._motor.axis.value} position value error {position}')
+        log.warning(f'filterwheel {self._fw_id} position value error {position}')
         return position
 
     def _validate_crc8_checksum(self, data: list) -> None:
@@ -178,7 +192,7 @@ class Filterwheel:
                 else:
                     crc = crc << 1
         if crc != data[2]:
-            raise SensorError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._motor.axis.value}')
+            raise SensorError(f'bad CRC8 checksum received from SHT21 sensor on FW{self._fw_id}')
 
     def _get_temperature(self) -> float:
         """Retrieves current temperature from filterwheel's SHT21 sensor
@@ -201,7 +215,8 @@ class Filterwheel:
         return -6.0 + (125.0 * srh) / 65536  # humidity conversion formula from SHT21 datasheet
 
     def _wait_for_motion_complete(self) -> None:
-        """Polls motion controller until commanded filterwheel move is complete
+        """Polls motion controller until commanded filterwheel move is complete, applies
+            hold current and waits for motor to settle
 
         :raises MotionStopped: if motion was stopped by user request
         """
@@ -275,7 +290,7 @@ class Filterwheel:
         pmd_lock = pmd.lock
         motor = self._motor
         axis = motor.axis
-        log.info(f'Homing filterwheel {axis.value}')
+        log.info(f'Homing filterwheel {self._fw_id}')
         position = self._center_in_next_detent()
         if position != self._max_filter_position:
             with pmd_lock:
@@ -295,7 +310,121 @@ class Filterwheel:
         with pmd_lock:
             pmd.SetPosition(axis, 0)
             pmd.ClearPositionError(axis)
-        log.info(f'Filterwheel {axis.value} homing complete')
+        log.info(f'Filterwheel {self._fw_id} homing complete')
+
+    def _quick_wait_for_motion_complete(self) -> None:
+        """Quickly polls motion controller until commanded filterwheel move is complete and leaves
+            motor active
+
+        :raises MotionStopped: if motion was stopped by user request
+        """
+        pmd = Filterwheel._pmd
+        pmd_lock = pmd.lock
+        motor = self._motor
+        axis = motor.axis
+        with pmd_lock:
+            status = pmd.GetActivityStatus(axis)
+        while status.in_motion:
+            time.sleep(0.01)
+            with pmd_lock:
+                status = pmd.GetActivityStatus(axis)
+        time.sleep(0.02)
+        if self._stop_motion:
+            with pmd_lock:
+                motor.hold_position()
+            raise MotionStopped('stop command received -- motion terminated')
+
+    def _recover_home_position(self) -> None:
+        """Get back into home position without the benefit of a detent sensor
+
+        :raises MotionError: if fails to get back into home position
+        """
+        pmd = Filterwheel._pmd
+        pmd_lock = pmd.lock
+        motor = self._motor
+        axis = motor.axis
+        log.info(f'Recovering filterwheel {self._fw_id} home position')
+        position = self._get_filter_position()
+        if position == 0:
+            with pmd_lock:
+                pmd.ResetEventStatus(axis, PMDEventStatus(0))
+                pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
+                pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+                pmd.SetActualPosition(axis, 0)
+                motor.move_to_position(round(self._steps_per_position * self._max_filter_position))
+            self._wait_for_motion_complete()
+            position = self._get_filter_position()
+        if position == 0:
+            raise MotionError("wheel is not moving")
+        with pmd_lock:
+            motor_position = motor.get_position()
+        attempts_left = round(FW_STEPS_PER_REV / FW_MIN_STEPS_PER_POS)
+        while position != self._max_filter_position and attempts_left:
+            with pmd_lock:
+                pmd.ResetEventStatus(axis, PMDEventStatus(0))
+                pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
+                pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+                motor_position += FW_MIN_STEPS_PER_POS
+                motor.move_to_position(motor_position)
+            self._quick_wait_for_motion_complete()
+            position = self._get_filter_position()
+            attempts_left -= 1
+        if attempts_left <= 0:
+            with pmd_lock:
+                motor.hold_position()
+            raise MotionError(f"failed to find position {self._max_filter_position}")
+        last_position = position
+        consecutive_values = 0
+        seeking_zero = True
+        first_zero = None
+        last_zero = None
+        with pmd_lock:
+            motor_position = motor.get_position()
+        attempts_left = round(self._steps_per_position * 2)
+        while attempts_left:
+            if position == last_position:
+                consecutive_values += 1
+            else:
+                last_position = position
+                consecutive_values = 1
+            if seeking_zero:
+                if position == 0:
+                    first_zero = motor_position
+                    if consecutive_values > 9:
+                        seeking_zero = False
+                        first_zero -= (consecutive_values - 1)
+                        attempts_left = round(self._steps_per_position - consecutive_values)
+                else:
+                    first_zero = None
+            else: # found zero
+                if position == 0:
+                    last_zero = motor_position
+                else:
+                    break;
+            with pmd_lock:
+                pmd.ResetEventStatus(axis, PMDEventStatus(0))
+                pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
+                pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+                motor_position += 1
+                motor.move_to_position(motor_position)
+            self._quick_wait_for_motion_complete()
+            position = self._get_filter_position()
+            attempts_left -= 1
+        if attempts_left <= 0 or first_zero is None or last_zero is None:
+            with pmd_lock:
+                motor.hold_position()
+            raise MotionError("unable to recover home position")
+        motor_position = (first_zero + last_zero) // 2
+        with pmd_lock:
+            pmd.ResetEventStatus(axis, PMDEventStatus(0))
+            pmd.SetAcceleration(axis, FW_ACCELERATION_RAW_VALUE)
+            pmd.SetVelocity(axis, FW_VELOCITY_RAW_VALUE)
+            motor.move_to_position(motor_position)
+        self._wait_for_motion_complete()
+        with pmd_lock:
+            pmd.SetPosition(axis, 0)
+            pmd.ClearPositionError(axis)
+        log.info(f'Filterwheel {self._fw_id} home position recovery complete')
 
     def _change_position(self, position: int) -> None:
         """Move filterwheel to the specified filter position
@@ -306,10 +435,14 @@ class Filterwheel:
         pmd = Filterwheel._pmd
         motor = self._motor
         axis = motor.axis
-        log.info(f'Changing filterwheel {axis.value} position to {position}')
+        log.info(f'Changing filterwheel {self._fw_id} position to {position}')
         start_position = self._get_filter_position()
         if start_position < 0 or start_position > self._max_filter_position:
-            start_position = self._center_in_next_detent()
+            if self._ignore_detent_sensor:
+                self._recover_home_position()
+                start_position = 0
+            else:
+                start_position = self._center_in_next_detent()
             if start_position < 0 or start_position > self._max_filter_position:
                 raise MotionError('change_position() unable to locate valid position')
         if start_position == position:
@@ -327,9 +460,9 @@ class Filterwheel:
             motor.move_to_position(target)
         self._wait_for_motion_complete()
         current_position = self._get_filter_position()
-        if current_position < 0 or current_position > self._max_filter_position:
+        if current_position != position:
             raise MotionError(f'change_position() failed to move from {start_position} to {position}')
-        log.info(f'Filterwheel {axis.value} position change to {position} complete')
+        log.info(f'Filterwheel {self._fw_id} position change to {position} complete')
 
     def _execute_move_on_event(self) -> None:
         """Method invoked by the run method of the motion thread of the filterwheel
@@ -374,13 +507,13 @@ class Filterwheel:
 
         :return: temperature in degrees Celsius, percent relative humidity
         """
-        try:
-            with Filterwheel._fpga.lock:
-                self._temperature = self._get_temperature()
-                self._humidity = self._get_humidity()
-        except SensorError as ex:
-            log.error(f'{ex.__class__.__name__}: {ex}')
-
+        if not self._motion_thread_running:
+            try:
+                with Filterwheel._fpga.lock:
+                    self._temperature = self._get_temperature()
+                    self._humidity = self._get_humidity()
+            except SensorError as ex:
+                log.error(f'{ex.__class__.__name__}: {ex}')
         return self._temperature, self._humidity
 
     def get_status(self) -> typing.Tuple[int, float, float]:
@@ -391,21 +524,24 @@ class Filterwheel:
                   position bits (bits 3 - 0), temperature in degrees Celsius, percent relative
                   humidity
         """
-        position = 808 if self._motion_thread_running else self._get_filter_position()
-        try:
-            with Filterwheel._fpga.lock:
-                self._temperature = self._get_temperature()
-                self._humidity = self._get_humidity()
-        except SensorError as ex:
-            log.error(f'{ex.__class__.__name__}: {ex}')
+        if self._motion_thread_running:
+            position = 808
+        else:
+            position = self._get_filter_position()
+            try:
+                with Filterwheel._fpga.lock:
+                    self._temperature = self._get_temperature()
+                    self._humidity = self._get_humidity()
+            except SensorError as ex:
+                log.error(f'{ex.__class__.__name__}: {ex}')
         return position, self._temperature, self._humidity
         
-    def get_config(self) -> float:
-        """Returns motor drive current for the filterwheel
+    def get_config(self) -> typing.Tuple[float, bool]:
+        """Returns current filterwheel configuration
 
-        :return: filterwheel motor drive current in amps
+        :return: filterwheel motor drive current in amps, True if detent sensor is disabled, otherwise False
         """
-        return self._motor.drive_current
+        return self._motor.drive_current, self._ignore_detent_sensor
 
     def home(self) -> bool:
         """Causes filterwheel to start moving to its home position
@@ -418,7 +554,10 @@ class Filterwheel:
             if self._motion_thread_running:
                 return False
             self._motion_thread_running = True
-            self._move = self._home
+            if self._ignore_detent_sensor:
+                self._move = self._recover_home_position
+            else:
+                self._move = self._home
         self._motion_event.set()
         return True
 

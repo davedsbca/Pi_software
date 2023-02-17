@@ -485,7 +485,8 @@ filterwheel_config_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'filterwheel': {
         'id': 0,
-        'motor_drive_current': 0.0
+        'motor_drive_current': 0.0,
+        'ignore_detent_sensor': False
     }
 }
 
@@ -495,7 +496,10 @@ def get_filterwheel_config(fw_id: int):
     if fw_id != 0:
         abort(404)
     filterwheel_config_dict['timestamp'] = get_timestamp()
-    filterwheel_config_dict['filterwheel']['motor_drive_current'] = filterwheel.get_config()
+    motor_drive_current, ignore_detent_sensor = filterwheel.get_config()
+    fw_dict = filterwheel_config_dict['filterwheel']
+    fw_dict['motor_drive_current'] = motor_drive_current
+    fw_dict['ignore_detent_sensor'] = ignore_detent_sensor
     return filterwheel_config_dict
 
 
@@ -700,7 +704,8 @@ all_filterwheel_configs_dict = {
     'filterwheels': [
         {'filterwheel': {
             'id': 0,
-            'motor_drive_current': 0.0
+            'motor_drive_current': 0.0,
+            'ignore_detent_sensor': False
         }}
     ]
 }
@@ -708,8 +713,11 @@ all_filterwheel_configs_dict = {
 
 @app.route('/filterwheels/config', methods=['GET'])
 def get_all_filterwheel_configs():
+    fw_dict = all_filterwheel_configs_dict['filterwheels'][0]['filterwheel']
     all_filterwheel_configs_dict['timestamp'] = get_timestamp()
-    all_filterwheel_configs_dict['filterwheels'][0]['filterwheel']['motor_drive_current'] = filterwheel.get_config()
+    motor_drive_current, ignore_detent_sensor = filterwheel.get_config()
+    fw_dict['motor_drive_current'] = motor_drive_current
+    fw_dict['ignore_detent_sensor'] = ignore_detent_sensor
     return all_filterwheel_configs_dict
 
 

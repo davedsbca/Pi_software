@@ -91,14 +91,16 @@ class Filterwheel:
         self._stop_motion = False
         pmd = Filterwheel._pmd
         axis = PMDAxis(fw_id)
-        pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
-        pmd.SetSignalSense(axis, PMDSignalSense(0x1805))
-        pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
-        pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
-        pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
-        self._motor = Motor(pmd, axis, motor_drive_current, FW_MOTOR_HOLD_CURRENT_AMPS, FW_MOTOR_MICROSTEPPING)
-        self._temperature = -46.85
-        self._humidity = -6.0
+        with pmd.lock:
+            pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
+            pmd.SetSignalSense(axis, PMDSignalSense(0x1805))
+            pmd.SetEventAction(axis, PMDEvent.NEGATIVE_LIMIT, PMDAction.NONE)
+            pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
+            pmd.SetCaptureSource(axis, PMDCaptureSource.HOME)
+            self._motor = Motor(pmd, axis, motor_drive_current, FW_MOTOR_HOLD_CURRENT_AMPS, FW_MOTOR_MICROSTEPPING)
+        with Filterwheel._fpga.lock:
+            self._temperature = self._get_temperature()
+            self._humidity = self._get_humidity()
         atexit.register(self._shutdown_filterwheel)
         log.info(f'Filterwheel {fw_id} has {self.filter_positions} positions')
         self._motion_thread.start()
@@ -138,7 +140,8 @@ class Filterwheel:
         self._motion_event.set()
         self._motion_thread.join(1)
         log.debug(f'Thread {self._motion_thread.name} complete')
-        self._motor.power_down()
+        with Filterwheel._pmd.lock:
+            self._motor.power_down()
 
     def _get_filter_position(self) -> int:
         """Returns current filter position of filterwheel or value 1024-1103 where the value is
@@ -327,7 +330,7 @@ class Filterwheel:
             motor.move_to_position(target)
         self._wait_for_motion_complete()
         current_position = self._get_filter_position()
-        if current_position < 0 or current_position > self._max_filter_position:
+        if current_position != position:
             raise MotionError(f'change_position() failed to move from {start_position} to {position}')
         log.info(f'Filterwheel {axis.value} position change to {position} complete')
 

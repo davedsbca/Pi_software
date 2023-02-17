@@ -232,6 +232,7 @@ $(document).ready(function() {
 
   $.getJSON(filterwheelURL + '/config', function(data) {
     $('td.fw_0_drv', $filterwheelTable).html(formatToFixed2(data.filterwheel.motor_drive_current));
+    $('td.fw_0_ids', $filterwheelTable).html(data.filterwheel.ignore_detent_sensor.toString());
   });
   $.getJSON(filterwheelURL, function(data) {
     const filterwheel = data.filterwheel;

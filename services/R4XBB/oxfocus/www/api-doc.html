@@ -45,7 +45,7 @@ table.explain td:nth-child(2){padding-left:2ch}
 <div class="w3-container" style="margin-left:25%">
 <div class="w3-container w3-indigo" id="apiTop">
   <h1>OxFocus Pi Controller API</h1>
-  v0.0.2 - last update 03 October 2022
+  v1.0.0 - last update 16 February 2023
 </div>
 <p>The OxFocus Pi Controller API provides control of:</p>
 <ul>
@@ -472,7 +472,8 @@ Content-Type: application/json
   <center><h1>Filterwheels</h1></center>
 <p>The OxFocus controller has a single ten position filter wheel.</p>
 <p>The filter wheel is configured by editing the /lco/etc/filterwheel.conf file on the controller
-from a bash prompt to adjust the value of the motor drive current.
+from a bash prompt to adjust the value of the motor drive current or ignore the state of a
+non-functional detent sensor.
 </p>
 </div>
 
@@ -919,6 +920,8 @@ Content-Type: application/json
 <table class="w3-table">
 <tr><td><code><i>motor_drive_current</i></code>
 <td>floating point value [0.04 - 2.0] = motor drive current in amps
+<tr><td><code><i>ignore_detent_sensor</i></code>
+<td><code>true</code> to ignore detent sensor, otherwise <code>false</code>
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
@@ -934,7 +937,8 @@ Content-Type: application/json
 <div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
 { "timestamp": "2022-11-24T15:07:29.386Z",
   "filterwheel": {
-    "motor_drive_current: 0.8
+    "motor_drive_current": 0.6,
+    "ignore_detent_sensor": false
 } }
 </pre>
 </div>
@@ -1338,13 +1342,15 @@ Content-Type: application/json
 </span>
 </h4></div>
 <div class="w3-container w3-white">
-  <p>Returns an array of the motor drive currents of all filterwheels.</p>
+  <p>Returns an array of the configurations of all filterwheels.</p>
 </div>
 <div class="w3-container w3-white w3-border"><h5>
 <b>Values</b>
 <table class="w3-table">
 <tr><td><code><i>motor_drive_current</i></code>
 <td>floating point value [0.04 - 2.0] = motor drive current in amps
+<tr><td><code><i>ignore_detent_sensor</i></code>
+<td><code>true</code> to ignore detent sensor, otherwise <code>false</code>
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
@@ -1362,7 +1368,8 @@ Content-Type: application/json
   "filterwheels": [
     { "filterwheel": {
         "id": 0,
-        "motor_drive_current": 0.8
+        "motor_drive_current": 0.6,
+        "ignore_detent_sensor": false
     } }
 ] }
 </pre>
