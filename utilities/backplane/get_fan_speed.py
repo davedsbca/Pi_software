@@ -23,17 +23,12 @@ FAN_PULSE_PER_REV = 2
 
 delta = 0.0
 last_time = 0.0
-time_sum = 0.0
-history = [0.0] * 10
-history_idx = -1
-samples = 0
 def on_falling_edge(gpio_num):
     global delta, last_time
     now = time.time()
     delta = now - last_time
-    #if delta < 0.005:
-    #    return
-    print(delta)
+    if delta < 0.005:
+        return
     last_time = now
 
 
@@ -43,7 +38,7 @@ last_time = time.time()
 GPIO.add_event_detect(FAN_TACH_GPIO, GPIO.FALLING, on_falling_edge)
 
 time.sleep(1.0)
-rpm = round(60.0 / (last_time * FAN_PULSE_PER_REV))
+rpm = 0 if delta == 0.0 else round(60.0 / (delta * FAN_PULSE_PER_REV))
 print(f'rpm = {rpm}')
 
 if continuous:

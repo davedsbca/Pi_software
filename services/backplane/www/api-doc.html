@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html>
+<title>Pi Backplane API</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="http://www.w3schools.com/lib/w3.css">
+<style>
+.w3-table td{padding:0px}
+table.explain{width:auto}
+table.explain td:nth-child(2){padding-left:2ch}
+</style>
+<body>
+<nav class="w3-sidenav w3-white" style="width:25%">
+<div class="w3-container w3-grey">
+  <h2><a href="#apiTop">API calls</a></h2>
+</div>
+  <h4 style="text-align:center">Backplane</h4>
+  <a href="#getBackplane">Get Backplane</a>
+  <a href="#getSlotPower">Get Slot Power State</a>
+  <a href="#setSlotPower">Set Slot Power State</a>
+  <a href="#getFanLevel">Get Fan Level</a>
+  <a href="#setFanLevel">Set Fan Level</a>
+  <a href="#getBackplaneStatus">Get Backplane Status</a>
+  <a href="#getBackplaneSlots">Get Backplane Slots</a>
+  <h4 style="text-align:center">Status</h4>
+  <a href="#getControllerStatus">Get Controller Status</a>
+</nav>
+<div class="w3-container" style="margin-left:25%">
+<div class="w3-container w3-indigo" id="apiTop">
+  <h1>Pi Backplane API</h1>
+  v1.0.0 - last update 14 March 2023
+</div>
+<p>The Pi Backplane API provides status and/or control of:</p>
+<ul>
+<li><p>Twelve instrument crate module slots which can be individually powered on or off</p></li>
+<li><p>One speed adjustable crate fan</p></li>
+<li><p>Air inlet and outlet temperature sensors</p></li>
+</ul>
+<p>The Pi Backplane API service is available on port <b>80</b>.</p>
+</div>
+<div style="margin-left:25%">
+
+<p>
+<div class="w3-container">
+  <center><h1>Backplane</h1></center>
+<p>
+</p>
+</div>
+
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getBackplane"><h4>
+<span class="w3-text-blue">Get Backplane</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/backplane</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns state of the backplane and all slots.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>version</i></code>
+<td>controller software version
+<tr><td><code><i>sisn</i></code>
+<td>silicon serial number of backplane
+<tr><td><code><i>name</i></code>
+<td>type of instrument crate
+<tr><td><code><i>size</i></code>
+<td>size of instrument crate
+<tr><td><code><i>inletTemp</i></code>
+<td>floating point value [-273.15 - 226.85] temperature of inlet air in degress Celcius
+<tr><td><code><i>outletTemp</i></code>
+<td>floating point value [-273.15 - 226.85] temperature of outlet air in degress Celcius
+<tr><td><code><i>fanEnabled</i></code>
+<td><code>true</code> if fan is currently enabled, otherwise <code>false</code>
+<tr><td><code><i>fanError</i></code>
+<td><code>true</code> if fan should be moving but isn't, otherwise <code>false</code>
+<tr><td><code><i>FanRunning</i></code>
+<td><code>true</code> if fan is moving, otherwise <code>false</code>
+<tr><td><code><i>fanLevel</i></code>
+<td>floating point value [0.0 - 1.0] = desired fan speed, where 0.0 = off and
+1.0 = maximum speed
+<tr><td><code><i>slots</i></code>
+<td>array of the configuration and state of all slots<br>
+<table class="w3-table">
+<tr><td><code><i>id</i></code>
+<td>integer ID [1 - 12] of slot
+<tr><td><code><i>occupied</i></code>
+<td><code>true</code> if the slot is occupied, otherwise <code>false</code>
+<tr><td><code><i>power</i></code>
+<td><code>true</code> if the slot is powered on, otherwise <code>false</code>
+<tr><td><code><i>current</i></code>
+<td>floating point value [0.0 - 6.25] of current being drawn by the slot, in amps
+<tr><td><code><i>name</i></code>
+<td>type of module in slot
+<tr><td><code><i>sisn</i></code>
+<td>silicon serial number of module in slot
+</table>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2023-11-24T15:07:29.386Z",
+  "backplane": {
+    "version": "1.0.0",
+    "sisn": "00001ea16601",
+    "name": "Long Instrument Crate",
+    "size": "2x6L",
+    "inletTemp": 27.597692072938173,
+    "outletTemp": 28.932856488899063,
+    "fanEnabled": true,
+    "fanError": false,
+    "fanRunning": true,
+    "fanLevel": 0.5,
+    "slots": [
+      {"slot": {
+        "id": 1,
+        "occupied": false,
+        "power": false,
+        "current": 0.0063897154192416265,
+        "name": "N/A",
+        "sisn": "not found"
+      }},
+      {"slot": {
+        "id": 2,
+        "occupied": false,
+        "power": false,
+        "current": 0.0063897154192416265,
+        "name": "N/A",
+        "sisn": "not found"
+      }},
+      {"slot": {
+        "id": 3,
+        "occupied": true,
+        "power": true,
+        "current": 0.0770572416265154193,
+        "name": "OxFocus Mechanism Controller",
+        "sisn": "00009d8033e2"
+      }},
+      {"slot": {
+        "id": 4,
+        "occupied": false,
+        "power": false,
+        "current": 0.0063897154192416265,
+        "name": "N/A",
+        "sisn": "not found"
+      }},
+      {"slot": {
+        "id": 5,
+        "occupied": true,
+        "power": true,
+        "current": 0.9008416265153419241,
+        "name": "M1 Cell Controller",
+        "sisn": "000061805384"
+      }},
+      {"slot": {
+        "id": 6,
+        "occupied": false,
+        "power": false,
+        "current": 0.0063897154192416265,
+        "name": "N/A",
+        "sisn": "not found"
+      }},
+      {"slot": {
+        "id": 7,
+        "occupied": true,
+        "power": true,
+        "current": 0.1049034419241626515,
+        "name": "USB Fiber Extender Module",
+        "sisn": "00004580f42c"
+      }},
+      {"slot": {
+        "id": 8,
+        "occupied": false,
+        "power": false,
+        "current": 0.0063897154192416265,
+        "name": "N/A",
+        "sisn": "not found"
+      }},
+      {"slot": {
+        "id": 9,
+        "occupied": true,
+        "power": true,
+        "current": 0.1981747416265063897,
+        "name": "NRES-AGU Mechanism Controller",
+        "sisn": "00006d8005b3"
+      }},
+      {"slot": {
+        "id": 10,
+        "occupied": false,
+        "power": false,
+        "current": 0.0063897154192416265,
+        "name": "N/A",
+        "sisn": "not found"
+      }},
+      {"slot": {
+        "id": 11,
+        "occupied": true,
+        "power": true,
+        "current": 0.0438770151626541924,
+        "name": "Archon PSM",
+        "sisn": "00002280c712"
+      }},
+      {"slot": {
+        "id": 12,
+        "occupied": false,
+        "power": false,
+        "current": 0.0063897154192416265,
+        "name": "N/A",
+        "sisn": "not found"
+      }}
+    ]
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getSlotPower"><h4>
+<span class="w3-text-blue">Get Slot Power State</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/backplane/slot/<i>{slot_id}</i>/power</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns power state of specified slot.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{slot_id}</i></code></span>
+<td>integer ID [1 - 12] of slot
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="SlotPower"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>id</i></code>
+<td>integer ID [1 - 12] of slot
+<tr><td><code><i>power</i></code>
+<td><code>true</code> if power to slot is on, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2023-11-24T15:07:29.386Z",
+  "backplane": {
+    "slot": {
+      "id": 3,
+      "power": true
+} } }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setSlotPower"><h4>
+<span class="w3-text-orange">Set Slot Power State</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/backplane/slot/<i>{slot_id}</i>/power</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Sets power state of specified slot.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{slot_id}</i></code></span>
+<td>integer ID [1 - 12] of slot
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="PowerSlot"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>id</i></code>
+<td>integer ID [1 - 12] of slot
+<tr><td><code><i>power</i></code>
+<td><code>true</code> to turn power to slot on, or <code>false</code> to
+turn it off
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "backplane": {
+    "slot": {
+      "id": 3,
+      "power": true
+} } }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2023-11-24T15:07:29.386Z",
+  "backplane": {
+    "slot": {
+      "id": 3,
+      "power": true
+} } }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFanLevel"><h4>
+<span class="w3-text-blue">Get Fan Level</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/backplane/fanlevel</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns level setting (desired speed) of the crate fan.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="FanLevel"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>fanLevel</i></code>
+<td>floating point value [0.0 - 1.0] = desired fan speed, where 0.0 = off and
+1.0 = maximum speed
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2023-11-24T15:07:29.386Z",
+  "backplane": {
+    "fanLevel": 0.5
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setFanLevel"><h4>
+<span class="w3-text-orange">Set Fan Level</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/backplane/fanlevel</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Sets the level (desired speed) of the crate fan.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="LevelFan"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>fanLevel</i></code>
+<td>floating point value [0.0 - 1.0] = desired fan speed, where 0.0 = off and
+1.0 = maximum speed
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "backplane": {
+    "fanLevel": 0.5
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2023-11-24T15:07:29.386Z",
+  "backplane": {
+    "fanLevel": 0.5
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getBackplaneStatus"><h4>
+<span class="w3-text-blue">Get Backplane Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/backplane/status</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns extended status information about the backplane and only the backplane.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>type</i></code>
+<td>type of instrument crate
+<tr><td><code><i>assembly</i></code>
+<td>assembly number of instrument crate
+<tr><td><code><i>size</i></code>
+<td>size of instrument crate
+<tr><td><code><i>sisn</i></code>
+<td>silicon serial number of backplane
+<tr><td><code><i>comment</i></code>
+<td>comment about the backplane, if any
+<tr><td><code><i>inlet_degc</i></code>
+<td>floating point value [-273.15 - 226.85] temperature of inlet air in degress Celcius
+<tr><td><code><i>outlet_degc</i></code>
+<td>floating point value [-273.15 - 226.85] temperature of outlet air in degress Celcius
+<tr><td><code><i>fan_volts</i></code>
+<td>integer value [5 or 10] = fan speed control max voltage in volts
+<tr><td><code><i>fan_level</i></code>
+<td>floating point value [0.0 - 1.0] = desired fan speed, where 0.0 = off and
+1.0 = maximum speed
+<tr><td><code><i>fan_rpm</i></code>
+<td>integer value [0 - 4000] = fan speed in revolutions per minute
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2023-11-24T15:07:29.386Z",
+  "backplane": {
+    "type": "Long Instrument Crate",
+    "assembly": "810-00039",
+    "size": "2x6L",
+    "sisn": "00001ea16601",
+    "comment": "",
+    "inlet_degc": 27.597692072938173,
+    "outlet_degc": 28.932856488899063,
+    "fan_volts": 5,
+    "fan_level": 0.5,
+    "fan_rpm": 2250
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getBackplaneSlots"><h4>
+<span class="w3-text-blue">Get Backplane Slots</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/backplane/slots</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns extended status information about the modules ocuupying backplane slots.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>slots</i></code>
+<td>array of the status information of modules ocuupying backplane slots<br>
+<table class="w3-table">
+<tr><td><code><i>id</i></code>
+<td>integer ID [1 - 12] of slot
+<tr><td><code><i>name</i></code>
+<td>type of module in slot
+<tr><td><code><i>assembly</i></code>
+<td>assembly number of slot module
+<tr><td><code><i>size</i></code>
+<td>size of slot modules
+<tr><td><code><i>sisn</i></code>
+<td>silicon serial number of slot module
+<tr><td><code><i>power</i></code>
+<td><code>true</code> if the slot is powered on, otherwise <code>false</code>
+<tr><td><code><i>current</i></code>
+<td>floating point value [0.0 - 6.25] of current being drawn by the module, in amps
+<tr><td><code><i>comment</i></code>
+<td>comment about the slot module, if any
+</table>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2023-11-24T15:07:29.386Z",
+  "backplane": {
+    "slots": [
+      {"slot": {
+        "id": 3,
+        "name": "OxFocus Mechanism Controller",
+        "assembly": "810-00021r1",
+        "size": "2L",
+        "sisn": "00009d8033e2"
+        "power": true,
+        "current": 0.0770572416265154193,
+        "comment": ""
+      }},
+      {"slot": {
+        "id": 5,
+        "name": "M1 Cell Controller",
+        "assembly": "810-00021r1",
+        "size": "2L",
+        "sisn": "000061805384"
+        "power": true,
+        "current": 0.9008416265153419241,
+        "comment": ""
+      }},
+      {"slot": {
+        "id": 7,
+        "name": "USB Fiber Extender Module",
+        "assembly": "810-00095",
+        "size": "2L",
+        "sisn": "00004580f42c"
+        "power": true,
+        "current": 0.1049034419241626515,
+        "comment": ""
+      }},
+      {"slot": {
+        "id": 9,
+        "name": "NRES-AGU Mechanism Controller",
+        "assembly": "810-00100",
+        "size": "2L",
+        "sisn": "00006d8005b3"
+        "power": true,
+        "current": 0.1981747416265063897,
+        "comment": ""
+      }},
+      {"slot": {
+        "id": 11,
+        "name": "Archon PSM",
+        "assembly": "810-00097",
+        "size": "1L",
+        "sisn": "00002280c712"
+        "power": true,
+        "current": 0.0438770151626541924,
+        "comment": ""
+      }}
+    ]
+} }
+</pre>
+</div>
+</div></div></div>
+  
+<p>
+<div class="w3-container">
+  <center><h1>Status</h1></center>
+<p>
+</p>
+</div>
+  
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getControllerStatus"><h4>
+<span class="w3-text-blue">Get Controller Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/status</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the current status of the Pi controller.</p>
+  <p>For a more detailed explanation of memory values, see Linux man page for the 'free' command.<br>
+  For a more detailed explanation of load values, see Linux man page for the 'uptime' command.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ControllerStatus"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>name</i></code>
+<td>controller type
+<tr><td><code><i>software</i></code>
+<td>controller software version
+<tr><td><code><i>resources</i></code>
+<td>top level API endpoints
+<tr><td><code><i>time</i></code>
+<td>current time
+<tr><td><code><i>uptime</i></code>
+<td>total time elapsed since last reboot
+<tr><td><code><i>mem_total</i></code>
+<td>total installed memory in kibibytes
+<tr><td><code><i>mem_free</i></code>
+<td>total unused memory in kibibytes
+<tr><td><code><i>mem_avail</i></code>
+<td>total available memory in kibibytes
+<tr><td><code><i>swap_total</i></code>
+<td>total swap memory in kibibytes
+<tr><td><code><i>swap_free</i></code>
+<td>total unused swap memory in kibibytes
+<tr><td><code><i>load_avg_1m</i></code>
+<td>floating point value representing 1 minute system load average
+<tr><td><code><i>load_avg_5m</i></code>
+<td>floating point value representing 5 minute system load average
+<tr><td><code><i>load_avg_15m</i></code>
+<td>floating point value representing 15 minute system load average
+<tr><td><code><i>cpu_temp</i></code>
+<td>floating point value [-46.85 - 128.87] CPU temperature in degrees Celsius
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2023-11-24T15:07:29.386Z",
+  "name": "inscrate",
+  "software": "1.0.0",
+  "resources": [
+    "backplane"
+  ],
+  "time": "Thu 24 Nov 15:07:29 UTC 2023",
+  "uptime": "4d 19h 52m 19s",
+  "mem_total": 949036,
+  "mem_free": 599300,
+  "mem_avail": 819096,
+  "swap_total": 102396,
+  "swap_free": 102396,
+  "load_avg_1m": 0.38,
+  "load_avg_5m": 0.32,
+  "load_avg_15m": 0.28,
+  "cpu_temp": 47.773
+}
+</pre>
+</div>
+</div></div></div>
+<div style="height:50vh"></div>
+
+</div>
+</body>
+</html>
+

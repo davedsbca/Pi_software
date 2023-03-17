@@ -12,6 +12,8 @@ between scripts and services.
 
 ## 0m4rev2/
 Prototype 0.4m controller specific scripts
+## backplane/
+Backplane specific scripts
 ## fwptr/
 PTR FW50 controller specific scripts
 ## programfpga/

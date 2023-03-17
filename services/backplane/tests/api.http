@@ -1,0 +1,55 @@
+### for use with VSCode REST Client plugin by Huachao Mao
+
+@hostname = localhost
+
+###
+
+GET http://{{hostname}}/status HTTP/1.1
+
+###
+
+GET http://{{hostname}}/backplane HTTP/1.1
+
+###
+
+GET http://{{hostname}}/backplane/slot/1/power HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/backplane/slot/1/power HTTP/1.1
+Content-Type: application/json
+
+{"backplane": {"slot": {"id": 1, "power": true}}}
+
+###
+
+PUT http://{{hostname}}/backplane/slot/1/power HTTP/1.1
+Content-Type: application/json
+
+{"backplane": {"slot": {"id": 1, "power": false}}}
+
+###
+
+GET http://{{hostname}}/backplane/fanlevel HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/backplane/fanlevel HTTP/1.1
+Content-Type: application/json
+
+{"backplane": {"fanLevel": 0.5}}
+
+###
+
+PUT http://{{hostname}}/backplane/fanlevel HTTP/1.1
+Content-Type: application/json
+
+{"backplane": {"fanLevel": 0.0}}
+
+####
+
+GET http://{{hostname}}/backplane/status HTTP/1.1
+
+###
+
+GET http://{{hostname}}/backplane/slots HTTP/1.1
