@@ -9,6 +9,7 @@ Supported options are:
 * PTR Filterwheel (HARDWARE=fwptr APPLICATION=)
 * 40cm Filterwheel (HARDWARE=R4XBB APPLICATION=fw0m4)
 * Oxfocus (HARDWARE=R4XBB APPLICATION=oxfocus)
+* Crate Backplane (HARDWARE=backplane APPLICATION=)
 * In addition, the Pi_Software project tag must be specified using the environment variable TAG. 
 
 To deploy:
