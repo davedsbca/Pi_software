@@ -17,8 +17,7 @@ if [ ${HARDWARE} == 'backplane' ]; then
   sudo sed -i "$ a dtoverlay=spi0-3cs" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=w1-gpio,gpiopin=20" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=disable-bt" /boot/config.txt &&
-  sudo sed -i "$ a dtoverlay=disable-wifi" /boot/config.txt &&
-else
+  sudo sed -i "$ a dtoverlay=disable-wifi" /boot/config.txt; else
   sudo sed -i "/^dtparam=audio=on/ s/^#*/#/" /boot/config.txt &&
   sudo sed -i "/^camera_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
   sudo sed -i "/^display_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
@@ -31,8 +30,7 @@ else
   sudo sed -i "$ a dtparam=spi=on" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=disable-bt" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=disable-wifi" /boot/config.txt &&
-  sudo sed -i "$ a dtoverlay=uart5" /boot/config.txt &&
-fi &&
+  sudo sed -i "$ a dtoverlay=uart5" /boot/config.txt; fi &&
 
 sudo sed -i "/^exit 0/i # Put a 50MHz clock signal out via GPCLK0 on GPIO4" /etc/rc.local &&
 if [ ${HARDWARE} != 'backplane' ]; then sudo sed -i "/^exit 0/i /usr/local/sbin/minimal_clk -q 50m" /etc/rc.local; fi &&
@@ -50,8 +48,7 @@ if [ ${HARDWARE} == 'backplane' ]; then
   # overlay for crate backplane
   sudo wget -O "/boot/overlays/spi0-3cs.dtbo" "http://packagerepo.lco.gtn/repos/rpi/spi0-3cs.dtbo" &&
   # GPIO uedv rule for crate backplane
-  sudo wget -O "/etc/udev/rules.d/90-w1-gpio.rules" "http://packagerepo.lco.gtn/repos/rpi/90-w1-gpio.rules" &&
-fi &&
+  sudo wget -O "/etc/udev/rules.d/90-w1-gpio.rules" "http://packagerepo.lco.gtn/repos/rpi/90-w1-gpio.rules"; fi &&
 
 sudo wget -O "/lco/etc/uwsgi.ini" "http://packagerepo.lco.gtn/repos/rpi/uwsgi.ini" &&
 
@@ -68,8 +65,7 @@ sudo sed -i "/\/var\/log\/syslog/a \/lco/log/uswgi.log" /etc/logrotate.d/rsyslog
 if [ ${HARDWARE} != 'backplane' ]; then
   wget -O "minimalclk_1.0-1.deb" "http://packagerepo.lco.gtn/repos/rpi/minimalclk_1.0-1.deb" &&
   sudo dpkg -i minimalclk_1.0-1.deb &&
-  rm -f minimalclk_1.0-1.deb &&
-fi &&
+  rm -f minimalclk_1.0-1.deb; fi &&
 
 # checkout pi software
 sudo wget -O "/home/eng/.ssh/pi_deploy" "http://packagerepo.lco.gtn/repos/rpi/pi_deploy" &&
@@ -94,7 +90,18 @@ cp ~/Pi_software/services/${HARDWARE}/${APPLICATION}/*.py /lco/bin &&
 cp ~/Pi_software/services/${HARDWARE}/${APPLICATION}/www/* /lco/www &&
 
 # Enable service
-sudo systemctl enable lco-webapi && sudo systemctl start lco-webapi
+sudo systemctl enable lco-webapi && sudo systemctl start lco-webapi &&
+
+#QOL for eng
+sudo apt-get install -y pip &&
+type -p curl >/dev/null || sudo apt install curl -y &&
+curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg &&
+sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg &&
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null &&
+sudo apt-get update &&
+sudo apt-get install -y gh &&
+## TODO add deployment key and use git to clone this repo
+wget -np -nH --cut-dirs=2 -r -R "index*" -P "/home/eng/Pi_software/services/R4XBB/fw0m4/tests" "http://packagerepo.lco.gtn/repos/rpi/instrument-bench-tests-master/"
 
 # End of script
 '

@@ -1,3 +1,12 @@
+# Custom overlay
+
+A custom overlay spi0-3cs.dtbo needs to be installed to /boot/overlays.
+Compile on a Pi from ./overlay/spi0-3cs.dts source file using the command
+
+dtc -@ -I dts -O dtb -o spi0-3cs.dtbo spi0-3cs.dts
+
+The resultant dts file should be copied to the project-level deploy directory for Bolt configuration.
+
 # Manual Installation Instructions
 
 ## As ```root```,
