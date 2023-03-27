@@ -7,8 +7,13 @@ sudo usermod -a -G sudo,adm,dialout,cdrom,audio,video,plugdev,games,users,input,
 
 sudo systemctl disable hciuart && sudo systemctl stop hciuart &&
 
+sudo sed -i "/^dtparam=audio=on/ s/^#*/#/" /boot/config.txt &&
+sudo sed -i "/^camera_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
+sudo sed -i "/^display_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
+sudo sed -i "/^dtoverlay=vc4-kms-v3d/ s/^#*/#/" /boot/config.txt &&
+sudo sed -i "/^max_framebuffers=2/ s/^#*/#/" /boot/config.txt &&
+sudo sed -i "$ a [all]" /boot/config.txt &&
 if [ ${HARDWARE} == 'backplane' ]; then
-  sudo sed -i "$ a [all]" /boot/config.txt &&
   sudo sed -i "$ a enable_uart=1" /boot/config.txt &&
   sudo sed -i "$ a uart_2ndstage=1" /boot/config.txt &&
   sudo sed -i "$ a enable_jtag_gpio=1" /boot/config.txt &&
@@ -18,12 +23,6 @@ if [ ${HARDWARE} == 'backplane' ]; then
   sudo sed -i "$ a dtoverlay=w1-gpio,gpiopin=20" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=disable-bt" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=disable-wifi" /boot/config.txt; else
-  sudo sed -i "/^dtparam=audio=on/ s/^#*/#/" /boot/config.txt &&
-  sudo sed -i "/^camera_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
-  sudo sed -i "/^display_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
-  sudo sed -i "/^dtoverlay=vc4-kms-v3d/ s/^#*/#/" /boot/config.txt &&
-  sudo sed -i "/^max_framebuffers=2/ s/^#*/#/" /boot/config.txt &&
-  sudo sed -i "$ a [all]" /boot/config.txt &&
   sudo sed -i "$ a enable_uart=1" /boot/config.txt &&
   sudo sed -i "$ a uart_2ndstage=1" /boot/config.txt &&
   sudo sed -i "$ a enable_jtag_gpio=1" /boot/config.txt &&
@@ -67,17 +66,23 @@ if [ ${HARDWARE} != 'backplane' ]; then
   sudo dpkg -i minimalclk_1.0-1.deb &&
   rm -f minimalclk_1.0-1.deb; fi &&
 
-# checkout pi software
+# checkout pi software and bench-tools
 sudo wget -O "/home/eng/.ssh/pi_deploy" "http://packagerepo.lco.gtn/repos/rpi/pi_deploy" &&
+sudo wget -O "/home/eng/.ssh/pi-bench-test_deploy" "http://packagerepo.lco.gtn/repos/rpi/pi-bench-test_deploy" &&
 sudo chown eng:eng /home/eng/.ssh/pi_deploy &&
+sudo chown eng:eng /home/eng/.ssh/pi-bench-test_deploy &&
 chmod 700 /home/eng/.ssh/pi_deploy &&
-eval "$(ssh-agent -s)" &&
-ssh-add ~/.ssh/pi_deploy &&
+chmod 700 /home/eng/.ssh/pi-bench-test_deploy &&
 ssh-keyscan -t rsa github.com >> ~/.ssh/known_hosts &&
 cd /home/eng &&
 git config --global user.name "eng" &&
 git config --global user.email "eng@lco.global" &&
+eval "$(ssh-agent -s)" &&
+ssh-add ~/.ssh/pi_deploy &&
 git clone git@github.com:LCOGT/Pi_software.git &&
+eval "$(ssh-agent -s)" &&
+ssh-add ~/.ssh/pi-bench-test_deploy &&
+git clone git@github.com:LCOGT/instrument-bench-tests.git &&
 cd Pi_software &&
 git checkout tags/${TAG} -b deploy_${TAG} &&
 
@@ -99,9 +104,7 @@ curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo 
 sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg &&
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null &&
 sudo apt-get update &&
-sudo apt-get install -y gh &&
-## TODO add deployment key and use git to clone this repo
-wget -np -nH --cut-dirs=2 -r -R "index*" -P "/home/eng/Pi_software/services/R4XBB/fw0m4/tests" "http://packagerepo.lco.gtn/repos/rpi/instrument-bench-tests-master/"
+sudo apt-get install -y gh
 
 # End of script
 '
