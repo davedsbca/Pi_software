@@ -1,0 +1,16 @@
+@import url('https://fonts.googleapis.com/css?family=Inconsolata');
+* {font-family:"Inconsolata", monospace}
+td, th {text-align:right}
+th.units {text-align:left}
+table.editable td.editable {background-color:lightgray}
+button {white-space:nowrap}
+
+.blink {
+  animation: blinker 1s step-start infinite;
+}
+
+@keyframes blinker {
+  50% {
+    opacity: 0;
+  }
+}

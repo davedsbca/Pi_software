@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <title>Instrument Crate Controller</title>
+        <link rel="stylesheet" type="text/css" href="style.css"/>
+        <script type="text/javascript" src="jquery-3.6.1.min.js"></script>
+        <script type="text/javascript" src="mindmup-editabletable.min.js"></script>
+        <script type="text/javascript" src="script.js"></script>
+    </head>
+    <body>
+        <h1>Instrument Crate Controller</h1>
+        <p>
+        <h2><u>System Status</u></h2>
+        <div style="margin-left:20px">
+        <table id="Status">
+            <colgroup>
+                <col><col style="width:32ch"><col>
+            </colgroup>
+            <tr><th>Software version:<td class="sw_version">-.-.-</tr>
+            <tr><th>Time:<td class="time">-</tr>
+            <tr><th>Uptime:<td class="uptime">-</tr>
+            <tr><th>Total memory:<td class="mem_total">-<th class="units">kb</tr>
+            <tr><th>Free memory:<td class="mem_free">-<th class="units">kb</tr>
+            <tr><th>Available memory:<td class="mem_available">-<th class="units">kb</tr>
+            <tr><th>Total swap:<td class="swap_total">-<th class="units">kb</tr>
+            <tr><th>Free swap:<td class="swap_free">-<th class="units">kb</tr>
+            <tr><th>Load average 1 min:<td class="loadavg_1min">-</tr>
+            <tr><th>Load average 5 min:<td class="loadavg_5min">-</tr>
+            <tr><th>Load average 15 min:<td class="loadavg_15min">-</tr>
+            <tr><th>CPU temperature:<td class="cpu_temp">-<th class="units">&degC</tr>
+            <tr><th><td><button id="StatusRefresh">Refresh</button></tr>
+        </table>
+        </div>
+        <p>
+        <h2><u>Backplane</u></h2>
+        <div style="margin-left:20px">
+        <table id="Backplane">
+            <tr>
+                <td><table id="bp_nfo" style="width:100%">
+                    <tr><th>Type:<td class="crate_type" style="width:48ch;text-align:left">-.-.-</tr>
+                    <tr><th>Assembly&nbsp;Number:<td class="assembly" style="text-align:left">-</tr>
+                    <tr><th>Size:<td class="crate_size" style="text-align:left">-</tr>
+                    <tr><th>SiSN:<td class="sisn" style="text-align:left">-</tr>
+                    <tr><th>Date&nbsp;Programmed:<td class="programmed" style="text-align:left">-</tr>
+                    <tr><th style="vertical-align:top">Comment:<td class="comment" style="vertical-align:top;text-align:left">-</tr>
+                    <tr><th>Inlet&nbsp;Temperature:<td class="inlet" style="text-align:left">-</tr>
+                    <tr><th>Outlet&nbsp;Temperature:<td class="outlet" style="text-align:left">-</tr>
+                    <tr><th>Fan&nbsp;Type:<td class="fan_volts" style="text-align:left">-</tr>
+                    <tr><th>Fan&nbsp;Level:<td class="fan_level" style="text-align:left">-</tr>
+                    <tr><th>Fan&nbsp;speed:<td class="fan_rpm" style="text-align:left">-</tr>
+                </table>
+                <td style="width:32ch">&nbsp;
+            </tr>
+            <tr><td style="display:inline-table">
+                <button id="BackplaneRefresh" style="vertical-align:top;margin-top:1px">Refresh</button>
+                <table class="editable" style="margin-left:1ch;margin-right:1ch;border:0;border-spacing:0;padding:0;display:inline-table"><tr>
+                    <td><button id="set_fan_level" style="vertical-align:top">Set Fan Level</button>
+                    <td class="set_fan_level editable" style="vertical-align:top;width:6ch">0.0
+                </tr></table>
+                <a href="/backplane/eeprom"><button style="vertical-align:top;margin-top:1px">Download from EEPROM</button></a>
+                <form action="/backplane/eeprom" method="POST" enctype="multipart/form-data" style="display:inline!important;">
+                    <input id="upload_bp_eeprom" type="file" name="file" style="display:none;" onchange="this.form.submit();"/>
+                    <button type="button" style="vertical-align:top;margin-top:1px" onclick="document.getElementById('upload_bp_eeprom').click();">Upload to EEPROM</button>
+                </form>
+            </tr>
+            <tr><td colspan=2 class="bp_err_msg" style="text-align:left">&nbsp;</tr>
+            <tr><td colspan=2>&nbsp;</tr>
+        </table>
+        </div>
+        <div id="Modules">
+        </div>
+        <h3 style="margin:0px">Empty Slots:</h3>
+        <div id="EmptySlots">
+        </div>
+        <div style="margin-top:20px">
+        <a href="api-doc.html">API Documentation</a>
+        </div>
+    </body>
+</html>

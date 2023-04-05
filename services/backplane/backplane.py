@@ -4,13 +4,14 @@ from pathlib import Path
 import time
 import typing
 
-import RPi.GPIO as GPIO
 from smbus2 import SMBus, i2c_msg
 import spidev
 from fan_tach import Fan_tach
 
 # constants, determined by hardware
 EEPROM_SIZE_BYTES = 4096
+EEPROM_PAGE_SIZE_BYTES = 32
+EEPROM_PAGE_WRITE_TIME_SECS = 0.005
 I2C_ADDR_CARDS_PRESENT = 0x20
 I2C_ADDR_POWER_ON = 0x21
 I2C_ADDR_POWER_OFF = 0x22
@@ -44,12 +45,13 @@ FAN_TACH_GPIO = 19
 FAN_PULSE_PER_REV = 2
 
 # constants, by convention for SuperFin backplane compatibility
-FILENAME_BLOCK_SIZE_BYTES = 100
+EEPROM_FILENAME_BLOCK_SIZE_BYTES = 100
 
 # constants, user configurable
 FAN_LEVEL_FILE = '/lco/state/fan_level'
 SLOT_POWER_STATE_DIRECTORY = '/tmp/lco/state'
 SLOT_POWER_STATE_FILE = SLOT_POWER_STATE_DIRECTORY + '/slot_power'
+EEPROM_FILE_DIRECTORY = '/tmp/lco/eeprom'
 FAN_TACH_SAMPLES_TO_AVERAGE = 100
 
 log = logging.getLogger()
@@ -74,6 +76,7 @@ class Backplane:
         self._sizes = {}
         self._assemblys = {}
         self._comments = {}
+        self._programmed = {}
         self._auto_power_on_slots = 0b000000000000
         self._slot_power = 0b000000000000
         self._fan_volts = 5
@@ -132,18 +135,7 @@ class Backplane:
         time.sleep(DS2411_POWER_DELAY_SECS)
 
         # Read backplane EEPROM
-        eeprom_contents = Backplane._read_eeprom(I2C_ADDR_BACKPLANE_EEPROM, 'Backplane')
-        for k, v in eeprom_contents.items():
-            if k.startswith('desc'):
-                self._names[0] = v
-            elif k == 'size':
-                self._sizes[0] = v
-            elif k.startswith('assembly'):
-                self._assemblys[0] = v
-            elif k.startswith('comment'):
-                self._comments[0] = v
-            elif k.startswith('fan') and 'volts' in k:
-                self._fan_volts = 10 if int(float(v)) > 5 else 5
+        self._update_backplane_information()
 
         # Read the EEPROM and SiSN of all occupied slots
         self.get_occupied_slots()
@@ -201,7 +193,7 @@ class Backplane:
             i2c5.i2c_rdwr(eeprom_byte_offset, read_eeprom_bytes)
             eeprom_data_length = int.from_bytes(read_eeprom_bytes.buf[0:2], 'big')
             if 0 < eeprom_data_length <= EEPROM_SIZE_BYTES:
-                eeprom_byte_offset = i2c_msg.write(eeprom_i2c_addr, [0, 2 + FILENAME_BLOCK_SIZE_BYTES])
+                eeprom_byte_offset = i2c_msg.write(eeprom_i2c_addr, [0, 2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES])
                 read_eeprom_bytes = i2c_msg.read(eeprom_i2c_addr, eeprom_data_length)
                 i2c5.i2c_rdwr(eeprom_byte_offset, read_eeprom_bytes)
         if eeprom_data_length < 1 or eeprom_data_length > EEPROM_SIZE_BYTES:
@@ -240,7 +232,25 @@ class Backplane:
         # trim off the family ID and save the SiSN
         return w1_master_slaves[3:]
 
-    def _retrieve_slot_information(self, slot: int) -> None:
+    def _update_backplane_information(self) -> None:
+        """Reads and caches SiSN and EEPROM data for the backplane
+        """
+        eeprom_contents = Backplane._read_eeprom(I2C_ADDR_BACKPLANE_EEPROM, 'Backplane')
+        for k, v in eeprom_contents.items():
+            if k.startswith('desc'):
+                self._names[0] = v
+            elif k == 'size':
+                self._sizes[0] = v
+            elif k.startswith('assembly'):
+                self._assemblys[0] = v
+            elif k.startswith('comment'):
+                self._comments[0] = v
+            elif k.startswith('date') and 'program' in k:
+                self._programmed[0] = v
+            elif k.startswith('fan') and 'volts' in k:
+                self._fan_volts = 10 if int(float(v)) > 5 else 5
+
+    def _update_slot_information(self, slot: int) -> None:
         """Reads and caches SiSN and EEPROM data for the specified slot
         """
         # Activate the chip select line of the slot
@@ -259,6 +269,8 @@ class Backplane:
                 self._assemblys[slot] = v
             elif k.startswith('comment'):
                 self._comments[slot] = v
+            elif k.startswith('date') and 'program' in k:
+                self._programmed[slot] = v
             elif k.startswith('auto') and 'on' in k:
                 if v.lower() in ('t', 'true', 'y', 'yes', 'on', '1'):
                     self._auto_power_on_slots |= (1 << (slot - 1))
@@ -280,6 +292,7 @@ class Backplane:
         del self._sizes[slot]
         del self._assemblys[slot]
         del self._comments[slot]
+        del self._programmed[slot]
         self._auto_power_on_slots &= ~(1 << (slot - 1))
 
     def _save_slot_power_state(self) -> None:
@@ -342,7 +355,7 @@ class Backplane:
             self._remove_slot_information(emptied_slot)
         slot_set = set(self._occupied_slots)
         for populated_slot in [slot for slot in occupied_slots if slot not in slot_set]:
-            self._retrieve_slot_information(populated_slot)
+            self._update_slot_information(populated_slot)
         self._cards_present = cards_present
         self._occupied_slots = occupied_slots
         return occupied_slots
@@ -375,16 +388,43 @@ class Backplane:
         """
         if slot is None:
             slot = 0
-        return self._sisns.get(slot, 'not found')
+        sisn = self._sisns.get(slot, 'not found')
+        if len(sisn) != 12: # try reading the SiSN again
+            with SMBus(1) as i2c1:
+                if slot == 0:
+                    # Activate the chip select line of the backplane SiSN chip
+                    state = i2c1.read_word_data(I2C_ADDR_POWER_ON, I2C_CMD_SET_OUTPUT)
+                    i2c1.write_word_data(I2C_ADDR_POWER_ON, I2C_CMD_SET_OUTPUT, state & ~BACKPLANE_SSN_CHIPSELECT_BIT)
+                else:
+                    # Activate the chip select line of the slot
+                    i2c1.write_word_data(I2C_ADDR_SLOT_CHIP_SELECT, I2C_CMD_SET_OUTPUT, 0xffff & ~(1 << (slot - 1)))
+            # Give the SiSN chip some time to power up
+            time.sleep(DS2411_POWER_DELAY_SECS)
+            # Get the SiSN
+            sisn = Backplane._read_sisn()
+            with SMBus(1) as i2c1:
+                if slot == 0:
+                    # Deactivate the chip select line of the backplane SiSN chip
+                    i2c1.write_word_data(I2C_ADDR_POWER_ON, I2C_CMD_SET_OUTPUT, state)
+                else:
+                    # Deactivate the chip select line of the slot SiSN chip
+                    i2c1.write_word_data(I2C_ADDR_SLOT_CHIP_SELECT, I2C_CMD_SET_OUTPUT, 0xffff)
+            # Give it some time to power down
+            time.sleep(DS2411_POWER_DELAY_SECS)
+            if sisn != 'not found':
+                self._sisns[slot] = sisn
+        return sisn
 
-    def get_info(self, slot: typing.Optional[int] = None) -> typing.Tuple[str, str]:
-        """Returns module assembly number and comment for backplane or designated slot, if any
+    def get_info(self, slot: typing.Optional[int] = None) -> typing.Tuple[str, str, str]:
+        """Returns module assembly number, date programmed and comment for backplane or
+           designated slot, if any
 
-        :return: assembly number and comment, if any
+        :param slot (optional): slot number
+        :return: assembly number, date programmed and comment, if any
         """
         if slot is None:
             slot = 0
-        return self._assemblys.get(slot, ''), self._comments.get(slot, '')
+        return self._assemblys.get(slot, ''), self._programmed.get(slot, ''), self._comments.get(slot, '')
 
     def get_power_current(self, slot: int) -> typing.Tuple[bool, float]:
         """Returns power state and current draw of designated slot
@@ -434,7 +474,7 @@ class Backplane:
             i2c1.write_word_data(slot_power_i2c_addr, I2C_CMD_SET_OUTPUT, state)
         if power:
             if occupied_slot_before and occupies_slot_now:
-                self._retrieve_slot_information(slot)
+                self._update_slot_information(slot)
             self._slot_power |= slot_power_bit
         else:
             self._slot_power &= ~slot_power_bit
@@ -466,9 +506,17 @@ class Backplane:
         return inlet, outlet
 
     def get_fan_volts(self) -> int:
+        """Return maximum voltage used for fan speed control
+
+        :return: maximum voltage used for fan speed control
+        """
         return self._fan_volts
     
     def get_fan_rpm(self) -> int:
+        """Return fan speed
+
+        :return: fan speed in revolutions per minute
+        """
         rpm = self._fan_tach.get_rpm()
         self._fan_tach.reset()
         return rpm
@@ -497,3 +545,82 @@ class Backplane:
         self._fan_level = fan_level
         self._set_fan_level()
         self._save_fan_level()
+
+    def retrieve_eeprom_file(self, slot: typing.Optional[int] = None) -> typing.Tuple[str, bytes]:
+        """Retrieves file name and contents of the file stored in the EEPROM of the backplane or specified slot
+
+        :param slot (optional): slot number
+        :return: filename and file contents, if any
+        """
+        filename = ''
+        if slot is None:
+            eeprom_i2c_addr = I2C_ADDR_BACKPLANE_EEPROM
+        else:
+            eeprom_i2c_addr = I2C_ADDR_SLOT_EEPROM
+            # Activate the chip select line of the slot EEPROM
+            with SMBus(1) as i2c1:
+                i2c1.write_word_data(I2C_ADDR_SLOT_CHIP_SELECT, I2C_CMD_SET_OUTPUT, 0xffff & ~(1 << (slot - 1)))
+        eeprom_byte_offset = i2c_msg.write(eeprom_i2c_addr, b'\x00\x00')
+        read_eeprom_bytes = i2c_msg.read(eeprom_i2c_addr, 2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES)
+        with SMBus(5) as i2c5:
+            i2c5.i2c_rdwr(eeprom_byte_offset, read_eeprom_bytes)
+            eeprom_data_length = int.from_bytes(read_eeprom_bytes.buf[0:2], 'big')
+            if 0 < eeprom_data_length <= EEPROM_SIZE_BYTES:
+                filename = str(
+                    read_eeprom_bytes.buf[2:read_eeprom_bytes.buf[2:2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES].index(0) + 2], 'ascii'
+                )
+                eeprom_byte_offset = i2c_msg.write(eeprom_i2c_addr, [0, 2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES])
+                read_eeprom_bytes = i2c_msg.read(eeprom_i2c_addr, eeprom_data_length)
+                i2c5.i2c_rdwr(eeprom_byte_offset, read_eeprom_bytes)
+        if slot:
+            # Deactivate the chip select line of the slot EEPROM
+            with SMBus(1) as i2c1:
+                i2c1.write_word_data(I2C_ADDR_SLOT_CHIP_SELECT, I2C_CMD_SET_OUTPUT, 0xffff)
+        return filename, bytes(read_eeprom_bytes) if filename else bytes(0)
+
+    def store_eeprom_file(self, filename: str, contents: bytes, slot: typing.Optional[int] = None) -> None:
+        """Stores the specified file name and contents of the file into the EEPROM of the backplane or specified slot
+
+        :param slot (optional): slot number
+        """
+        filename_length = len(filename)
+        file_size = len(contents)
+        byte_count = 2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES + file_size
+        last_page_bytes_used = byte_count % EEPROM_PAGE_SIZE_BYTES
+        if last_page_bytes_used:
+            byte_count += EEPROM_PAGE_SIZE_BYTES - last_page_bytes_used
+        rawbytes = bytearray(byte_count)
+        rawbytes[0] = file_size >> 8
+        rawbytes[1] = file_size & 0xff
+        rawbytes[2:filename_length + 2] = filename.encode()
+        rawbytes[2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES:2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES + file_size] = contents
+        if slot is None:
+            eeprom_i2c_addr = I2C_ADDR_BACKPLANE_EEPROM
+        else:
+            eeprom_i2c_addr = I2C_ADDR_SLOT_EEPROM
+            # Activate the chip select line of the slot EEPROM
+            with SMBus(1) as i2c1:
+                i2c1.write_word_data(I2C_ADDR_SLOT_CHIP_SELECT, I2C_CMD_SET_OUTPUT, 0xffff & ~(1 << (slot - 1)))
+        page_offset = 0
+        offset_bytes = bytearray(2)
+        with SMBus(5) as i2c5:
+            while page_offset < byte_count:
+                offset_bytes[0] = page_offset >> 8
+                offset_bytes[1] = page_offset & 0xff
+                bytes_to_write = offset_bytes + rawbytes[page_offset:page_offset + EEPROM_PAGE_SIZE_BYTES]
+                i2c5.i2c_rdwr(i2c_msg.write(eeprom_i2c_addr, bytes_to_write))
+                time.sleep(EEPROM_PAGE_WRITE_TIME_SECS)
+                page_offset += EEPROM_PAGE_SIZE_BYTES
+        if slot:
+            # Deactivate the chip select line of the slot EEPROM
+            with SMBus(1) as i2c1:
+                i2c1.write_word_data(I2C_ADDR_SLOT_CHIP_SELECT, I2C_CMD_SET_OUTPUT, 0xffff)
+            self._remove_slot_information(slot)
+            self._update_slot_information(slot)
+        else:
+            del self._names[0]
+            del self._sizes[0]
+            del self._assemblys[0]
+            del self._comments[0]
+            del self._programmed[0]
+            self._update_backplane_information()

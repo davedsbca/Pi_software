@@ -2,11 +2,13 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 import logging
 import os
+from pathlib import Path
 import sys
 import time
 
-from flask import Flask, request, Response, abort, jsonify
-from backplane import Backplane
+from flask import Flask, request, Response, abort, jsonify, redirect
+from werkzeug.utils import secure_filename
+from backplane import Backplane, EEPROM_SIZE_BYTES, EEPROM_FILENAME_BLOCK_SIZE_BYTES
 from system import System
 from version import BACKPLANE_SOFTWARE_VERSION
 
@@ -240,6 +242,7 @@ backplane_status_dict = {
         'assembly': '',
         'size': 'unknown',
         'sisn': 'not found',
+        'programmed': '',
         'comment': '',
         'inlet_degc': -273.15,
         'outlet_degc': -273.15,
@@ -255,10 +258,11 @@ def get_backplane_status():
     backplane_status_dict['timestamp'] = get_timestamp()
     bp_dict = backplane_status_dict['backplane']
     bp_dict['type'] = backplane.get_name()
+    assembly, programmed, comment = backplane.get_info()
+    bp_dict['assembly'] = assembly
     bp_dict['size'] = backplane.get_size()
     bp_dict['sisn'] = backplane.get_sisn()
-    assembly, comment = backplane.get_info()
-    bp_dict['assembly'] = assembly
+    bp_dict['programmed'] = programmed
     bp_dict['comment'] = comment
     inlet, outlet = backplane.get_temperatures()
     bp_dict['inlet_degc'] = inlet
@@ -301,20 +305,36 @@ def backplane_fanlevel():
     return backplane_fanlevel_dict
 
 
+@app.route('/backplane/eeprom', methods=['GET', 'POST'])
+def backplane_eeprom():
+    if request.method == 'POST':
+        tmpfile = request.files['file']
+        filename = secure_filename(tmpfile.filename)
+        if filename != '':
+            max_filename_len = EEPROM_FILENAME_BLOCK_SIZE_BYTES - 2
+            if len(filename) > max_filename_len:
+                abort(400, description=f'File name {filename} too long, must be less than {max_filename_len} characters.')
+            contents = tmpfile.read()
+            if len(contents) > EEPROM_SIZE_BYTES - EEPROM_FILENAME_BLOCK_SIZE_BYTES - 2:
+                abort(400, description=f'File {filename} is too big to fit in eeprom.')
+            backplane.store_eeprom_file(filename, contents)
+        return redirect('/')
+    else:
+        filename, contents = backplane.retrieve_eeprom_file()
+        if filename == '':
+            abort(404, description='No backplane EEPROM data found')
+        return Response(
+            contents,
+            headers = {'Content-disposition': f'attachment; filename={filename}'},
+            mimetype = 'text/plain',
+            direct_passthrough = True
+        )
+
+
 backplane_slots_dict = {
     'timestamp': '1970-01-01T00:00:00.000Z',
     'backplane': {
         'slots': [
-            {'slot': {
-                'id': 1,
-                'name': 'N/A',
-                'assembly': 'unknown',
-                'size': '',
-                'sisn': 'not found',
-                'power': False,
-                'current': 0.0,
-                'comment': ''
-            }}
         ]
     }
 }
@@ -322,23 +342,85 @@ backplane_slots_dict = {
 
 @app.route('/backplane/slots', methods=['GET'])
 def get_backplane_slots():
+    occupied_slots = backplane.get_occupied_slots()
     backplane_slots_dict['timestamp'] = get_timestamp()
     slots_list = backplane_slots_dict['backplane']['slots']
     slots_list.clear()
-    for slot in backplane.get_occupied_slots():
+    for slot in range(1, 13):
         slot_dict = {}
         slot_dict['id'] = slot
-        slot_dict['name'] = backplane.get_name(slot)
-        assembly, comment = backplane.get_info(slot)
-        slot_dict['assembly'] = assembly
-        slot_dict['size'] = backplane.get_size(slot)
-        slot_dict['comment'] = comment
-        slot_dict['sisn'] = backplane.get_sisn(slot)
+        if slot in occupied_slots:
+            slot_dict['name'] = backplane.get_name(slot)
+            assembly, programmed, comment = backplane.get_info(slot)
+            slot_dict['assembly'] = assembly
+            slot_dict['size'] = backplane.get_size(slot)
+            slot_dict['sisn'] = backplane.get_sisn(slot)
+            slot_dict['programmed'] = programmed
+            slot_dict['comment'] = comment
         power, current = backplane.get_power_current(slot)
         slot_dict['power'] = power
         slot_dict['current'] = current
         slots_list.append({'slot': slot_dict})
     return backplane_slots_dict
+
+
+backplane_occupied_slot_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'backplane': {
+        'slot': {
+            'id': 0,
+            'name': 'N/A',
+            'assembly': 'unknown',
+            'size': '',
+            'sisn': 'not found',
+            'programmed': '',
+            'comment': '',
+            'power': False,
+            'current': 0.0
+        }
+    }
+}
+
+
+backplane_empty_slot_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'backplane': {
+        'slot': {
+            'id': 0,
+            'power': False,
+            'current': 0.0
+        }
+    }
+}
+
+
+@app.route('/backplane/slot/<int:slot_id>', methods=['GET'])
+def get_backplane_slot(slot_id: int):
+    if slot_id < 1 or slot_id > 12:
+        abort(404)
+    if slot_id in backplane.get_occupied_slots():
+        backplane_occupied_slot_dict['timestamp'] = get_timestamp()
+        slot_dict = backplane_occupied_slot_dict['backplane']['slot']
+        slot_dict['id'] = slot_id
+        slot_dict['name'] = backplane.get_name(slot_id)
+        assembly, programmed, comment = backplane.get_info(slot_id)
+        slot_dict['assembly'] = assembly
+        slot_dict['size'] = backplane.get_size(slot_id)
+        slot_dict['sisn'] = backplane.get_sisn(slot_id)
+        slot_dict['programmed'] = programmed
+        slot_dict['comment'] = comment
+        power, current = backplane.get_power_current(slot_id)
+        slot_dict['power'] = power
+        slot_dict['current'] = current
+        return backplane_occupied_slot_dict
+    else:
+        backplane_empty_slot_dict['timestamp'] = get_timestamp()
+        slot_dict = backplane_empty_slot_dict['backplane']['slot']
+        slot_dict['id'] = slot_id
+        power, current = backplane.get_power_current(slot_id)
+        slot_dict['power'] = power
+        slot_dict['current'] = current
+        return backplane_empty_slot_dict
 
 
 backplane_slot_power_dict = {
@@ -386,6 +468,34 @@ def backplane_slot_power(slot_id: int):
     slot_dict['id'] = slot_id
     slot_dict['power'] = backplane.get_slot_power(slot_id)
     return backplane_slot_power_dict
+
+
+@app.route('/backplane/slot/<int:slot_id>/eeprom', methods=['GET', 'POST'])
+def slot_eeprom(slot_id: int):
+    if slot_id not in backplane.get_occupied_slots():
+        abort(404)
+    if request.method == 'POST':
+        tmpfile = request.files['file']
+        filename = secure_filename(tmpfile.filename)
+        if filename != '':
+            max_filename_len = EEPROM_FILENAME_BLOCK_SIZE_BYTES - 2
+            if len(filename) > max_filename_len:
+                abort(400, description=f'File name {filename} too long, must be less than {max_filename_len} characters.')
+            contents = tmpfile.read()
+            if len(contents) > EEPROM_SIZE_BYTES - EEPROM_FILENAME_BLOCK_SIZE_BYTES - 2:
+                abort(400, description=f'File {filename} is too big to fit in eeprom.')
+            backplane.store_eeprom_file(filename, contents, slot_id)
+        return redirect('/')
+    else:
+        filename, contents = backplane.retrieve_eeprom_file(slot_id)
+        if filename == '':
+            abort(404, description=f'No EEPROM data found for slot {slot_id}')
+        return Response(
+            contents,
+            headers = {'Content-disposition': f'attachment; filename={filename}'},
+            mimetype = 'text/plain',
+            direct_passthrough = True
+        )
 
 
 status_dict = {

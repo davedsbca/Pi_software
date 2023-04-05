@@ -53,3 +53,11 @@ GET http://{{hostname}}/backplane/status HTTP/1.1
 ###
 
 GET http://{{hostname}}/backplane/slots HTTP/1.1
+
+###
+
+Get http://{{hostname}}/backplane/slot/9 HTTP/1.1
+
+###
+
+GET http://{{hostname}}/backplane/eeprom HTTP/1.1
