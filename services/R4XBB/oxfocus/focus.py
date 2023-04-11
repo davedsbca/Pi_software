@@ -179,7 +179,9 @@ class Focus:
         with pmd_lock:
             at_negative_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.NEGATIVE_LIMIT
         if not at_negative_limit:
-            raise MotionError('failed to detect negative limit')
+            with pmd_lock:
+                end_position = motor.get_position()
+            raise MotionError(f'failed to detect negative limit after moving {end_position / FOCUS_STAGE_STEPS_PER_MM}mm')
         if self._encoder_disabled:
             # retrieve the index offset from the last successful home
             try:
@@ -267,18 +269,25 @@ class Focus:
         pmd_lock = pmd.lock
         motor = self._motor
         axis = motor.axis
-        log.info(f'Changing focus position to {position}')
         with pmd_lock:
             start_position = motor.get_position()
         target_position = round(position * FOCUS_STAGE_STEPS_PER_MM)
         if start_position == target_position:
+            log.info(f'Already at focus position {position}')
             return
+        log.info(f'Changing focus position from {start_position / FOCUS_STAGE_STEPS_PER_MM} to {position}')
         with pmd_lock:
             pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE)
             pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE)
             pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
             motor.move_to_position(target_position)
         self._wait_for_motion_complete()
+        with pmd_lock:
+            end_position = motor.get_position()
+        if abs(target_position - end_position) > 3:
+            log.warning(f'Failed to reach focus position {position}, stopped at {end_position  / FOCUS_STAGE_STEPS_PER_MM}')
+        else:
+            log.info(f'Moved to focus position {end_position  / FOCUS_STAGE_STEPS_PER_MM}')
 
     def _execute_move_on_event(self) -> None:
         """Method invoked by the run method of the motion thread of focus stage
