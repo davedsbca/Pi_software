@@ -13,23 +13,41 @@ sudo sed -i "/^display_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
 sudo sed -i "/^dtoverlay=vc4-kms-v3d/ s/^#*/#/" /boot/config.txt &&
 sudo sed -i "/^max_framebuffers=2/ s/^#*/#/" /boot/config.txt &&
 sudo sed -i "$ a [all]" /boot/config.txt &&
-sudo sed -i "$ a enable_uart=1" /boot/config.txt &&
-sudo sed -i "$ a uart_2ndstage=1" /boot/config.txt &&
-sudo sed -i "$ a enable_jtag_gpio=1" /boot/config.txt &&
-sudo sed -i "$ a dtparam=spi=on" /boot/config.txt &&
-sudo sed -i "$ a dtoverlay=disable-bt" /boot/config.txt &&
-sudo sed -i "$ a dtoverlay=disable-wifi" /boot/config.txt &&
-sudo sed -i "$ a dtoverlay=uart5" /boot/config.txt &&
+if [ ${HARDWARE} == 'backplane' ]; then
+  sudo sed -i "$ a enable_uart=1" /boot/config.txt &&
+  sudo sed -i "$ a uart_2ndstage=1" /boot/config.txt &&
+  sudo sed -i "$ a enable_jtag_gpio=1" /boot/config.txt &&
+  sudo sed -i "$ a dtparam=i2c=on,spi=o" /boot/config.txt &&
+  sudo sed -i "$ a dtoverlay=i2c5" /boot/config.txt &&
+  sudo sed -i "$ a dtoverlay=spi0-3cs" /boot/config.txt &&
+  sudo sed -i "$ a dtoverlay=w1-gpio,gpiopin=20" /boot/config.txt &&
+  sudo sed -i "$ a dtoverlay=disable-bt" /boot/config.txt &&
+  sudo sed -i "$ a dtoverlay=disable-wifi" /boot/config.txt; else
+  sudo sed -i "$ a enable_uart=1" /boot/config.txt &&
+  sudo sed -i "$ a uart_2ndstage=1" /boot/config.txt &&
+  sudo sed -i "$ a enable_jtag_gpio=1" /boot/config.txt &&
+  sudo sed -i "$ a dtparam=spi=on" /boot/config.txt &&
+  sudo sed -i "$ a dtoverlay=disable-bt" /boot/config.txt &&
+  sudo sed -i "$ a dtoverlay=disable-wifi" /boot/config.txt &&
+  sudo sed -i "$ a dtoverlay=uart5" /boot/config.txt; fi &&
 
 sudo sed -i "/^exit 0/i # Put a 50MHz clock signal out via GPCLK0 on GPIO4" /etc/rc.local &&
-sudo sed -i "/^exit 0/i /usr/local/sbin/minimal_clk -q 50m" /etc/rc.local &&
+if [ ${HARDWARE} != 'backplane' ]; then sudo sed -i "/^exit 0/i /usr/local/sbin/minimal_clk -q 50m" /etc/rc.local; fi &&
 sudo sed -i "/^exit 0/i # Set GPIO5 to an output and drive high to enable USB port" /etc/rc.local &&
 sudo sed -i "/^exit 0/i /usr/bin/raspi-gpio set 5 op dh" /etc/rc.local &&
+
+if [ ${HARDWARE} == 'backplane' ]; then sudo sed -i "$ a i2c-dev" /etc/modules; fi &&
 
 sudo apt-get update &&
 sudo apt install -y python3-dev python3-venv git &&
 
 sudo mkdir -p /lco/{bin,etc,log,state,www} &&
+
+if [ ${HARDWARE} == 'backplane' ]; then
+  # overlay for crate backplane
+  sudo wget -O "/boot/overlays/spi0-3cs.dtbo" "http://packagerepo.lco.gtn/repos/rpi/spi0-3cs.dtbo" &&
+  # GPIO uedv rule for crate backplane
+  sudo wget -O "/etc/udev/rules.d/90-w1-gpio.rules" "http://packagerepo.lco.gtn/repos/rpi/90-w1-gpio.rules"; fi &&
 
 sudo wget -O "/lco/etc/uwsgi.ini" "http://packagerepo.lco.gtn/repos/rpi/uwsgi.ini" &&
 
@@ -43,21 +61,28 @@ sudo wget -O "/etc/rsyslog.d/10-uwsgi.conf" "http://packagerepo.lco.gtn/repos/rp
 
 sudo sed -i "/\/var\/log\/syslog/a \/lco/log/uswgi.log" /etc/logrotate.d/rsyslog &&
 
-wget -O "minimalclk_1.0-1.deb" "http://packagerepo.lco.gtn/repos/rpi/minimalclk_1.0-1.deb" && sudo dpkg -i minimalclk_1.0-1.deb &&
+if [ ${HARDWARE} != 'backplane' ]; then
+  wget -O "minimalclk_1.0-1.deb" "http://packagerepo.lco.gtn/repos/rpi/minimalclk_1.0-1.deb" &&
+  sudo dpkg -i minimalclk_1.0-1.deb &&
+  rm -f minimalclk_1.0-1.deb; fi &&
 
-rm -f minimalclk_1.0-1.deb &&
-
-# checkout pi software
+# checkout pi software and bench-tools
 sudo wget -O "/home/eng/.ssh/pi_deploy" "http://packagerepo.lco.gtn/repos/rpi/pi_deploy" &&
+sudo wget -O "/home/eng/.ssh/pi-bench-test_deploy" "http://packagerepo.lco.gtn/repos/rpi/pi-bench-test_deploy" &&
 sudo chown eng:eng /home/eng/.ssh/pi_deploy &&
+sudo chown eng:eng /home/eng/.ssh/pi-bench-test_deploy &&
 chmod 700 /home/eng/.ssh/pi_deploy &&
-eval "$(ssh-agent -s)" &&
-ssh-add ~/.ssh/pi_deploy &&
+chmod 700 /home/eng/.ssh/pi-bench-test_deploy &&
 ssh-keyscan -t rsa github.com >> ~/.ssh/known_hosts &&
 cd /home/eng &&
 git config --global user.name "eng" &&
 git config --global user.email "eng@lco.global" &&
+eval "$(ssh-agent -s)" &&
+ssh-add ~/.ssh/pi_deploy &&
 git clone git@github.com:LCOGT/Pi_software.git &&
+eval "$(ssh-agent -s)" &&
+ssh-add ~/.ssh/pi-bench-test_deploy &&
+git clone git@github.com:LCOGT/instrument-bench-tests.git &&
 cd Pi_software &&
 git checkout tags/${TAG} -b deploy_${TAG} &&
 
@@ -70,7 +95,16 @@ cp ~/Pi_software/services/${HARDWARE}/${APPLICATION}/*.py /lco/bin &&
 cp ~/Pi_software/services/${HARDWARE}/${APPLICATION}/www/* /lco/www &&
 
 # Enable service
-sudo systemctl enable lco-webapi && sudo systemctl start lco-webapi
+sudo systemctl enable lco-webapi && sudo systemctl start lco-webapi &&
+
+#QOL for eng
+sudo apt-get install -y pip &&
+type -p curl >/dev/null || sudo apt install curl -y &&
+curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg &&
+sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg &&
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null &&
+sudo apt-get update &&
+sudo apt-get install -y gh
 
 # End of script
 '

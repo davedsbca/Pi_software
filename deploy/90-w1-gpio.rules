@@ -1,0 +1,1 @@
+SUBSYSTEM=="w1", KERNEL=="w1_bus_master1", ACTION=="add", RUN+="/usr/bin/chgrp -R gpio /sys/devices/w1_bus_master1"
