@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html>
+<title>NRES AGU Pi Controller API</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="http://www.w3schools.com/lib/w3.css">
+<style>
+.w3-table td{padding:0px}
+table.explain{width:auto}
+table.explain td:nth-child(2){padding-left:2ch}
+</style>
+<body>
+<nav class="w3-sidenav w3-white" style="width:25%">
+<div class="w3-container w3-grey">
+  <h2><a href="#apiTop">API calls</a></h2>
+</div>
+  <h4 style="text-align:center">AGU Wheel</h4>
+  <a href="#getAGUWheel">Get AGU Wheel</a>
+  <a href="#getAGUWheelHoming">Get AGU Wheel Homing Status</a>
+  <a href="#homeAGUWheel">Home AGU Wheel</a>
+  <a href="#getAGUWheelPosition">Get AGU Wheel Position</a>
+  <a href="#setAGUWheelPosition">Set AGU Wheel Position</a>
+  <a href="#getAGUWheelConfig">Get AGU Wheel Configuration</a>
+  <h4 style="text-align:center">Status</h4>
+  <a href="#getControllerStatus">Get Controller Status</a>
+</nav>
+<div class="w3-container" style="margin-left:25%">
+<div class="w3-container w3-indigo" id="apiTop">
+  <h1>NRES AGU Pi Controller API</h1>
+  v1.0.0 - last update 18 April 2023
+</div>
+<p>The NRES AGU Pi Controller API provides control of:</p>
+<ul>
+<li><p>One AGU wheel with 5 positions</p></li>
+</ul>
+<p>The NRES AGU Pi Controller API service is available on port <b>80</b>.</p>
+</div>
+<div style="margin-left:25%">
+
+<p>
+<div class="w3-container">
+  <center><h1>AGU Wheel</h1></center>
+<p>The NRES AGU controller has a single five position wheel.</p>
+<p>The wheel is configured by editing the /lco/etc/aguwheel.conf file on the controller
+from a bash prompt to adjust the value of the motor drive current or ignore the state of a
+non-functional detent sensor.
+</p>
+</div>
+
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAGUWheel"><h4>
+<span class="w3-text-blue">Get AGU Wheel</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/aguwheel</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns state of the AGU wheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if wheel is currently moving, otherwise <code>false</code>
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 4] = wheel position<br>
+-1 = unknown position<br>808 = wheel in motion<br>
+1024 - 1103 = position error<br>
+where the value is 1024 (bit 10) plus the state of the detent sensor (bit 6) and<br>
+the four position bits (bits 3 - 0)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "aguwheel": {
+    "homing": false,
+    "position": 0
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAGUWheelHoming"><h4>
+<span class="w3-text-blue">Get AGU Wheel Homing Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/aguwheel/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns homing status of the AGU wheel.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="AGUWheelHoming"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if wheel is currently moving, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "aguwheel": {
+    "homing": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="homeAGUWheel"><h4>
+<span class="w3-text-orange">Home AGU Wheel</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/aguwheel/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the AGU wheel to begin moving to its home position,
+  or stops a currently moving wheel.</p>
+  <p>The AGU wheel always moves to the home position in the forward direction.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="HomingAGUWheel"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> to start wheel moving to its home position<br>
+<code>false</code> to immediately stop wheel if currently moving
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "aguwheel": {
+    "homing": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "aguwheel": {
+    "homing": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "wheel is currently in motion",
+  "aguwheel": {
+    "homing": true
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAGUWheelPosition"><h4>
+<span class="w3-text-blue">Get AGU Wheel Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/aguwheel/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns position of the AGU wheel.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="AGUWheelPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 4] = wheel position<br>
+-1 = unknown position<br>808 = wheel in motion<br>
+1024 - 1103 = position error<br>
+where the value is 1024 (bit 10) plus the state of the detent sensor (bit 6) and<br>
+the four position bits (bits 3 - 0)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "aguwheel": {
+    "position": 3
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setAGUWheelPosition"><h4>
+<span class="w3-text-orange">Set AGU Wheel Position</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/aguwheel/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the AGU wheel to begin moving to the specified position,
+  or stops a currently moving wheel.</p>
+  <p>The AGU wheel always moves forwards or backwards to the desired position taking the shortest path.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 4] = wheel position to move to<br>
+-1 = immediately stop wheel (if moving)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "aguwheel": {
+    "position": 4
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "aguwheel": {
+    "position": 808
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "wheel is currently in motion",
+  "aguwheel": {
+    "position": 808
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAGUWheelConfig"><h4>
+<span class="w3-text-blue">Get AGU Wheel Configuration</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/aguwheel/config</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the configuration of the AGU wheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>positions</i></code>
+<td>integer value = total count [5] of possible wheel positions
+<tr><td><code><i>motor_drive_current</i></code>
+<td>floating point value [0.04 - 2.0] = motor drive current in amps
+<tr><td><code><i>ignore_detent_sensor</i></code>
+<td><code>true</code> to ignore detent sensor, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "aguwheel": {
+    "positions": 5,
+    "motor_drive_current": 0.6,
+    "ignore_detent_sensor": false
+} }
+</pre>
+</div>
+</div></div></div>
+
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getControllerStatus"><h4>
+<span class="w3-text-blue">Get Controller Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/status</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the current status of the Pi controller.</p>
+  <p>For a more detailed explanation of memory values, see Linux man page for the 'free' command.<br>
+  For a more detailed explanation of load values, see Linux man page for the 'uptime' command.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ControllerStatus"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>name</i></code>
+<td>controller type
+<tr><td><code><i>software</i></code>
+<td>controller software version
+<tr><td><code><i>firmware</i></code>
+<td>FPGA firmware version
+<tr><td><code><i>resources</i></code>
+<td>top level API endpoints
+<tr><td><code><i>time</i></code>
+<td>current time
+<tr><td><code><i>uptime</i></code>
+<td>total time elapsed since last reboot
+<tr><td><code><i>mem_total</i></code>
+<td>total installed memory in kibibytes
+<tr><td><code><i>mem_free</i></code>
+<td>total unused memory in kibibytes
+<tr><td><code><i>mem_avail</i></code>
+<td>total available memory in kibibytes
+<tr><td><code><i>swap_total</i></code>
+<td>total swap memory in kibibytes
+<tr><td><code><i>swap_free</i></code>
+<td>total unused swap memory in kibibytes
+<tr><td><code><i>load_avg_1m</i></code>
+<td>floating point value representing 1 minute system load average
+<tr><td><code><i>load_avg_5m</i></code>
+<td>floating point value representing 5 minute system load average
+<tr><td><code><i>load_avg_15m</i></code>
+<td>floating point value representing 15 minute system load average
+<tr><td><code><i>cpu_temp</i></code>
+<td>floating point value [-46.85 - 128.87] CPU temperature in degrees Celsius
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "name": "nres-agu",
+  "software": "1.0.0",
+  "firmware": "1.0.1",
+  "resources": [
+    "aguwheel"
+  ],
+  "time": "Thu 24 Nov 15:07:29 UTC 2022",
+  "uptime": "4d 19h 52m 19s",
+  "mem_total": 949036,
+  "mem_free": 599300,
+  "mem_avail": 819096,
+  "swap_total": 102396,
+  "swap_free": 102396,
+  "load_avg_1m": 0.38,
+  "load_avg_5m": 0.32,
+  "load_avg_15m": 0.28,
+  "cpu_temp": 47.773
+}
+</pre>
+</div>
+</div></div></div>
+<div style="height:50vh"></div>
+
+</div>
+</body>
+</html>
+

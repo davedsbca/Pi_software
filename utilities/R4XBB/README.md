@@ -3,6 +3,18 @@
 This is a collection of python scripts for exercising the hardware
 specific to the Four-axis Baseboard controller board.
 
+## agutest/
+|file|description|
+|---:|---|
+|`center_in_next_detent.py`|Causes AGU wheel to move to center of the next detent.|
+|`change_position.py`|Moves AGU wheel to the specified wheel position.|
+|`filterwheel.py`|Bare bones AGU wheel implemention used by other scripts in this directory.|
+|`agutest.py`|Verifies AGU wheel can move into each position and then executes the speciifed number of random position changes.|
+|`get_position.py`|Shows the current AGU wheel position.|
+|`home.py`|Moves the AGU wheel to the home position (position 0)|
+|`motor.py`|Stepper motor control implementation used by other scripts in this directory.|
+|`move_off_detent.py`|Causes the AGU wheel to move half the distance it would normally take to change positions.|
+|`read_sensors.py`|Displays AGU wheel raw position sensor values|
 ## focustest/
 |file|description|
 |---:|---|
@@ -15,7 +27,7 @@ specific to the Four-axis Baseboard controller board.
 ## fwtest/
 |file|description|
 |---:|---|
-|`center_in_next_detent.py`|Causes filterweel to move to center of the next detent.|
+|`center_in_next_detent.py`|Causes filterwheel to move to center of the next detent.|
 |`change_position.py`|Moves filterwheel to the specified filter position.|
 |`filterwheel.py`|Bare bones filterwheel implemention used by other scripts in this directory.  Edit this file to set parameters for the filterwheel under test, e.g., FW_FILTER_POSITIONS, FW_MOTOR_MICROSTEPPING, etc.|
 |`fwtest.py`|Verifies filterwheel can move into each position and then executes the speciifed number of random position changes.|
