@@ -3,14 +3,14 @@
 # http://packagerepo.lco.gtn/repos/rpi/
 
 [Unit]
- Description=LCO RPi WebAPI Service
- After=network.target
+Description=LCO RPi WebAPI Service
+After=network.target
 
- [Service]
- WorkingDirectory=/lco/bin
- Environment=LOGLEVEL=INFO
- ExecStart=/lco/bin/venv/bin/uwsgi --ini /lco/etc/uwsgi.ini
- Restart=always
+[Service]
+WorkingDirectory=/lco/bin
+Environment=LOGLEVEL=INFO
+ExecStart=/lco/bin/venv/bin/uwsgi --ini /lco/etc/uwsgi.ini
+Restart=always
 
- [Install]
- WantedBy=multi-user.target
+[Install]
+WantedBy=multi-user.target

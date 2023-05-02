@@ -19,8 +19,9 @@ To deploy:
     * Add eng account
     * Set local timezone to UTC and keyboard to US
     * Find IP address assigned to Pi, e.g. 172.16.4.22
+    * Look up the latest tag value under 'Releases' (to the right of this README on GitHub), e.g., 0.4.0
 * On build server
   * Install puppet-bolt
   * ssh-copy-id eng@172.16.4.22
   * cd deploy
-  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=0.1.0 --env-var HARDWARE=R4XBB --env-var APPLICATION=oxfocus
+  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=0.4.0 --env-var HARDWARE=R4XBB --env-var APPLICATION=oxfocus
