@@ -8,7 +8,7 @@
 
  [Service]
  WorkingDirectory=/lco/bin
- Environment=LOGLEVEL=WARNING
+ Environment=LOGLEVEL=INFO
  ExecStart=/lco/bin/venv/bin/uwsgi --ini /lco/etc/uwsgi.ini
  Restart=always
 
