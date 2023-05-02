@@ -8,80 +8,31 @@ GET http://{{hostname}}/status HTTP/1.1
 
 ###
 
-GET http://{{hostname}}/focus HTTP/1.1
+GET http://{{hostname}}/aguwheel/config HTTP/1.1
 
 ###
 
-GET http://{{hostname}}/focus/homing HTTP/1.1
+GET http://{{hostname}}/aguwheel HTTP/1.1
 
 ###
 
-PUT http://{{hostname}}/focus/homing HTTP/1.1
+GET http://{{hostname}}/aguwheel/homing HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/aguwheel/homing HTTP/1.1
 Content-Type: application/json
 
-{"focus": {"homing": true}}
+{"aguwheel": {"homing": true}}
 
 ###
 
-GET http://{{hostname}}/focus/moving HTTP/1.1
+GET http://{{hostname}}/aguwheel/position HTTP/1.1
 
 ###
 
-PUT http://{{hostname}}/focus/moving HTTP/1.1
+PUT http://{{hostname}}/aguwheel/position HTTP/1.1
 Content-Type: application/json
 
-{"focus": {"moving": false}}
+{"aguwheel": {"position": 2}}
 
-###
-
-GET http://{{hostname}}/focus/position HTTP/1.1
-
-###
-
-PUT http://{{hostname}}/focus/position HTTP/1.1
-Content-Type: application/json
-
-{"focus": {"position": 0.0}}
-
-###
-
-GET http://{{hostname}}/filterwheels HTTP/1.1
-
-###
-
-GET http://{{hostname}}/filterwheel/0 HTTP/1.1
-
-###
-
-GET http://{{hostname}}/filterwheel/0/environment HTTP/1.1
-
-###
-
-GET http://{{hostname}}/filterwheel/0/homing HTTP/1.1
-
-###
-
-PUT http://{{hostname}}/filterwheel/0/homing HTTP/1.1
-Content-Type: application/json
-
-{"filterwheel": {"id": 0, "homing": true}}
-
-###
-
-GET http://{{hostname}}/filterwheel/0/position HTTP/1.1
-
-###
-
-PUT http://{{hostname}}/filterwheel/0/position HTTP/1.1
-Content-Type: application/json
-
-{"filterwheel": {"id": 0, "position": 5}}
-
-###
-
-PUT http://{{hostname}}/filterwheel/0/position HTTP/1.1
-Content-Type: application/json
-
-{"filterwheel": {"id": 0, "position": -1}}
-
-###
