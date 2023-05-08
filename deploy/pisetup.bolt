@@ -17,7 +17,7 @@ if [ ${HARDWARE} == 'backplane' ]; then
   sudo sed -i "$ a enable_uart=1" /boot/config.txt &&
   sudo sed -i "$ a uart_2ndstage=1" /boot/config.txt &&
   sudo sed -i "$ a enable_jtag_gpio=1" /boot/config.txt &&
-  sudo sed -i "$ a dtparam=i2c=on,spi=o" /boot/config.txt &&
+  sudo sed -i "$ a dtparam=i2c=on,spi=on" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=i2c5" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=spi0-3cs" /boot/config.txt &&
   sudo sed -i "$ a dtoverlay=w1-gpio,gpiopin=20" /boot/config.txt &&
