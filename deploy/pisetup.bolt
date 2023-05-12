@@ -61,7 +61,7 @@ sudo chmod 755 /etc/systemd/system/lco-webapi.service &&
 
 sudo wget -O "/etc/rsyslog.d/10-uwsgi.conf" "http://packagerepo.lco.gtn/repos/rpi/10-uwsgi.conf" &&
 
-sudo sed -i "/\/var\/log\/syslog/a \/lco/log/uswgi.log" /etc/logrotate.d/rsyslog &&
+sudo sed -i "/\/var\/log\/syslog/a \/lco/log/uwsgi.log" /etc/logrotate.d/rsyslog &&
 
 if [ ${HARDWARE} != 'backplane' ]; then
   wget -O "minimalclk_1.0-1.deb" "http://packagerepo.lco.gtn/repos/rpi/minimalclk_1.0-1.deb" &&
