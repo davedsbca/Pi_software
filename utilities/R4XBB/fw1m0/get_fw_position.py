@@ -2,17 +2,15 @@ import sys
 from filterwheel import Filterwheel, FW1, FW2, FW3
 
 def show_usage():
-    print('''usage: change_position <filterwheel> <position>
-  where <filterwheel> = 1 - 3
-        <position> = 0 - 13''')
+    print('''usage: get_fw_position <filterwheel>
+  where <filterwheel> = 1 - 3''')
 
-if len(sys.argv) != 3:
+if len(sys.argv) != 2:
     show_usage()
     sys.exit()
 
 fw = int(sys.argv[1])
-position = int(sys.argv[2])
-if fw < 1 or fw > 3 or position < 0 or position > 13:
+if fw < 1 or fw > 3:
     show_usage()
     sys.exit()
 
@@ -24,4 +22,4 @@ else:
     fw = FW3
 
 fw = Filterwheel(fw)
-fw.change_position(position)
+print(f'position = {fw.position}')

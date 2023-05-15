@@ -2,7 +2,7 @@ import sys
 from filterwheel import Filterwheel, FW1, FW2, FW3
 
 def show_usage():
-    print('''usage: home <filterwheel>
+    print('''usage: home_fw <filterwheel>
   where <filterwheel> = 1 - 3''')
 
 if len(sys.argv) != 2:

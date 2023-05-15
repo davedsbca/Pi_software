@@ -2,7 +2,7 @@ import sys
 from focus import Focus
 
 def show_usage():
-    print('''usage: change_position <position>
+    print('''usage: change_focus_position <position>
   where <position> = -50.0 - 50.0''')
 
 if len(sys.argv) != 2:

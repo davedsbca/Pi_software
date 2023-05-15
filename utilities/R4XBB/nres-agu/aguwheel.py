@@ -14,8 +14,8 @@ CRC8_POLYNOMIAL = 0x131  # P(x) = x^8 + x^5 + x^4 + 1 = 100110001
 AW_MOTOR_STEPS_PER_REV = 400
 AW_PULLEY_RATIO = 59.0 / 9.309
 AW_WHEEL_POSITIONS = 5
-AW_POSITION_VALUES = {0b0001: 4, 0b0010: 3, 0b1000: 1, 0b1001: 2, 0b1111: 0}
-#AW_POSITION_VALUES = {0b0001: 0, 0b0010: -1, 0b0011: 1, 0b0100: -1, 0b0101: 2, 0b0110: -1, 0b0111: 3, 0b1000: -1, 0b1001: 4, 0b1111: -1} ### OXFOCUS HACK
+#AW_POSITION_VALUES = {0b0001: 4, 0b0010: 3, 0b1000: 1, 0b1001: 2, 0b1111: 0}
+AW_POSITION_VALUES = {0b0001: 0, 0b0010: -1, 0b0011: 1, 0b0100: -1, 0b0101: 2, 0b0110: -1, 0b0111: 3, 0b1000: -1, 0b1001: 4, 0b1111: -1} ### OXFOCUS HACK
 
 # constants, user configurable
 AW_MOTOR_DRIVE_CURRENT_AMPS = 0.6
@@ -132,8 +132,8 @@ class AGUWheel:
             pmd.SetAcceleration(axis, AW_ACCELERATION_RAW_VALUE)
             pmd.SetVelocity(axis, AW_VELOCITY_RAW_VALUE)
             position = self._motor.get_position()
-            motor.move_to_position(position + round(self._steps_per_position / 2))
-            #motor.move_to_position(position + round(self._steps_per_position * 3 / 4)) ### OXFOCUS HACK
+            #motor.move_to_position(position + round(self._steps_per_position / 2))
+            motor.move_to_position(position + round(self._steps_per_position * 3 / 4)) ### OXFOCUS HACK
         if in_detent:
             self._wait_for_motion_complete()
         # move to next detent at 1/4 speed and coast to a stop when the detent is detected

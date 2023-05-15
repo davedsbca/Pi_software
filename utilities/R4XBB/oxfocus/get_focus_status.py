@@ -2,7 +2,7 @@ import sys
 from focus import Focus
 
 def show_usage():
-    print('''usage: get_status''')
+    print('''usage: get_focus_status''')
 
 if len(sys.argv) != 1:
     show_usage()
