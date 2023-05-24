@@ -2,13 +2,24 @@ import sys
 import spidev
 
 def show_usage():
-    print('''usage: read_sensors''')
+    print('''usage: read_sensors <filterwheel>
+  where <filterwheel> = 1 - 3''')
 
-if len(sys.argv) != 1:
+if len(sys.argv) != 2:
     show_usage()
     sys.exit()
 
-cmd = [0x62, 0x00, 0x00]
+fw = int(sys.argv[1])
+if fw < 1 or fw > 3:
+    show_usage()
+    sys.exit()
+
+if fw == 1:
+    cmd = [0x61, 0x00, 0x00]
+elif fw == 2:
+    cmd = [0x62, 0x00, 0x00]
+else:
+    cmd = [0x63, 0x00, 0x00]
 
 spi = spidev.SpiDev()
 spi.open(0, 1)

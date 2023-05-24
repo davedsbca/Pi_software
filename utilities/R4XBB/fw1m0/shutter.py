@@ -49,7 +49,7 @@ class Shutter:
         pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
         axis = PMDAxis(3)
         pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
-        pmd.SetSignalSense(axis, PMDSignalSense(0x0835))
+        pmd.SetSignalSense(axis, PMDSignalSense(0x1805))
         pmd.SetEncoderSource(axis, PMDEncoderSource.INCREMENTAL)
         pmd.SetEncoderToStepRatio(axis, SHUTTER_ENCODER_RATIO_COUNTS, SHUTTER_ENCODER_RATIO_STEPS)
         pmd.SetActualPositionUnits(axis, PMDPositionUnits.STEPS)
@@ -57,7 +57,7 @@ class Shutter:
         pmd.SetEventAction(axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
         self._motor = Motor(pmd, axis, SHUTTER_MOTOR_DRIVE_CURRENT_AMPS, SHUTTER_MOTOR_HOLD_CURRENT_AMPS, SHUTTER_MOTOR_MICROSTEPPING)
         self._motor.enable_encoder()
-        atexit.register(self._shutdown_focus)
+        atexit.register(self._shutdown_shutter)
 
 
     def _shutdown_shutter(self) -> None:
@@ -115,7 +115,7 @@ class Shutter:
         if not (status & PMDEventStatus.BREAKPOINT1):
             raise MotionError('failed to detect encoder index moving clockwise')
         # move counterclockwise at 1/4 speed and coast to a stop when the index is detected
-        print('Moving toward negative limit looking for index')
+        print('Moving counterclockwise looking for index')
         pmd.SetBreakpointValue(axis, breakpt, value)
         pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
         pmd.SetAcceleration(axis, SHUTTER_ACCELERATION_RAW_VALUE >> 3)
@@ -128,7 +128,7 @@ class Shutter:
         if not (status & PMDEventStatus.BREAKPOINT1):
             raise MotionError('failed to detect encoder index moving counterclockwise')
         # move clockwise again at 1/16 speed and immediately stop when the index is detected
-        print('Moving toward positive limit again looking for index')
+        print('Moving clockwise again looking for index')
         pmd.SetBreakpointValue(axis, breakpt, value)
         pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.ABRUPT_STOP, PMDTrigger.SIGNAL_STATUS)
         pmd.SetAcceleration(axis, SHUTTER_ACCELERATION_RAW_VALUE >> 5)
@@ -162,7 +162,6 @@ class Shutter:
         motor = self._motor
         axis = motor.axis
         start_position = motor.get_position()
-        signal_status = pmd.GetSignalStatus(axis)
         target_position = round(position * SHUTTER_STEPS_PER_REV / 360.0)
         if start_position == target_position:
             return

@@ -15,8 +15,10 @@ FW_MOTOR_STEPS_PER_REV = 200
 FW_PULLEY_RATIO = 685.0 / 96.0
 FW_FILTER_POSITIONS = 8
 FW_MOTOR_DRIVE_CURRENT_AMPS = 2.0
-FW_VELOCITY_STEPS_PER_SEC = 1220.703
-FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 152.588
+#FW_VELOCITY_STEPS_PER_SEC = 1220.703
+#FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 152.588
+FW_VELOCITY_STEPS_PER_SEC = 200.0
+FW_ACCELERATION_STEPS_PER_SEC_SQUARED = 2.0
 FW_MOTOR_SETTLE_TIME_SECS = 0.5  # time to wait after setting hold current before reading position
 
 # constants, user configurable
@@ -113,11 +115,9 @@ class Filterwheel:
         position = Filterwheel._fpga.xfer(SPI_COMMAND_READ_FW_POSITION[self._motor.axis.value])[2]
         in_detent = not Filterwheel._pmd.GetSignalStatus(self._motor.axis) & PMDSignalStatus.HOME
         if in_detent:
-            if self.filter_positions > position >= 1:
+            if self.filter_positions > position >= 0:
                 return position
-            elif position == 0x0F:
-                return 0
-        if position == 0:
+        if position == 0x0F:
             return -1
         position = 1024 + position if in_detent else 1024 + 64 + position
         return position

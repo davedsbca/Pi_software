@@ -10,6 +10,8 @@ from PY_Motion.pmd_types import *
 from driver import apply_run_current, apply_hold_current
 from state import print_axis_state_header, print_axis_state
 
+MOTOR_ENCODER_IO_BASE_ADDR = 0x07
+
 
 class SignalCatcher:
 
@@ -231,6 +233,10 @@ operating_mode = pmd.GetOperatingMode(axis)
 if operating_mode.value != 0x23:
     pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
     pmd.SetVelocity(axis, velocity)
+
+encoder_source = pmd.GetEncoderSource(axis)
+if encoder_source == PMDEncoderSource.INCREMENTAL:
+    pmd.WriteIO(MOTOR_ENCODER_IO_BASE_ADDR + 8 * axis_id, 0)
 
 direction = sys.argv[2][0]
 if direction == '@' and argc == 3:
