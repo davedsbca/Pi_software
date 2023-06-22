@@ -287,12 +287,18 @@ class Backplane:
     def _remove_slot_information(self, slot: int) -> None:
         """Deletes any previusly retrieved information about the specified slot
         """
-        del self._sisns[slot]
-        del self._names[slot]
-        del self._sizes[slot]
-        del self._assemblys[slot]
-        del self._comments[slot]
-        del self._programmed[slot]
+        if slot in self._sisns:
+            del self._sisns[slot]
+        if slot in self._names:
+            del self._names[slot]
+        if slot in self._sizes:
+            del self._sizes[slot]
+        if slot in self._assemblys:
+            del self._assemblys[slot]
+        if slot in self._comments:
+            del self._comments[slot]
+        if slot in self._programmed:
+            del self._programmed[slot]
         self._auto_power_on_slots &= ~(1 << (slot - 1))
 
     def _save_slot_power_state(self) -> None:
