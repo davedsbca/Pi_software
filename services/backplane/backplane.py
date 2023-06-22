@@ -624,9 +624,14 @@ class Backplane:
             self._remove_slot_information(slot)
             self._update_slot_information(slot)
         else:
-            del self._names[0]
-            del self._sizes[0]
-            del self._assemblys[0]
-            del self._comments[0]
-            del self._programmed[0]
+            if 0 in self._names:
+                del self._names[0]
+            if 0 in self._sizes:
+                del self._sizes[0]
+            if 0 in self._assemblys:
+                del self._assemblys[0]
+            if 0 in self._comments:
+                del self._comments[0]
+            if 0 in self._programmed:
+                del self._programmed[0]
             self._update_backplane_information()
