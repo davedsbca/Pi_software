@@ -1,0 +1,162 @@
+### for use with VSCode REST Client plugin by Huachao Mao
+
+@hostname = localhost
+
+###
+
+GET http://{{hostname}}/status HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheels HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheels/config HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheels/type HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheels/environment HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheels/homing HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/filterwheels/homing HTTP/1.1
+Content-Type: application/json
+
+{"filterwheels": [
+    {"filterwheel": {"id": 0, "homing": true}},
+    {"filterwheel": {"id": 1, "homing": true}},
+    {"filterwheel": {"id": 2, "homing": true}}
+]}
+###
+
+GET http://{{hostname}}/filterwheels/position HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/filterwheels/position HTTP/1.1
+Content-Type: application/json
+
+{"filterwheels": [
+    {"filterwheel": {"id": 0, "position": 3}},
+    {"filterwheel": {"id": 1, "position": 5}},
+    {"filterwheel": {"id": 2, "position": 7}}
+]}
+###
+
+GET http://{{hostname}}/filterwheel/0 HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheel/0/config HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheel/0/type HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheel/0/environment HTTP/1.1
+
+###
+
+GET http://{{hostname}}/filterwheel/0/homing HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/filterwheel/0/homing HTTP/1.1
+Content-Type: application/json
+
+{"filterwheel": {"id": 0, "homing": true}}
+
+###
+
+GET http://{{hostname}}/filterwheel/0/position HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/filterwheel/0/position HTTP/1.1
+Content-Type: application/json
+
+{"filterwheel": {"id": 0, "position": 5}}
+
+###
+
+PUT http://{{hostname}}/filterwheel/0/position HTTP/1.1
+Content-Type: application/json
+
+{"filterwheel": {"id": 0, "position": -1}}
+
+###
+
+GET http://{{hostname}}/shutter HTTP/1.1
+
+###
+
+GET http://{{hostname}}/shutter/config HTTP/1.1
+
+###
+
+GET http://{{hostname}}/shutter/homing HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/shutter/homing HTTP/1.1
+Content-Type: application/json
+
+{"shutter": {"homing": true}}
+
+###
+
+GET http://{{hostname}}/shutter/moving HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/shutter/moving HTTP/1.1
+Content-Type: application/json
+
+{"shutter": {"moving": false}}
+
+###
+
+GET http://{{hostname}}/shutter/exposing HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/shutter/exposing HTTP/1.1
+Content-Type: application/json
+
+{"shutter": {"exposing": false}}
+
+###
+
+GET http://{{hostname}}/shutter/position HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/shutter/position HTTP/1.1
+Content-Type: application/json
+
+{"shutter": {"position": 0.0}}
+
+###
+
+GET http://{{hostname}}/shutter/exposure HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/shutter/exposure HTTP/1.1
+Content-Type: application/json
+
+{"shutter": {"exposure": {"duration": 10.0, "light": true}}}
+
+###
+

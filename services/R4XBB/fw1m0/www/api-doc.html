@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html>
+<title>1.0m Filter Wheel and Shutter Pi Controller API</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="http://www.w3schools.com/lib/w3.css">
+<style>
+.w3-table td{padding:0px}
+table.explain{width:auto}
+table.explain td:nth-child(2){padding-left:2ch}
+</style>
+<body>
+<nav class="w3-sidenav w3-white" style="width:25%">
+<div class="w3-container w3-grey">
+  <h2><a href="#apiTop">API calls</a></h2>
+</div>
+  <h4 style="text-align:center">Filterwheel</h4>
+  <a href="#getFilterwheel">Get Filterwheel</a>
+  <a href="#getFilterwheelType">Get Filterwheel Type</a>
+  <a href="#getFilterwheelHoming">Get Filterwheel Homing Status</a>
+  <a href="#homeFilterwheel">Home Filterwheel</a>
+  <a href="#getFilterwheelPosition">Get Filterwheel Position</a>
+  <a href="#setFilterwheelPosition">Set Filterwheel Position</a>
+  <a href="#getFilterwheelEnvironment">Get Filterwheel Environment</a>
+  <a href="#getFilterwheelConfig">Get Filterwheel Configuration</a>
+  <a href="#getAllFilterwheels">Get All Filterwheels</a>
+  <a href="#getAllFilterwheelTypes">Get All Filterwheel Types</a>
+  <a href="#getAllFilterwheelsHoming">Get All Filterwheels Homing Status</a>
+  <a href="#homeAllFilterwheels">Home All Filterwheels</a>
+  <a href="#getAllFilterwheelPositions">Get All Filterwheel Positions</a>
+  <a href="#setAllFilterwheelPositions">Set All Filterwheel Positions</a>
+  <a href="#getAllFilterwheelEnvironments">Get All Filterwheel Environments</a>
+  <a href="#getAllFilterwheelConfigs">Get All Filterwheel Configurations</a>
+  <h4 style="text-align:center">Shutter</h4>
+  <a href="#getShutter">Get Shutter</a>
+  <a href="#getShutterExposing">Get Shutter Exposing Status</a>
+  <a href="#stopExposure">Stop Exposure</a>
+  <a href="#getShutterHoming">Get Shutter Homing Status</a>
+  <a href="#homeShutter">Home Shutter</a>
+  <a href="#getShutterMoving">Get Shutter Moving Status</a>
+  <a href="#stopShutterMoving">Stop Shutter Moving</a>
+  <a href="#getShutterPosition">Get Shutter Position</a>
+  <a href="#setShutterPosition">Set Shutter Position</a>
+  <a href="#getExposure">Get Exposure</a>
+  <a href="#takeExposure">Take Exposure</a>
+  <a href="#getShutterConfig">Get Shutter Configuration</a>
+  <h4 style="text-align:center">Status</h4>
+  <a href="#getControllerStatus">Get Controller Status</a>
+</nav>
+<div class="w3-container" style="margin-left:25%">
+<div class="w3-container w3-indigo" id="apiTop">
+  <h1>1.0m Filter Wheel and Shutter Pi Controller API</h1>
+  v1.0.0 - last update 15 June 2023
+</div>
+<p>The 1.0m Filter Wheel and Shutter Pi Controller API provides control of:</p>
+<ul>
+<li><p>Three filterwheels each with 8 positions</p></li>
+<li><p>A rotary shutter mechanism with encoder</p></li>
+</ul>
+<p>The 1.0m Filter Wheel and Shutter Pi Controller API service is available on port <b>80</b>.</p>
+</div>
+<div style="margin-left:25%">
+
+<p>
+<div class="w3-container">
+  <center><h1>Filterwheels</h1></center>
+<p>The 1.0m Filter Wheel and Shutter Pi controller has three eight position filter wheels.</p>
+</p>
+</div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheel"><h4>
+<span class="w3-text-blue">Get Filterwheel</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i></code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns configuration and state of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [0 - 2]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>positions</i></code>
+<td>integer value = total count [8] of possible filterwheel positions
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 7] = filterwheel position<br>
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024 - 1103 = position error<br>
+where the value is 1024 (bit 10) plus the state of the detent sensor (bit 6) and<br>
+the four position bits (bits 3 - 0)
+<tr><td><code><i>temperature</i></code>
+<td>floating point value [-46.85 - 128.87] in degrees Celsius
+<tr><td><code><i>humidity</i></code>
+<td>floating point value [-6.0 - 119.0] representing percent relative humidity
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "type": {
+      "positions": 8
+    },
+    "homing": false,
+    "position": 0,
+    "environment": {
+      "temperature": 27.0,
+      "humidity": 51.2
+} } }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelType"><h4>
+<span class="w3-text-blue">Get Filterwheel Type</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/type</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns type of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [0 - 2]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="FilterwheelType"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>positions</i></code>
+<td>integer value = total count [8] of possible filterwheel positions
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "type": {
+      "positions": 8
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelHoming"><h4>
+<span class="w3-text-blue">Get Filterwheel Homing Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns homing status of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [0 - 2]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="FilterwheelHoming"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "homing": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="homeFilterwheel"><h4>
+<span class="w3-text-orange">Home Filterwheel</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes a filterwheel to begin moving to its home position,
+  or stops a currently moving filterwheel.</p>
+  <p>A filterwheel always moves to the home position in the forward direction.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [0 - 2]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="HomingFilterwheel"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> to start filterwheel moving to its home position<br>
+<code>false</code> to immediately stop filterwheel if currently moving
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "filterwheel": {
+    "id": 0,
+    "homing": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "homing": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "filterwheel is currently in motion",
+  "filterwheel": {
+    "id": 0,
+    "homing": true
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelPosition"><h4>
+<span class="w3-text-blue">Get Filterwheel Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns position of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [0 - 2]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="FilterwheelPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 7] = filterwheel position<br>
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024 - 1103 = position error<br>
+where the value is 1024 (bit 10) plus the state of the detent sensor (bit 6) and<br>
+the four position bits (bits 3 - 0)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "position": 3
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setFilterwheelPosition"><h4>
+<span class="w3-text-orange">Set Filterwheel Position</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes a filterwheel to begin moving to the specified position,
+  or stops a currently moving filterwheel.</p>
+  <p>A filterwheel always moves forwards or backwards to the desired position taking the shortest path.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [0 - 2]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 7] = filterwheel position to move to<br>
+-1 = immediately stop filterwheel (if moving)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "filterwheel": {
+    "id": 0,
+    "position": 7
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "position": 808
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "filterwheel is currently in motion",
+  "filterwheel": {
+    "id": 0,
+    "position": 808
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelEnvironment"><h4>
+<span class="w3-text-blue">Get Filterwheel Environment</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/environment</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns temperature and relative humidity of specified filterwheel.</p>
+  <p>Note there is only one temperature/humidity sensor shared between all three filterwheels so
+their respective temperature and humidity values will always be identical.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [0 - 2]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>temperature</i></code>
+<td>floating point value [-46.85 - 128.87] in degrees Celsius
+<tr><td><code><i>humidity</i></code>
+<td>floating point value [-6.0 - 119.0] representing percent relative humidity
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "environment": {
+      "temperature": 27.0,
+      "humidity": 51.2
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelConfig"><h4>
+<span class="w3-text-blue">Get Filterwheel Configuration</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/config</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the configuration of the specified filterwheel.</p>
+  <p>The filter wheels can be individually disabled by editing the /lco/etc/filterwheel.conf file on the controller
+from a bash prompt then power-cycling the controller.
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID of filterwheel [0 - 2]
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>disabled</i></code>
+<td><code>true</code> if filterwheel is disabled, otherwise <code>false</code><br>
+A disabled filterwheel always reports that it is in a valid filter position, even when it isn't.
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "disabled": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheels"><h4>
+<span class="w3-text-blue">Get All Filterwheels</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the configuration and state of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>positions</i></code>
+<td>integer value = total count [8] of possible filterwheel positions
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 7] = filterwheel position<br>
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024 - 1103 = position error<br>
+where the value is 1024 (bit 10) plus the state of the detent sensor (bit 6) and<br>
+the four position bits (bits 3 - 0)
+<tr><td><code><i>temperature</i></code>
+<td>floating point value [-46.85 - 128.87] in degrees Celsius
+<tr><td><code><i>humidity</i></code>
+<td>floating point value [-6.0 - 119.0] representing percent relative humidity
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "type": {
+          "positions": 8
+        },
+        "homing": false,
+        "position": 0,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.2
+    } } },
+    { "filterwheel": {
+        "id": 1,
+        "type": {
+          "positions": 8
+        },
+        "homing": false,
+        "position": 3,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.2
+    } } },
+    { "filterwheel": {
+        "id": 2,
+        "type": {
+          "positions": 8
+        },
+        "homing": false,
+        "position": 7,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.2
+    } } }
+] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelTypes"><h4>
+<span class="w3-text-blue">Get All Filterwheel Types</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/type</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the types of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>positions</i></code>
+<td>integer value = total count [8] of possible filterwheel positions
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "type": {
+          "positions": 8
+    } } },
+    { "filterwheel": {
+        "id": 1,
+        "type": {
+          "positions": 8
+    } } },
+    { "filterwheel": {
+        "id": 2,
+        "type": {
+          "positions": 8
+    } } }
+] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelsHoming"><h4>
+<span class="w3-text-blue">Get All Filterwheels Homing Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the homing status of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "homing": false
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "homing": false
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "homing": false
+    } }
+] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="homeAllFilterwheels"><h4>
+<span class="w3-text-orange">Home All Filterwheels</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes all filterwheels to simultaneously begin moving to their home positions or stop if currently moving.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> to start filterwheel moving to its home position<br>
+<code>false</code> to immediately stop filterwheel if currently moving
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "homing": true
+    } }
+] }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "homing": true
+    } }
+] }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "filterwheel is currently in motion",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "homing": true
+    } }
+] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelPositions"><h4>
+<span class="w3-text-blue">Get All Filterwheel Positions</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the positions of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 7] = filterwheel position<br>
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024 - 1103 = position error<br>
+where the value is 1024 (bit 10) plus the state of the detent sensor (bit 6) and<br>
+the four position bits (bits 3 - 0)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "position": 3
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "position": 5
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "position": 7
+    } }
+] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setAllFilterwheelPositions"><h4>
+<span class="w3-text-orange">Set All Filterwheel Positions</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes all filterwheels to simultaneously begin moving to the specified positions or stop if currently moving.</p>
+  <p>A filterwheel always moves forwards or backwards to the desired position taking the shortest path.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - 7] = filterwheel position to move to<br>
+-1 = immediately stop filterwheel (if moving)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "position": 3
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "position": 5
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "position": 7
+    } }
+] }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "position": 808
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "position": 808
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "position": 808
+    } }
+] }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "filterwheel is currently in motion",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "position": 3
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "position": 5
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "position": 808
+    } }
+] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelEnvironments"><h4>
+<span class="w3-text-blue">Get All Filterwheel Environments</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/environment</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the temperature and relative humidity of all filterwheels.</p>
+  <p>Note there is only one temperature/humidity sensor shared between all three filterwheels so
+their respective temperature and humidity values will always be identical.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>temperature</i></code>
+<td>floating point value [-46.85 - 128.87] in degrees Celsius
+<tr><td><code><i>humidity</i></code>
+<td>floating point value [-6.0 - 119.0] representing percent relative humidity
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.2
+    } } },
+    { "filterwheel": {
+        "id": 1,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.2
+    } } },
+    { "filterwheel": {
+        "id": 2,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.2
+    } } }
+] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelConfigs"><h4>
+<span class="w3-text-blue">Get All Filterwheel Configurations</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/config</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the configurations of all filterwheels.</p>
+  <p>The filter wheels can be individually disabled by editing the /lco/etc/filterwheel.conf file on the controller
+from a bash prompt then power-cycling the controller.
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>disabled</i></code>
+<td><code>true</code> if filterwheel is disabled, otherwise <code>false</code><br>
+A disabled filterwheel always reports that it is in a valid filter position, even when it isn't.
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "disabled": false
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "disabled": false
+    } },
+    { "filterwheel": {
+        "id": 2,
+        "disabled": false
+    } }
+] }
+</pre>
+</div>
+</div></div></div>
+
+<p>
+<div class="w3-container">
+  <center><h1>Shutter</h1></center>
+<p>The Shutter is a single rotary axis with encoder.
+</p>
+</div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getShutter"><h4>
+<span class="w3-text-blue">Get Shutter</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns state of the shutter.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>exposing</i></code>
+<td><code>true</code> if an exposure is in progress, otherwise <code>false</code>
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if shutter is currently homing, otherwise <code>false</code>
+<tr><td><code><i>moving</i></code>
+<td><code>true</code> if shutter position is currently changing, otherwise <code>false</code>
+<tr><td><code><i>open</i></code>
+<td><code>true</code> if shutter is currently open, otherwise <code>false</code>
+<tr><td><code><i>position</i></code>
+<td>floating point value [-360.0 - 360.0] = offset of shutter position from home (zero)
+ position in degrees
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "exposing": false,
+    "homing": false,
+    "moving": false,
+    "open": false,
+    "position": 0.0
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getShutterExposing"><h4>
+<span class="w3-text-blue">Get Shutter Exposing Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/exposing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns exposing status of shutter.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ShutterExposing"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>exposing</i></code>
+<td><code>true</code> if an exposure is in progress, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "exposing": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="stopExposure"><h4>
+<span class="w3-text-orange">Stop Exposure</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/exposing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Stops an exposure in progress.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ExposureStop"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>exposing</i></code>
+<td><code>false</code> to immediately stop exposure in progress
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "shutter": {
+    "exposing": false
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "exposing": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getShutterHoming"><h4>
+<span class="w3-text-blue">Get Shutter Homing Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns homing status of shutter.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ShutterHoming"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if shutter is currently homing, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "homing": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="homeShutter"><h4>
+<span class="w3-text-orange">Home Shutter</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the shutter to begin moving to its home position,
+  or stops a currently homing shutter.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="HomingShutter"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> to start moving shutter to its home position<br>
+<code>false</code> to immediately stop shutter if currently homing
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "shutter": {
+    "homing": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "homing": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "shutter is currently in motion",
+  "shutter": {
+    "homing": true
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getShutterMoving"><h4>
+<span class="w3-text-blue">Get Shutter Moving Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/moving</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns moving status of shutter.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ShutterMoving"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>moving</i></code>
+<td><code>true</code> if shutter is currently moving, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "moving": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="stopShutterMoving"><h4>
+<span class="w3-text-orange">Stop Shutter Moving</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/moving</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Stops a currently moving shutter.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="HomingShutter"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>moving</i></code>
+<td><code>false</code> to immediately stop shutter if currently moving
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "shutter": {
+    "moving": false
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "moving": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getShutterPosition"><h4>
+<span class="w3-text-blue">Get Shutter Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns position of shutter.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ShutterPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>floating point value [-360.0 - 360.0] = offset of shutter position from home (zero)
+ position in degrees
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "position": -112.0
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setShutterPosition"><h4>
+<span class="w3-text-orange">Set Shutter Position</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the shutter to begin moving to the specified position</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PositionShutter"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>floating point value [-360.0 - 360.0] = offset of shutter position from home (zero)
+ position in degrees
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "shutter": {
+    "position": -112.0
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "position": -112.0
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "shutter is currently in motion",
+  "shutter": {
+    "position": 0.0
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getExposure"><h4>
+<span class="w3-text-blue">Get Exposure</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/exposure</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns information about the exposure currently in progress or the previously attempted exposure.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ExposureGet"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>duration</i></code>
+<td>floating point value [0.0 - 43200.0] = length of exposure in seconds
+<tr><td><code><i>light</i></code>
+<td><code>true</code> if shutter is opening or was opened, otherwise <code>false</code>
+<tr><td><code><i>utstart</i></code>
+<td>floating point value [0.0 - 1.7976931348623157e+308] = start time of exposure in seconds since the Epoch
+<tr><td><code><i>utstop</i></code>
+<td>floating point value [0.0 - 1.7976931348623157e+308] = end time of exposure in seconds since the Epoch
+or 0.0 if the exposure is still in progress
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "exposure": {
+      "duration": 30.0,
+      "light": true,
+      "utstart": 1686753477.574877,
+      "utstop": 1686753507.574877
+} } }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="takeExposure"><h4>
+<span class="w3-text-orange">Take Exposure</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/exposure</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the shutter to begin executing the specified exposure</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ExposureTake"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>duration</i></code>
+<td>floating point value [0.0 - 43200.0] = length of exposure in seconds
+<tr><td><code><i>light</i></code>
+<td><code>true</code> if shutter should open, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "shutter": {
+    "exposure": {
+      "duration": 30.0,
+      "light": true
+} } }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "exposure": {
+      "duration": 30.0,
+      "light": true,
+      "utstart": 1686753477.574877,
+      "utstop": 0.0
+} } }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "errmsg": "exposure in progress",
+  "shutter": {
+    "exposure": {
+      "duration": 30.0,
+      "light": true,
+      "utstart": 1686753477.574877,
+      "utstop": 0.0
+} } }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getShutterConfig"><h4>
+<span class="w3-text-blue">Get Shutter Configuration</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/shutter/config</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the configuration of the shutter.</p>
+  <p>The Shutter axis is configured by editing the /lco/etc/shutter.conf file on the controller
+from a bash prompt to adjust the values and then power-cycling the controller.
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>mechanical_zero_offset&nbsp;</i></code>
+<td>floating point value [-360.0 - 360.0] = offset of home (zero) position from
+ encoder index mark in degrees
+<tr><td><code><i>open_position&nbsp;</i></code>
+<td>floating point value [-360.0 - 360.0] = offset of open shutter position from
+ home (zero) position in degrees
+<tr><td><code><i>close_1_position&nbsp;</i></code>
+<td>floating point value [-360.0 - 360.0] = offset of primary closed shutter position from
+ home (zero) position in degrees
+<tr><td><code><i>close_2_position&nbsp;</i></code>
+<td>floating point value [-360.0 - 360.0] = offset of secondary closed shutter position from
+ home (zero) position in degrees
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "shutter": {
+    "mechanical_zero_offset: 0.0,
+    "open_position: -112.1,
+    "close_1_position: 0.0,
+    "close_2_position: -224.2
+} }
+</pre>
+</div>
+</div></div></div>
+
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getControllerStatus"><h4>
+<span class="w3-text-blue">Get Controller Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/status</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the current status of the Pi controller.</p>
+  <p>For a more detailed explanation of memory values, see Linux man page for the 'free' command.<br>
+  For a more detailed explanation of load values, see Linux man page for the 'uptime' command.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ControllerStatus"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>name</i></code>
+<td>controller type
+<tr><td><code><i>software</i></code>
+<td>controller software version
+<tr><td><code><i>firmware</i></code>
+<td>FPGA firmware version
+<tr><td><code><i>resources</i></code>
+<td>top level API endpoints
+<tr><td><code><i>time</i></code>
+<td>current time
+<tr><td><code><i>uptime</i></code>
+<td>total time elapsed since last reboot
+<tr><td><code><i>mem_total</i></code>
+<td>total installed memory in kibibytes
+<tr><td><code><i>mem_free</i></code>
+<td>total unused memory in kibibytes
+<tr><td><code><i>mem_avail</i></code>
+<td>total available memory in kibibytes
+<tr><td><code><i>swap_total</i></code>
+<td>total swap memory in kibibytes
+<tr><td><code><i>swap_free</i></code>
+<td>total unused swap memory in kibibytes
+<tr><td><code><i>load_avg_1m</i></code>
+<td>floating point value representing 1 minute system load average
+<tr><td><code><i>load_avg_5m</i></code>
+<td>floating point value representing 5 minute system load average
+<tr><td><code><i>load_avg_15m</i></code>
+<td>floating point value representing 15 minute system load average
+<tr><td><code><i>cpu_temp</i></code>
+<td>floating point value [-46.85 - 128.87] CPU temperature in degrees Celsius
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2022-11-24T15:07:29.386Z",
+  "name": "fw1m0",
+  "software": "1.0.0",
+  "firmware": "1.0.1",
+  "resources": [
+    "filterwheels",
+    "shutter"
+  ],
+  "time": "Thu 24 Nov 15:07:29 UTC 2023",
+  "uptime": "4d 19h 52m 19s",
+  "mem_total": 949036,
+  "mem_free": 599300,
+  "mem_avail": 819096,
+  "swap_total": 102396,
+  "swap_free": 102396,
+  "load_avg_1m": 0.38,
+  "load_avg_5m": 0.32,
+  "load_avg_15m": 0.28,
+  "cpu_temp": 47.773
+}
+</pre>
+</div>
+</div></div></div>
+<div style="height:50vh"></div>
+
+</div>
+</body>
+</html>
+
