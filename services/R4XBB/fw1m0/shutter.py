@@ -208,7 +208,7 @@ class Shutter:
             pmd.SetBreakpointValue(axis, breakpt, value)
             pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
             pmd.SetAcceleration(axis, SHUTTER_ACCELERATION_RAW_VALUE >> 1)
-            pmd.SetVelocity(axis, SHUTTER_VELOCITY_RAW_VALUE)
+            pmd.SetVelocity(axis, SHUTTER_VELOCITY_RAW_VALUE >> 1)
             pmd.SetActualPosition(axis, 0)
             pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
             motor.move_to_position(round(SHUTTER_STEPS_PER_REV * 1.1))
@@ -284,6 +284,8 @@ class Shutter:
         end_position = end_position * 360.0 / SHUTTER_STEPS_PER_REV
         if abs(position - end_position) > SHUTTER_ACCEPTABLE_POSITION_ERROR_DEGREES:
             log.warning(f'failed to reach position {position}, stopped at {end_position}')
+        else:
+            log.info(f'Shutter position is now {end_position}')
 
     def _expose(self, args: typing.Tuple[float, bool]) -> None:
         """Open (or simulate opening) the shutter for the specified duration
@@ -310,31 +312,22 @@ class Shutter:
                 abs(position - self._close_1_position) > SHUTTER_ACCEPTABLE_POSITION_ERROR_DEGREES and
                 abs(position - self._close_2_position) > SHUTTER_ACCEPTABLE_POSITION_ERROR_DEGREES
             )
-        motor_is_not_enabled = True
+        self._utstart = self._utstop = 0.0
+        open_tstart = time.time()
         if shutter_needs_opening:
             self._motion_thread_running = True
             with pmd_lock:
                 pmd.SetAcceleration(axis, SHUTTER_ACCELERATION_RAW_VALUE)
                 pmd.SetVelocity(axis, SHUTTER_VELOCITY_RAW_VALUE)
                 pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
-                motor.set_current(motor.drive_current)
-                motor.enable(True)
-                motor_is_not_enabled = False
-                pmd.SetPosition(axis, self._open_motor_position * SHUTTER_MOTOR_MICROSTEPPING)
-        self._utstart = time.time()
-        self._utstop = 0.0
-        if shutter_needs_opening:
-            with pmd_lock:
-                pmd.Update(axis)
+                motor.move_to_position(self._open_motor_position)
                 status = pmd.GetActivityStatus(axis)
                 while status.in_motion:
                     status = pmd.GetActivityStatus(axis)
-                if duration >= 1.0:
-                    motor.hold_position()
-                    motor_is_not_enabled = True
-                    duration -= MOTOR_ENABLE_TIME_SECS
+                motor.hold_position()
         self._motion_thread_running = False
-        elapsed = time.time() - self._utstart
+        self._utstart = time.time()
+        elapsed = self._utstart - open_tstart
         if duration > elapsed:
             self._abort_exposure_event.wait(duration - elapsed)
         if shutter_needs_closing:
@@ -343,11 +336,7 @@ class Shutter:
                 pmd.SetAcceleration(axis, SHUTTER_ACCELERATION_RAW_VALUE)
                 pmd.SetVelocity(axis, SHUTTER_VELOCITY_RAW_VALUE)
                 pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
-                if motor_is_not_enabled:
-                    motor.move_to_position(closed_shutter_motor_position)
-                else:
-                    pmd.SetPosition(axis, closed_shutter_motor_position * SHUTTER_MOTOR_MICROSTEPPING)
-                    pmd.Update(axis)
+                motor.move_to_position(closed_shutter_motor_position)
                 status = pmd.GetActivityStatus(axis)
                 while status.in_motion:
                     status = pmd.GetActivityStatus(axis)
@@ -356,6 +345,7 @@ class Shutter:
         with self.__class__._threading_lock:
             self._exposing = False
             self._abort_exposure_event.clear()
+        log.info('Exposure complete')
 
     def _execute_move_on_event(self) -> None:
         """Method invoked by the run method of the motion thread of the shutter

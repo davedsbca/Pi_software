@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <title>1m0 Filterwheel/Shutter Controller</title>
+        <link rel="stylesheet" type="text/css" href="style.css"/>
+        <script type="text/javascript" src="jquery-3.6.1.min.js"></script>
+        <script type="text/javascript" src="mindmup-editabletable.min.js"></script>
+        <script type="text/javascript" src="script.js"></script>
+    </head>
+    <body>
+        <h1>1m0 Filterwheel/Shutter Controller</h1>
+        <p>
+        <h2><u>System Status</u></h2>
+        <div style="margin-left:20px">
+        <table id="Status">
+            <colgroup>
+                <col><col style="width:32ch"><col>
+            </colgroup>
+            <tr><th>Software version:<td class="sw_version">-.-.-</tr>
+            <tr><th>Firmware version:<td class="fw_version">-.-.-</tr>
+            <tr><th>Time:<td class="time">-</tr>
+            <tr><th>Uptime:<td class="uptime">-</tr>
+            <tr><th>Total memory:<td class="mem_total">-<th class="units">kb</tr>
+            <tr><th>Free memory:<td class="mem_free">-<th class="units">kb</tr>
+            <tr><th>Available memory:<td class="mem_available">-<th class="units">kb</tr>
+            <tr><th>Total swap:<td class="swap_total">-<th class="units">kb</tr>
+            <tr><th>Free swap:<td class="swap_free">-<th class="units">kb</tr>
+            <tr><th>Load average 1 min:<td class="loadavg_1min">-</tr>
+            <tr><th>Load average 5 min:<td class="loadavg_5min">-</tr>
+            <tr><th>Load average 15 min:<td class="loadavg_15min">-</tr>
+            <tr><th>CPU temperature:<td class="cpu_temp">-<th class="units">&degC</tr>
+            <tr><th><td><button id="StatusRefresh">Refresh</button></tr>
+        </table>
+        </div>
+        <h2><u>Filterwheel</u></h2>
+        <div style="margin-left:20px">
+        <table style="table-layout:fixed;" id="Filterwheels">
+            <tr>
+                <td colspan=2><table id="fw_env">
+                    <tr><th>Type:<td colspan=2 style="text-align:left">3&nbsp;wheels,&nbsp;8&nbsp;position</tr>
+                    <tr><th>Temperature:<td class="fw_tmp">___.__<th class="units">&degC</tr>
+                    <tr><th>Relative&nbsp;humidity:<td class="fw_hum">___.__<th class="units">%</tr>
+                    <tr><td><td colspan="2"><button id="EnvRefresh">Refresh</button></tr>
+                </table>
+            </tr>
+            <tr><td colspan=3>&nbsp;</tr>
+            <tr>
+                <td style="width:30ch"><table id="fw_0" class="editable">
+                    <tr><th colspan=2 style="text-align:center"><big>Filterwheel 0</big></tr>
+                    <tr><th colspan=2 style="text-align:center"><big>fw_sky</big></tr>
+                    <tr><td colspan=2 style="text-align:center" class="fw_0_disabled">&nbsp;</tr>
+                    <tr><th>Current&nbsp;position:<td class="fw_0_pos" style="width:8ch">________</tr>
+                    <tr><td colspan=2>&nbsp;</tr>
+                    <tr><td colspan=2 style="text-align:center"><button id="fw_0_home">Home Filterwheel</button></tr>
+                    <tr><td colspan=2 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="fw_0_move">Move to Position</button>
+                            <td class="fw_0_move editable" style="width:2ch">__
+                        </tr></table>
+                    </tr>
+                </table>
+                <td style="width:30ch"><table id="fw_1" class="editable">
+                    <tr><th colspan=2 style="text-align:center"><big>Filterwheel 1</big></tr>
+                    <tr><th colspan=2 style="text-align:center"><big>fw_middle</big></tr>
+                    <tr><td colspan=2 style="text-align:center" class="fw_1_disabled">&nbsp;</tr>
+                    <tr><th>Current&nbsp;position:<td class="fw_1_pos" style="width:8ch">________</tr>
+                    <tr><td colspan=2>&nbsp;</tr>
+                    <tr><td colspan=2 style="text-align:center"><button id="fw_1_home">Home Filterwheel</button></tr>
+                    <tr><td colspan=2 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="fw_1_move">Move to Position</button>
+                            <td class="fw_1_move editable" style="width:2ch">__
+                        </tr></table>
+                    </tr>
+                </table>
+                <td style="width:30ch"><table id="fw_2" class="editable">
+                    <tr><th colspan=2 style="text-align:center"><big>Filterwheel 2</big></tr>
+                    <tr><th colspan=2 style="text-align:center"><big>fw_camera</big></tr>
+                    <tr><td colspan=2 style="text-align:center" class="fw_2_disabled">&nbsp;</tr>
+                    <tr><th>Current&nbsp;position:<td class="fw_2_pos" style="width:8ch">________</tr>
+                    <tr><td colspan=2>&nbsp;</tr>
+                    <tr><td colspan=2 style="text-align:center"><button id="fw_2_home">Home Filterwheel</button></tr>
+                    <tr><td colspan=2 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="fw_2_move">Move to Position</button>
+                            <td class="fw_2_move editable" style="width:2ch">__
+                        </tr></table>
+                    </tr>
+                </table>
+            </tr>
+            <tr><td colspan=3>&nbsp;</tr>
+            <tr><td colspan=3 style="text-align:center">
+                <table style="margin:auto"><tr>
+                    <td><button id="fw_refresh">Refresh</button>
+                    <td><button id="fw_homeall">Home All Filterwheels</button>
+                    <td><button id="fw_moveall">Move All Filterwheels</button>
+                </tr></table>
+            <tr><td colspan=3>&nbsp;</tr>
+            <tr><td colspan=3 class="fw_err_msg" style="text-align:left">&nbsp;</tr>
+        </table>
+        </div>
+        <h2><u>Shutter</u></h2>
+        <div style="margin-left:20px">
+        <table id="Shutter">
+            <tr>
+                <td><table id="shutter_cfg">
+                    <tr><th>Mechanical&nbsp;zero&nbsp;offset:<td class="sh_mzo" style="text-align:right">___.___<th class="units">&deg;</tr>
+                    <tr><th>Open&nbsp;position:<td class="sh_pos_open" style="text-align:right">___.___<th class="units">&deg;</tr>
+                    <tr><th>Close&nbsp;1&nbsp;position:<td class="sh_pos_close1" style="text-align:right">___.___<th class="units">&deg;</tr>
+                    <tr><th>Close&nbsp;2&nbsp;position:<td class="sh_pos_close2" style="text-align:right">___.___<th class="units">&deg;</tr>
+                </table>
+            </tr>
+            <tr><td>&nbsp;</tr>
+            <tr>
+                <td><table id="shutter_ctl" style="width:48ch;" class="editable">
+                    <tr><th>Exposing:<td class="sh_exposing">_____</tr>
+                    <tr><th>Homing:<td class="sh_homing">_____</tr>
+                    <tr><th>Moving:<td class="sh_moving">_____</tr>
+                    <tr><th>Open:<td class="sh_open">_____</tr>
+                    <tr><th>Current&nbsp;Position:<td class="sh_pos" style="text-align:right">____.___<th class="units">&deg;</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="sh_refresh">Refresh</button></tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="sh_home">Home Shutter</button></tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="sh_open">Open Shutter</button></tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="sh_close1">Move to Close 1 Position</button></tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="sh_close2">Move to Close 2 Position</button></tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="sh_move">Move to Position</button>
+                            <td class="sh_move editable" style="width:8ch">____.___
+                            <td>&deg;
+                        </tr></table>
+                    </tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="table-layout:fixed;margin:auto;"><tr>
+                            <td style="width:16ch"><button id="ex_expose">Start Exposure</button>
+                            <td class="ex_exposedur editable" style="width:9ch;">_____.___
+                            <td>secs,&nbsp;Light:
+                            <td><select id="ex_light"><option value="true" selected>true<option value="false">false</select>
+                        </tr></table>
+                    </tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="ex_stop">Stop Exposure</button></tr>
+                    </table>
+            </tr>
+            <tr><td class="sh_errmsg">&nbsp;</tr>
+            <tr><td>&nbsp;</tr>
+            <tr><td><u>Current/Last Exposure</u>:</tr>
+            <tr>
+                <td><table id="expose_nfo" style="width:32ch;">
+                    <tr><th>Duration:<td class="ex_duration" style="text-align:right">_____.___<th class="units">secs</tr>
+                    <tr><th>Light:<td class="ex_light">_____</tr>
+                    <tr><th>UTStart:<td colspan=2 class="ex_utstart">_________.______</tr>
+                    <tr><th>UTStop:<td colspan=2 class="ex_utstop">_________.______</tr>
+                </table>
+            </tr>
+            <tr><td>&nbsp;</tr>
+        </table>
+        </div>
+        <div style="margin-top:20px">
+        <a href="api-doc.html">API Documentation</a>
+        </div>
+    </body>
+</html>
