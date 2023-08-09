@@ -294,6 +294,7 @@ $(document).ready(function() {
   const $exposureLight = $('td.ex_light', $exposureInfoTable);
   const $exposureUTStart = $('td.ex_utstart', $exposureInfoTable);
   const $exposureUTStop = $('td.ex_utstop', $exposureInfoTable);
+  const $exposureClkErr = $('td.ex_clkerr', $exposureInfoTable);
 
   function refreshExposure() {
     $.getJSON(shutterExposureURL, function(data) {
@@ -302,6 +303,7 @@ $(document).ready(function() {
       $exposureLight.html(exposure.light.toString());
       $exposureUTStart.html(formatToFixed6(exposure.utstart));
       $exposureUTStop.html(formatToFixed6(exposure.utstop));
+      $exposureClkErr.html(formatToFixed6(exposure.clock_error));
       });
   }
 

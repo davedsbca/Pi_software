@@ -318,19 +318,21 @@ class TestExposure(TestCase):
         assert exposing is True
         exposing = shutter.get_exposing()
         assert exposing is True
-        duration, light, utstart, utstop = shutter.get_exposure()
+        duration, light, utstart, utstop, clock_error = shutter.get_exposure()
         assert duration == 1.0
         assert light is True
         assert utstop == 0.0
+        assert clock_error == 0.0
 
         # wait for exposure to complete
         while exposing:
             exposing = shutter.get_exposing()
 
-        duration, light, utstart, utstop = shutter.get_exposure()
+        duration, light, utstart, utstop, clock_error = shutter.get_exposure()
         assert duration == 1.0
         assert light is True
         assert abs((utstop - utstart) - 1.0) < SHUTTER_EXPOSURE_TIME_TOLERANCE_SECS
+        assert clock_error != 0.0
 
     def test_cant_expose_when_already_exposing(self):
         """
@@ -391,10 +393,11 @@ class TestStopExposure(TestCase):
         while exposing:
             exposing = shutter.get_exposing()
 
-        duration, light, utstart, utstop = shutter.get_exposure()
+        duration, light, utstart, utstop, clock_error = shutter.get_exposure()
         assert duration == 1.0
         assert light is True
         assert (utstop - utstart) < 0.6
+        assert clock_error != 0.0
 
 
 if __name__ == '__main__':

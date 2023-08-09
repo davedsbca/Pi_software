@@ -2,6 +2,7 @@ from __future__ import annotations
 import atexit
 import json
 import logging
+import subprocess
 import threading
 import time
 import typing
@@ -90,6 +91,7 @@ class Shutter:
         self._light = False
         self._utstart = 0.0
         self._utstop = 0.0
+        self._clock_error = 0.0
         pmd = cls._pmd
         axis = PMDAxis(3)
         with pmd.lock:
@@ -342,6 +344,9 @@ class Shutter:
                     status = pmd.GetActivityStatus(axis)
                 motor.hold_position()
         self._utstop = time.time()
+        tracking = subprocess.run(['/usr/bin/chronyc', '-nc', 'tracking'], capture_output=True, text=True).stdout.split(',')
+        system_time_offset, root_delay, root_dispersion = float(tracking[4]), float(tracking[10]), float(tracking[11])
+        self._clock_error = abs(system_time_offset) + root_dispersion + (0.5 * root_delay)
         with self.__class__._threading_lock:
             self._exposing = False
             self._abort_exposure_event.clear()
@@ -426,14 +431,15 @@ class Shutter:
         """
         return self._mechanical_zero_offset, self._open_position, self._close_1_position, self._close_2_position
 
-    def get_exposure(self) -> typing.Tuple[float, bool, float, float]:
+    def get_exposure(self) -> typing.Tuple[float, bool, float, float, float]:
         """Returns information about current or last completed exposure
-        :param duration: length of exposure in seconds
-        :param light: True if shutter is or was open for the duration, otherwise False
-        :param utstart: time exposure was started in seconds since the Epoch
-        :param utstop: time exposure ended in seconds since the Epoch or zero if still in progress
+        :return: duration: length of exposure in seconds
+                 light: True if shutter is or was open for the duration, otherwise False
+                 utstart: time exposure was started in seconds since the Epoch
+                 utstop: time exposure ended in seconds since the Epoch or zero if still in progress
+                 clock_error: absolute bound on clock accuracy in seconds
         """
-        return self._duration, self._light, self._utstart, self._utstop
+        return self._duration, self._light, self._utstart, self._utstop, self._clock_error
 
     def home(self) -> typing.Tuple[bool, str]:
         """Causes shutter to start moving to its home position
@@ -502,6 +508,7 @@ class Shutter:
 
         :param duration: exposure time in seconds
         :param light: True if shutter is to open, otherwise False
+        :return: False, reason if shutter is already busy otherwise True, ''
         """
         if self._exposing:
             return False, 'exposure in progress'

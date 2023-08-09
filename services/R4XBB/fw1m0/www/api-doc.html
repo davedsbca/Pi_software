@@ -1562,6 +1562,8 @@ Content-Type: application/json
 <tr><td><code><i>utstop</i></code>
 <td>floating point value [0.0 - 1.7976931348623157e+308] = end time of exposure in seconds since the Epoch
 or 0.0 if the exposure is still in progress
+<tr><td><code><i>clock_error</i></code>
+<td>floating point value [0.0 - 1.7976931348623157e+308] = absolute bound on clock accuracy in seconds
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
@@ -1581,7 +1583,8 @@ Content-Type: application/json
       "duration": 30.0,
       "light": true,
       "utstart": 1686753477.574877,
-      "utstop": 1686753507.574877
+      "utstop": 1686753507.574877,
+      "clock_error": 0.000263
 } } }
 </pre>
 </div>
@@ -1641,7 +1644,8 @@ Content-Type: application/json
       "duration": 30.0,
       "light": true,
       "utstart": 1686753477.574877,
-      "utstop": 0.0
+      "utstop": 0.0,
+      "clock_error": 0.000263
 } } }
 </pre>
 </div></div>
@@ -1663,7 +1667,8 @@ Content-Type: application/json
       "duration": 30.0,
       "light": true,
       "utstart": 1686753477.574877,
-      "utstop": 0.0
+      "utstop": 0.0,
+      "clock_error": 0.000263
 } } }
 </pre>
 </div>

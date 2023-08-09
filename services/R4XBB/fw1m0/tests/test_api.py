@@ -619,6 +619,7 @@ class TestShutterAPI(TestCase):
         assert exposure['light'] is True
         assert exposure['utstop'] > exposure['utstart']
         assert exposure['utstop'] - exposure['utstart'] == 1.0
+        assert exposure['clock_error'] == 0.000123
 
     def test_rejects_exposure_when_already_exposing(self):
         response = self.app.put(

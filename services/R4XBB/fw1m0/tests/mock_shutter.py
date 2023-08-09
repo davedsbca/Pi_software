@@ -15,6 +15,7 @@ class Shutter:
         self._light = False
         self._utstart = 0.0
         self._utstop = 0.0
+        self._clock_error = 0.0
 
     @classmethod
     def get_shutter(cls, pmd):
@@ -44,6 +45,7 @@ class Shutter:
             return True
         self._position = 0.0
         self._utstop = self._utstart + self._duration
+        self._clock_error = 0.000123
         return False
 
     def get_status(self):
@@ -53,7 +55,7 @@ class Shutter:
         return 0.0, -112.1, 0.0, -224.2
 
     def get_exposure(self):
-        return self._duration, self._light, self._utstart, self._utstop
+        return self._duration, self._light, self._utstart, self._utstop, self._clock_error
 
     def home(self):
         if self._exposing:

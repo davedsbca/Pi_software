@@ -908,7 +908,8 @@ shutter_exposure_dict = {
             'duration': 0.0,
             'light': False,
             'utstart': 0.0,
-            'utstop': 0.0
+            'utstop': 0.0,
+            'clock_error': 0.0
         }
     }
 }
@@ -922,7 +923,8 @@ shutter_exposure_error_dict = {
             'duration': 0.0,
             'light': False,
             'utstart': 0.0,
-            'utstop': 0.0
+            'utstop': 0.0,
+            'clock_error': 0.0
         }
     }
 }
@@ -967,12 +969,13 @@ def shutter_exposure():
             shutter_exposure_error_dict['errmsg'] = errmsg
             return resource_conflict(shutter_exposure_error_dict)
     shutter_exposure_dict['timestamp'] = get_timestamp()
-    duration, light, utstart, utstop = shutter.get_exposure()
+    duration, light, utstart, utstop, clock_error = shutter.get_exposure()
     sh_dict = shutter_exposure_dict['shutter']['exposure']
     sh_dict['duration'] = duration
     sh_dict['light'] = light
     sh_dict['utstart'] = utstart
     sh_dict['utstop'] = utstop
+    sh_dict['clock_error'] = clock_error
     return shutter_exposure_dict
 
 
