@@ -38,9 +38,12 @@ sudo sed -i "/^exit 0/i /usr/bin/raspi-gpio set 5 op dh" /etc/rc.local &&
 
 if [ ${HARDWARE} == 'backplane' ]; then sudo sed -i "$ a i2c-dev" /etc/modules; fi &&
 
-sudo timedatectl set-timezone UTC
-
 sudo apt-get update &&
+
+sudo apt get install -y chrony &&
+sudo wget -O "/etc/chrony/conf.d/lco-chrony.conf" "http://packagerepo.lco.gtn/repos/rpi/lco-chrony.conf" &&
+sudo timedatectl set-timezone UTC &&
+
 sudo apt install -y python3-dev python3-venv git &&
 
 sudo mkdir -p /lco/{bin,etc,log,state,www} &&

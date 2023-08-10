@@ -8,6 +8,7 @@ parameters to the bolt command below. Some hardware options have a single applic
 Supported options are:
 * PTR Filterwheel (HARDWARE=fwptr APPLICATION=)
 * 40cm Filterwheel (HARDWARE=R4XBB APPLICATION=fw0m4)
+* 1-meter Filterwheel & Shutter (HARDWARE=R4XBB APPLICATION=fw1m0)
 * Oxfocus (HARDWARE=R4XBB APPLICATION=oxfocus)
 * NRES AGU (HARDWARE=R4XBB APPLICATION=nres-agu)
 * Crate Backplane (HARDWARE=backplane APPLICATION=)
