@@ -40,7 +40,7 @@ if [ ${HARDWARE} == 'backplane' ]; then sudo sed -i "$ a i2c-dev" /etc/modules; 
 
 sudo apt-get update &&
 
-sudo apt get install -y chrony &&
+sudo apt-get install -y chrony &&
 sudo wget -O "/etc/chrony/conf.d/lco-chrony.conf" "http://packagerepo.lco.gtn/repos/rpi/lco-chrony.conf" &&
 sudo timedatectl set-timezone UTC &&
 
