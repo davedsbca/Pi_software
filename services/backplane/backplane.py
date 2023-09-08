@@ -164,7 +164,7 @@ class Backplane:
             with open(FAN_LEVEL_FILE, 'r') as state_file:
                 self._fan_level = float(state_file.readline())
         except FileNotFoundError:
-            self._fan_level = 0.0
+            self._fan_level = 1.0
         self._set_fan_level()
 
         # Start the fan tachometer

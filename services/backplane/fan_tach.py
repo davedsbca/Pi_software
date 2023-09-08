@@ -6,6 +6,7 @@ import RPi.GPIO as GPIO
 class Fan_tach:
     """Represents a fan tachometer
     """
+    _in_callback = False
     _tachs = {}
 
     def __init__(self, gpio_num: int, pulse_per_rev: int, samples_to_average: int):
@@ -24,6 +25,7 @@ class Fan_tach:
         self._history = [0.0] * samples_to_average
         self._index = -1
         GPIO.setup(gpio_num, GPIO.IN, pull_up_down=GPIO.PUD_UP)
+        self._enabled = True
         self._last_time = time.time()
         GPIO.add_event_detect(gpio_num, GPIO.FALLING, Fan_tach._on_falling_edge)
         weakref.finalize(self, Fan_tach._shutdown_tach, gpio_num)
@@ -50,7 +52,13 @@ class Fan_tach:
     def _on_falling_edge(gpio_num: int) -> None:
         """Callback on fan pulse detected
         """
-        Fan_tach._tachs[gpio_num]._measure_interval()
+        if Fan_tach._in_callback:
+            return
+        Fan_tach._in_callback = True
+        self = Fan_tach._tachs[gpio_num]
+        if self._enabled:
+            self._measure_interval()
+        Fan_tach._in_callback = False
 
     @staticmethod
     def _shutdown_tach(gpio_num: int) -> None:
@@ -64,14 +72,16 @@ class Fan_tach:
     def reset(self) -> None:
         """Clear time interval sample cache and reset tachometer
         """
-        GPIO.remove_event_detect(self._gpio_num)
+        self._enabled = False
+        while Fan_tach._in_callback:
+            time.sleep(0.001)
         self._samples = 0
         self._index = -1
         self._time_sum = 0.0
         for i in range(self._max_samples):
             self._history[i] = 0.0
         self._last_time = time.time()
-        GPIO.add_event_detect(self._gpio_num, GPIO.FALLING, Fan_tach._on_falling_edge)
+        self._enabled = True
     
     def get_rpm(self) -> int:
         """Calculate and return current speed of fan
