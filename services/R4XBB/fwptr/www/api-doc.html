@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html>
+<title>PTR filter wheel Pi Controller API</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="http://www.w3schools.com/lib/w3.css">
+<style>
+.w3-table td{padding:0px}
+table.explain{width:auto}
+table.explain td:nth-child(2){padding-left:2ch}
+</style>
+<body>
+<nav class="w3-sidenav w3-white" style="width:25%">
+<div class="w3-container w3-grey">
+  <h2><a href="#apiTop">API calls</a></h2>
+</div>
+  <h4 style="text-align:center">Filterwheels</h4>
+  <a href="#getFilterwheel">Get Filterwheel</a>
+  <a href="#getFilterwheelType">Get Filterwheel Type</a>
+  <a href="#getFilterwheelHoming">Get Filterwheel Homing Status</a>
+  <a href="#homeFilterwheel">Home Filterwheel</a>
+  <a href="#getFilterwheelPosition">Get Filterwheel Position</a>
+  <a href="#setFilterwheelPosition">Set Filterwheel Position</a>
+  <a href="#getFilterwheelEnvironment">Get Filterwheel Environment</a>
+  <a href="#getAllFilterwheels">Get All Filterwheels</a>
+  <a href="#getAllFilterwheelTypes">Get All Filterwheel Types</a>
+  <a href="#getAllFilterwheelsHoming">Get All Filterwheels Homing Status</a>
+  <a href="#homeAllFilterwheels">Home All Filterwheels</a>
+  <a href="#getAllFilterwheelPositions">Get All Filterwheel Positions</a>
+  <a href="#setAllFilterwheelPositions">Set All Filterwheel Positions</a>
+  <a href="#getAllFilterwheelEnvironments">Get All Filterwheel Environments</a>
+  <h4 style="text-align:center">Status</h4>
+  <a href="#getControllerStatus">Get Controller Status</a>
+</nav>
+<div class="w3-container" style="margin-left:25%">
+<div class="w3-container w3-indigo" id="apiTop">
+  <h1>PTR filter wheel Pi Controller API</h1>
+  v1.1.0 - last update 20 April 2022
+</div>
+<p>The 0m4 Pi Controller API provides configuration and control of:</p>
+<ul>
+<li><p>Up to two filterwheels, each with 9, 11 or 14 positions</p></li>
+</ul>
+<p>The 0m4 Pi Controller API service is available on port <b>80</b>.</p>
+</div>
+<div style="margin-left:25%">
+
+<p>
+<div class="w3-container">
+  <center><h1>Filterwheels</h1></center>
+<p>Filterwheels are configured by editing the file /lco/etc/filterwheel.conf 
+on the controller from a bash prompt.</p>
+</div>
+
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheel"><h4>
+<span class="w3-text-blue">Get Filterwheel</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i></code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns configuration and state of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID [0 - 1] of filterwheel
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>positions</i></code>
+<td>integer value [9, 11 or 14] = total count of possible filterwheel positions
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
+<tr><td><code><i>position</i></code>
+<td>integer [0 - (total count of possible positions - 1)] = filterwheel position<br>
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024-1151 = position error<br>
+where the value is 1024 (bit 10) plus the state of all sensors in seven bits:
+detent (bit 6), even (bit 5), odd (bit 4), and four position bits (bits 3-0)
+<tr><td><code><i>temperature</i></code>
+<td>floating point value [-46.85 - 128.87] in degrees Celsius
+<tr><td><code><i>humidity</i></code>
+<td>floating point value [-6.0 - 119.0] representing percent relative humidity
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "type": {
+      "positions": 14
+    },
+    "homing": false,
+    "position": 0,
+    "environment": {
+      "temperature": 27.0,
+      "humidity": 51.2
+} } }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelType"><h4>
+<span class="w3-text-blue">Get Filterwheel Type</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/type</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns type of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID [0 - 1] of filterwheel
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="FilterwheelType"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>positions</i></code>
+<td>integer value [9, 11 or 14] = total count of possible filterwheel positions
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "type": {
+      "positions": 14
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelHoming"><h4>
+<span class="w3-text-blue">Get Filterwheel Homing Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns homing status of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID [0 - 1] of filterwheel
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="FilterwheelHoming"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "homing": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="homeFilterwheel"><h4>
+<span class="w3-text-orange">Home Filterwheel</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes a filterwheel to begin moving to its home position,
+  or stops a currently moving filterwheel.</p>
+  <p>A filterwheel always moves to the home position in the forward direction.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID [0 - 1] of filterwheel
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="HomingFilterwheel"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> to start filterwheel moving to its home position<br>
+<code>false</code> to immediately stop filterwheel if currently moving
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "filterwheel": {
+    "id": 0,
+    "homing": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "homing": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "errmsg": "filterwheel is currently in motion",
+  "filterwheel": {
+    "id": 0,
+    "homing": true
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelPosition"><h4>
+<span class="w3-text-blue">Get Filterwheel Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns position of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID [0 - 1] of filterwheel
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="FilterwheelPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - (total count of possible positions - 1)] = filterwheel position<br>
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024-1151 = position error<br>
+where the value is 1024 (bit 10) plus the state of all sensors in seven bits:
+detent (bit 6), even (bit 5), odd (bit 4), and four position bits (bits 3-0)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "position": 3
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setFilterwheelPosition"><h4>
+<span class="w3-text-orange">Set Filterwheel Position</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes a filterwheel to begin moving to the specified position,
+  or stops a currently moving filterwheel.</p>
+  <p>A filterwheel always moves to the desired position in the forward direction,
+  unless the optional "shortest_path"=true value is present in the Request body.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID [0 - 1] of filterwheel
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - (total count of possible positions - 1)] = filterwheel position to move to<br>
+-1 = immediately stop filterwheel (if moving)
+<tr><td><code><i>shortest_path</i></code>
+<td>[Optional] <code>true</code> to allow the filterwheel to move backwards to take the shortest<br>
+path to the desired position.  In this case, the filterwheel will first move backwards to<br>
+the position before the desired position, and then move forward into the final position.
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "filterwheel": {
+    "id": 0,
+    "position": 7
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "position": 808
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "errmsg": "filterwheel is currently in motion",
+  "filterwheel": {
+    "id": 0,
+    "position": 808
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFilterwheelEnvironment"><h4>
+<span class="w3-text-blue">Get Filterwheel Environment</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheel/<i>{fw_id}</i>/environment</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns temperature and relative humidity of specified filterwheel.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>URL Parameters</b>
+<table class="w3-table explain">
+<tr><td><span class="w3-text-red w3-white"><code><i>{fw_id}</i></code></span>
+<td>integer ID [0 - 1] of filterwheel
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border" id="FilterwheelEnvironment"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>temperature</i></code>
+<td>floating point value [-46.85 - 128.87] in degrees Celsius
+<tr><td><code><i>humidity</i></code>
+<td>floating point value [-6.0 - 119.0] representing percent relative humidity
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheel": {
+    "id": 0,
+    "environment": {
+      "temperature": 27.0,
+      "humidity": 51.2
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheels"><h4>
+<span class="w3-text-blue">Get All Filterwheels</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the configuration and state of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>positions</i></code>
+<td>integer value [9, 11 or 14] = total count of possible filterwheel positions
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
+<tr><td><code><i>position</i></code>
+<td>integer [0 - (total count of possible positions - 1)] = filterwheel position<br>
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024-1151 = position error<br>
+where the value is 1024 (bit 10) plus the state of all sensors in seven bits:
+detent (bit 6), even (bit 5), odd (bit 4), and four position bits (bits 3-0)
+<tr><td><code><i>temperature</i></code>
+<td>floating point value [-46.85 - 128.87] in degrees Celsius
+<tr><td><code><i>humidity</i></code>
+<td>floating point value [-6.0 - 119.0] representing percent relative humidity
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "type": {
+          "positions": 14
+        },
+        "homing": false,
+        "position": 0,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.2
+    } } },
+    { "filterwheel": {
+        "id": 1,
+        "type": {
+          "positions": 14
+        },
+        "homing": false,
+        "position": 0,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.3
+} } } ] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelTypes"><h4>
+<span class="w3-text-blue">Get All Filterwheel Types</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/type</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the types of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>positions</i></code>
+<td>integer value [9, 11 or 14] = total count of possible filterwheel positions
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "type": {
+          "positions": 14
+    } } },
+    {
+      "filterwheel": {
+        "id": 1,
+        "type": {
+          "positions": 14
+} } } ] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelsHoming"><h4>
+<span class="w3-text-blue">Get All Filterwheels Homing Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the homing status of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> if filterwheel is currently moving, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "homing": false
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "homing": false
+} } ] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="homeAllFilterwheels"><h4>
+<span class="w3-text-orange">Home All Filterwheels</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/homing</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes all filterwheels to simultaneously begin moving to their home positions or stop if currently moving.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>homing</i></code>
+<td><code>true</code> to start filterwheel moving to its home position<br>
+<code>false</code> to immediately stop filterwheel if currently moving
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "homing": false
+} } ] }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "homing": false
+} } ] }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "errmsg": "filterwheel is currently in motion",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "homing": true
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "homing": false
+} } ] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelPositions"><h4>
+<span class="w3-text-blue">Get All Filterwheel Positions</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the positions of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - (total count of possible positions - 1)] = filterwheel position<br>
+-1 = unknown position<br>808 = filterwheel in motion<br>
+1024-1151 = position error<br>
+where the value is 1024 (bit 10) plus the state of all sensors in seven bits:
+detent (bit 6), even (bit 5), odd (bit 4), and four position bits (bits 3-0)
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "position": 3
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "position": 7
+} } ] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setAllFilterwheelPositions"><h4>
+<span class="w3-text-orange">Set All Filterwheel Positions</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes all filterwheels to simultaneously begin moving to the specified positions or stop if currently moving.</p>
+  <p>A filterwheel always moves to the desired position in the forward direction,
+  unless the optional "shortest_path"=true value is present in the Request body.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>position</i></code>
+<td>integer [0 - (total count of possible positions - 1)] = filterwheel position to move to<br>
+-1 = immediately stop filterwheel (if moving)
+<tr><td><code><i>shortest_path</i></code>
+<td>[Optional] <code>true</code> to allow the filterwheel to move backwards to take the shortest<br>
+path to the desired position.  In this case, the filterwheel will first move backwards to<br>
+the position before the desired position, and then move forward into the final position.
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "position": 3
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "position": 11
+} } ] }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "position": 3
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "position": 808
+} } ] }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "errmsg": "filterwheel is currently in motion",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "position": 3
+    } },
+    { "filterwheel": {
+        "id": 1,
+        "position": 808
+} } ] }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getAllFilterwheelEnvironments"><h4>
+<span class="w3-text-blue">Get All Filterwheel Environments</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/filterwheels/environment</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns an array of the temperature and relative humidity of all filterwheels.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>temperature</i></code>
+<td>floating point value [-46.85 - 128.87] in degrees Celsius
+<tr><td><code><i>humidity</i></code>
+<td>floating point value [-6.0 - 119.0] representing percent relative humidity
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "filterwheels": [
+    { "filterwheel": {
+        "id": 0,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.2
+    } } },
+    {
+      "filterwheel": {
+        "id": 1,
+        "environment": {
+          "temperature": 27.0,
+          "humidity": 51.3
+} } } ] }
+</pre>
+</div>
+</div></div></div>
+
+<p>
+<div class="w3-container">
+  <center><h1>Status</h1></center>
+</div>
+
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getControllerStatus"><h4>
+<span class="w3-text-blue">Get Controller Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/status</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the current status of the Pi controller.</p>
+  <p>For a more detailed explanation of memory values, see Linux man page for the 'free' command.<br>
+  For a more detailed explanation of load values, see Linux man page for the 'uptime' command.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ControllerStatus"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>software</i></code>
+<td>controller software version
+<tr><td><code><i>firmware</i></code>
+<td>FPGA firmware version
+<tr><td><code><i>time</i></code>
+<td>current time
+<tr><td><code><i>uptime</i></code>
+<td>total time elapsed since last reboot
+<tr><td><code><i>mem_total</i></code>
+<td>total installed memory in kibibytes
+<tr><td><code><i>mem_free</i></code>
+<td>total unused memory in kibibytes
+<tr><td><code><i>mem_avail</i></code>
+<td>total available memory in kibibytes
+<tr><td><code><i>swap_total</i></code>
+<td>total swap memory in kibibytes
+<tr><td><code><i>swap_free</i></code>
+<td>total unused swap memory in kibibytes
+<tr><td><code><i>load_avg_1m</i></code>
+<td>floating point value representing 1 minute system load average
+<tr><td><code><i>load_avg_5m</i></code>
+<td>floating point value representing 5 minute system load average
+<tr><td><code><i>load_avg_15m</i></code>
+<td>floating point value representing 15 minute system load average
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2020-11-24T15:07:29.386Z",
+  "software": "1.0.0",
+  "firmware": "1.0.1",
+  "time": "Thu 24 Nov 15:07:29 UTC 2020",
+  "uptime": "4d 19h 52m 19s",
+  "mem_total": 949036,
+  "mem_free": 599300,
+  "mem_avail": 819096,
+  "swap_total": 102396,
+  "swap_free": 102396,
+  "load_avg_1m": 0.38,
+  "load_avg_5m": 0.32,
+  "load_avg_15m": 0.28
+}
+</pre>
+</div>
+</div></div></div>
+<div style="height:50vh"></div>
+
+</div>
+</body>
+</html>
+
