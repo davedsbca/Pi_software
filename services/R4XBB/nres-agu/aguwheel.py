@@ -32,6 +32,7 @@ AW_VELOCITY_STEPS_PER_SEC = 150.0
 AW_ACCELERATION_STEPS_PER_SEC_SQUARED = 15.0
 AW_MOTOR_STOP_TIME_SECS = 0.2     # time to wait after moving before setting hold current
 AW_MOTOR_SETTLE_TIME_SECS = 0.5   # time to wait after setting hold current before reading position
+AW_STEPS_INTO_DETECTED_DETENT = 4 # extra steps to take into detent when centering in one
 
 # constants, calculated
 AW_STEPS_PER_REV = AW_MOTOR_STEPS_PER_REV * AW_PULLEY_RATIO
@@ -218,9 +219,9 @@ class AGUWheel:
             value = (bitmask << 16)
             breakpt = PMDBreakpoint.BREAKPOINT1
             pmd.SetBreakpointValue(axis, breakpt, value)
-            pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.SMOOTH_STOP, PMDTrigger.SIGNAL_STATUS)
+            pmd.SetBreakpoint(axis, breakpt, axis, PMDAction.ABRUPT_STOP, PMDTrigger.SIGNAL_STATUS)
             pmd.GetCaptureValue(axis)  # clear out the capture register
-            pmd.SetAcceleration(axis, AW_ACCELERATION_RAW_VALUE >> 3)
+            pmd.SetAcceleration(axis, AW_ACCELERATION_RAW_VALUE >> 2)
             pmd.SetVelocity(axis, AW_VELOCITY_RAW_VALUE >> 2)
             pmd.SetActualPosition(axis, 0)
             motor.move_to_position(round(AW_STEPS_PER_REV))
@@ -229,6 +230,13 @@ class AGUWheel:
             status = pmd.GetEventStatus(axis)
         if not (status & PMDEventStatus.BREAKPOINT1) or not (status & PMDEventStatus.CAPTURE_RECEIVED):
             raise MotionError('center_in_next_detent() could not find a detent')
+        with pmd_lock:
+            # move a few more steps into the detent
+            pmd.SetAcceleration(axis, AW_ACCELERATION_RAW_VALUE >> 2)
+            pmd.SetVelocity(axis, AW_VELOCITY_RAW_VALUE >> 2)
+            position = self._motor.get_position()
+            motor.move_to_position(position + AW_STEPS_INTO_DETECTED_DETENT)
+        self._wait_for_motion_complete()
         position = self._get_wheel_position()
         if position < 0 or position > self._max_wheel_position:
             raise MotionError('center_in_next_detent() failed to reach a valid wheel position')
