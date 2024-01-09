@@ -15,35 +15,39 @@ sudo usermod -a -G sudo,adm,dialout,cdrom,audio,video,plugdev,games,users,input,
 
 sudo systemctl disable hciuart && sudo systemctl stop hciuart &&
 
-# Extra boot configuration
+# Install extra boot configuration for specific applications.
 sudo wget -O "/boot/config_default.txt" "http://packagerepo.lco.gtn/repos/rpi/config_default.txt" &&
 sudo wget -O "/boot/config_backplane.txt" "http://packagerepo.lco.gtn/repos/rpi/config_backplane.txt" &&
 
+# Common boot configuration
 sudo sed -i "/^dtparam=audio=on/ s/^#*/#/" /boot/config.txt &&
 sudo sed -i "/^camera_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
 sudo sed -i "/^display_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
 sudo sed -i "/^dtoverlay=vc4-kms-v3d/ s/^#*/#/" /boot/config.txt &&
 sudo sed -i "/^max_framebuffers=2/ s/^#*/#/" /boot/config.txt &&
-
 sudo grep -qF "config_default.txt" /boot/config.txt || sudo echo "#include config_default.txt" | sudo tee -a /boot/config.txt > /dev/null &&
 sudo grep -qF "config_backplane.txt" /boot/config.txt || sudo echo "#include config_backplane.txt" | sudo tee -a /boot/config.txt > /dev/null &&
 
+# Switch between application-specific boot configuration
 if [ ${HARDWARE} == 'backplane' ]; then
   sudo sed -i "/config_default.txt/ s/^#*/#/" /boot/config.txt &&
   sudo sed -i "/config_backplane.txt/ s/#*//" /boot/config.txt; else
   sudo sed -i "/config_default.txt/ s/#*//" /boot/config.txt &&
   sudo sed -i "/config_backplane.txt/ s/^#*/#/" /boot/config.txt; fi &&
 
+# /etc/rc.local
 if [ ${HARDWARE} != 'backplane' ]; then
   sudo grep -qF "# Put a 50MHz clock signal" /etc/rc.local || sudo sed -i "/^exit 0/i # Put a 50MHz clock signal out via GPCLK0 on GPIO4" /etc/rc.local &&
   sudo grep -qF "minimal_clk" /etc/rc.local || sudo sed -i "/^exit 0/i /usr/local/sbin/minimal_clk -q 50m" /etc/rc.local; fi &&
 sudo grep -qF "# Set GPIO5" /etc/rc.local || sudo sed -i "/^exit 0/i # Set GPIO5 to an output and drive high to enable USB port" /etc/rc.local &&
 sudo grep -qF "raspi-gpio set 5" /etc/rc.local || sudo sed -i "/^exit 0/i /usr/bin/raspi-gpio set 5 op dh" /etc/rc.local &&
 
+# /etc/modules
 if [ ${HARDWARE} == 'backplane' ]; then sudo grep -qF "i2c-dev" /etc/modules || sudo sed -i "$ a i2c-dev" /etc/modules; fi &&
 
 sudo apt-get update &&
 
+# Time
 sudo apt-get install -y chrony &&
 sudo wget -O "/etc/chrony/conf.d/lco-chrony.conf" "http://packagerepo.lco.gtn/repos/rpi/lco-chrony.conf" &&
 sudo timedatectl set-timezone UTC &&
@@ -108,13 +112,13 @@ if [ ! -d instrument-bench-tests ]; then
   ssh-add ~/.ssh/pi-bench-test_deploy &&
   git clone git@github.com:LCOGT/instrument-bench-tests.git; fi &&
 
-# build virtual environment
+# Build virtual environment
 if [ ! -d /lco/bin/venv ]; then
   python -m venv /lco/bin/venv; fi &&
 source /lco/bin/venv/bin/activate &&
 pip install -r ~/Pi_software/services/${HARDWARE}/requirements.txt &&
 
-# deploy code
+# Deploy code
 rm -f /lco/bin/*.py /lco/www/* &&
 cp ~/Pi_software/services/${HARDWARE}/${APPLICATION}/*.py /lco/bin &&
 cp ~/Pi_software/services/${HARDWARE}/${APPLICATION}/www/* /lco/www &&
