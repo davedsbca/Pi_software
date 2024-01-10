@@ -1,0 +1,8 @@
+[all]
+enable_uart=1
+uart_2ndstage=1
+enable_jtag_gpio=1
+dtparam=spi=on
+dtoverlay=disable-bt
+dtoverlay=disable-wifi
+dtoverlay=uart5
