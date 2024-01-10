@@ -85,13 +85,10 @@ if [ ${HARDWARE} != 'backplane' ]; then
   sudo dpkg -i minimalclk_1.0-1.deb &&
   rm -f minimalclk_1.0-1.deb; fi &&
 
-# Setup for pi software and bench-tools
+# Setup for pi software
 sudo wget -O "/home/eng/.ssh/pi_deploy" "http://packagerepo.lco.gtn/repos/rpi/pi_deploy" &&
-sudo wget -O "/home/eng/.ssh/pi-bench-test_deploy" "http://packagerepo.lco.gtn/repos/rpi/pi-bench-test_deploy" &&
 sudo chown eng:eng /home/eng/.ssh/pi_deploy &&
-sudo chown eng:eng /home/eng/.ssh/pi-bench-test_deploy &&
 chmod 700 /home/eng/.ssh/pi_deploy &&
-chmod 700 /home/eng/.ssh/pi-bench-test_deploy &&
 
 # Clear out and replace ssh keyring
 if [ -d ~/.ssh/known_hosts ]; then
@@ -112,11 +109,15 @@ git pull &&
 git checkout tags/${TAG} &&
 
 # Checkout bench test utilities
-cd ~ &&
-if [ ! -d instrument-bench-tests ]; then
-  eval "$(ssh-agent -s)" &&
-  ssh-add ~/.ssh/pi-bench-test_deploy &&
-  git clone git@github.com:LCOGT/instrument-bench-tests.git; fi &&
+# Removed until scripts are updated from Superfin to Pi
+#cd ~ &&
+#sudo wget -O "/home/eng/.ssh/pi-bench-test_deploy" "http://packagerepo.lco.gtn/repos/rpi/pi-bench-test_deploy" &&
+#sudo chown eng:eng /home/eng/.ssh/pi-bench-test_deploy &&
+#chmod 700 /home/eng/.ssh/pi-bench-test_deploy &&
+#if [ ! -d instrument-bench-tests ]; then
+#  eval "$(ssh-agent -s)" &&
+#  ssh-add ~/.ssh/pi-bench-test_deploy &&
+#  git clone git@github.com:LCOGT/instrument-bench-tests.git; fi &&
 
 # Build virtual environment
 if [ ! -d /lco/bin/venv ]; then
