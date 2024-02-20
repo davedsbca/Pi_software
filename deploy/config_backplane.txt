@@ -1,0 +1,11 @@
+[all]
+enable_uart=1
+uart_2ndstage=1
+enable_jtag_gpio=1
+dtparam=i2c=on,spi=on
+dtoverlay=i2c5
+dtoverlay=spi0-3cs
+dtoverlay=w1-gpio,gpiopin=20
+dtoverlay=disable-bt
+dtoverlay=disable-wifi
+

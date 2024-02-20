@@ -27,3 +27,7 @@ To deploy:
   * ssh-copy-id eng@172.16.4.22
   * cd deploy
   * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=0.8.0 --env-var HARDWARE=R4XBB --env-var APPLICATION=oxfocus
+
+# Upgrade
+
+The same script and syntax may be used to repair an installation, upgrade to a new version or change the deployed application.
