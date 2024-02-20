@@ -129,7 +129,7 @@ while positioning_trials > 0:
         moving = http_get('focus/moving')['focus']['moving']
     newpos = http_get('focus/position')['focus']['position']
     delta = reqpos - newpos
-    if delta > ERROR_THRESHOLD:
+    if abs(delta) > ERROR_THRESHOLD:
         errors += 1
     report(f'{oldpos:<12.3f}{reqpos:<12.3f}{newpos:<12.3f}{ERROR_THRESHOLD:<12.3f}{delta:<12.3f}{errors:<12d}')
     print('')
