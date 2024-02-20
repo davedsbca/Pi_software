@@ -16,6 +16,8 @@ Prototype 0.4m controller specific scripts
 Backplane specific scripts
 ## fwptr/
 PTR FW50 controller specific scripts
+## M2`/
+1.0m Secondary Mirror controller specific scripts
 ## programfpga/
 |file|description|
 |---:|---|
