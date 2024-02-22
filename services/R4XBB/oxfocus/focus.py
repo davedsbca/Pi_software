@@ -165,6 +165,21 @@ class Focus:
         motor = self._motor
         axis = motor.axis
         log.info(f'Homing focus stage')
+        # move to the positive limit
+        with pmd_lock:
+            at_positive_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.POSITIVE_LIMIT
+            if not at_positive_limit:
+                    pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE)
+                    pmd.SetVelocity(axis, FOCUS_VELOCITY_RAW_VALUE)
+                    pmd.SetActualPosition(axis, 0)
+                    pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
+                    motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
+        if not at_positive_limit:
+            self._wait_for_motion_complete()
+        with pmd_lock:
+            at_positive_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.POSITIVE_LIMIT
+        if not at_positive_limit:
+            raise MotionError('failed to detect positive limit')
         # move to the negative limit
         with pmd_lock:
             at_negative_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.NEGATIVE_LIMIT
