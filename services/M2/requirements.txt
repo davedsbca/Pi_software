@@ -1,0 +1,5 @@
+pyserial
+spidev
+git+https://github.com/LCOGT/PY-Motion#egg=PY-Motion
+flask
+uwsgi

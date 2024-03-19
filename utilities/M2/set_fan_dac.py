@@ -25,10 +25,10 @@ spi.open(0, 1)
 spi.max_speed_hz = 8333333
 
 if gain == 1:
-    gain = 0b10000000
+    gain = 0b00000000
     volts = round(volts * 4096.0 / 5.0)
 else:
-    gain = 0b00000000
+    gain = 0b10000000
     volts = round(volts * 4096.0 / 10.0)
 if volts == 4096:
     volts = 4095

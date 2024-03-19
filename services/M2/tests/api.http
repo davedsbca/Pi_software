@@ -1,0 +1,66 @@
+### for use with VSCode REST Client plugin by Huachao Mao
+
+@hostname = localhost
+
+###
+
+GET http://{{hostname}}/status HTTP/1.1
+
+###
+
+GET http://{{hostname}}/m2/status HTTP/1.1
+
+###
+
+GET http://{{hostname}}/m2/homed HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/m2/homed HTTP/1.1
+Content-Type: application/json
+
+{"m2": {"homed": true}}
+
+###
+
+GET http://{{hostname}}/m2/moving HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/m2/moving HTTP/1.1
+Content-Type: application/json
+
+{"m2": {"moving": false}}
+
+###
+
+GET http://{{hostname}}/m2/focus HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/m2/focus HTTP/1.1
+Content-Type: application/json
+
+{"m2": {"focus": 0.0}}
+
+###
+GET http://{{hostname}}/m2/pitch HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/m2/pitch HTTP/1.1
+Content-Type: application/json
+
+{"m2": {"pitch": 0.0}}
+
+###
+GET http://{{hostname}}/m2/roll HTTP/1.1
+
+###
+
+PUT http://{{hostname}}/m2/roll HTTP/1.1
+Content-Type: application/json
+
+{"m2": {"roll": 0.0}}
+
+###

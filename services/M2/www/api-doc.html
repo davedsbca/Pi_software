@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html>
+<title>M2 Pi Controller API</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="http://www.w3schools.com/lib/w3.css">
+<style>
+.w3-table td{padding:0px}
+table.explain{width:auto}
+table.explain td:nth-child(2){padding-left:2ch}
+</style>
+<body>
+<nav class="w3-sidenav w3-white" style="width:25%">
+<div class="w3-container w3-grey">
+  <h2><a href="#apiTop">API calls</a></h2>
+</div>
+  <h4 style="text-align:center">M2</h4>
+  <a href="#getM2Status">Get M2 Status</a>
+  <a href="#getM2Position">Get M2 Position</a>
+  <a href="#getM2Homed">Get M2 Homed Status</a>
+  <a href="#homeM2">Home M2</a>
+  <a href="#getM2Moving">Get M2 Moving Status</a>
+  <a href="#stopM2Moving">Stop M2 Moving</a>
+  <a href="#getFocusPosition">Get Focus Position</a>
+  <a href="#setFocusPosition">Set Focus Position</a>
+  <a href="#getPitch">Get Pitch</a>
+  <a href="#setPitch">Set Pitch</a>
+  <a href="#getRoll">Get Roll</a>
+  <a href="#setRoll">Set Roll</a>
+  <a href="#getM2Temps">Get M2 Temperatures</a>
+  <a href="#getFanStatus">Get Fan Status</a>
+  <a href="#setFanLevel">Set Fan Level</a>
+  <a href="#getM2Config">Get M2 Configuration</a>
+  <h4 style="text-align:center">Status</h4>
+  <a href="#getControllerStatus">Get Controller Status</a>
+</nav>
+<div class="w3-container" style="margin-left:25%">
+<div class="w3-container w3-indigo" id="apiTop">
+  <h1>M2 Pi Controller API</h1>
+  v1.0.0 - last update 16 March 2024
+</div>
+<p>The M2 Pi Controller API provides the ability to monitor, focus and collimate the
+secondary mirror of a 1M0 telescope.</p>
+<p>The M2 Pi Controller API service is available on port <b>80</b>.</p>
+</div>
+<div style="margin-left:25%">
+
+<p>
+<div class="w3-container">
+  <center><h1>M2</h1></center>
+<p>The M2 mechanism is configured by editing the /lco/etc/m2.conf file on the controller
+from a bash prompt to adjust the value of the motor drive current, motor hold current and
+mechanical zero offset for each pole and/or set the speed control voltage for the fan.
+</p>
+</div>
+
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getM2Status"><h4>
+<span class="w3-text-blue">Get M2 Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/status</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns state of the M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>focus</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of focus position from home (zero)
+ position in millimeters
+<tr><td><code><i>pitch</i></code>
+<td>floating point value [-14240.0 - 14240.0] = pitch of M2 stage in arcseconds
+<tr><td><code><i>roll</i></code>
+<td>floating point value [-14240.0 - 14240.0] = roll of M2 stage in arcseconds
+<tr><td><code><i>position</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
+ position in millimeters
+<tr><td><code><i>negative_limit</i></code>
+<td><code>true</code> if pole at negative limit, otherwise <code>false</code>
+<tr><td><code><i>positive_limit</i></code>
+<td><code>true</code> if pole at positive limit, otherwise <code>false</code>
+<tr><td><code><i>homed</i></code>
+<td><code>true</code> if M2 stage has been homed or is currently homing, otherwise <code>false</code>
+<tr><td><code><i>moving</i></code>
+<td><code>true</code> if M2 stage is currently moving, otherwise <code>false</code>
+<tr><td><code><i>ir1_degc</i></code>
+<td>floating point value [-29.751 - 44.608] = temperature reading of IR1 sensor in 
+degrees Celcius
+<tr><td><code><i>ir2_degc</i></code>
+<td>floating point value [-29.751 - 44.608] = temperature reading of IR2 sensor in 
+degrees Celcius
+<tr><td><code><i>ir3_degc</i></code>
+<td>floating point value [-29.751 - 44.608] = temperature reading of IR3 sensor in 
+degrees Celcius
+<tr><td><code><i>board_degc</i></code>
+<td>floating point value [-273.15 - 226.85] = temperature of M2 mainboard in 
+degrees Celcius
+<tr><td><code><i>ota_truss_node_degc</i></code>
+<td>floating point value [-273.15 - 226.85] = temperature reading of OTA truss node sensor
+in degrees Celcius
+<tr><td><code><i>ots_mid_truss_degc</i></code>
+<td>floating point value [-273.15 - 226.85] = temperature reading of OTA mid truss sensor
+in degrees Celcius
+<tr><td><code><i>fan_level</i></code>
+<td>floating point value [0.0 - 1.0] = desired fan speed, where 0.0 = off and 1.0 =
+maximum speed
+<tr><td><code><i>fan_rpm</i></code>
+<td>integer value [0 - 4000] = fan speed in revolutions per minute
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "focus": 0.301,
+    "pitch": 109.733,
+    "roll": -341.788,
+    "pole": {
+      "position": 0.332,
+      "negative_limit": false,
+      "positive_limit": false
+    },
+    "pole_left": {
+      "position": 0.369,
+      "negative_limit": false,
+      "positive_limit": false
+    },
+    "pole_right": {
+      "position": 0.202,
+      "negative_limit": false,
+      "positive_limit": false
+    },
+    "homed": false,
+    "moving": false,
+    "ir1_degc": 17.691,
+    "ir2_degc": 17.412,
+    "ir3_degc": 18.785,
+    "board_degc": 13.196,
+    "ots_truss_node_degc": 12.831,
+    "ots_mid_truss_degc": 14.389,
+    "fan_level": 0.502,
+    "fan_rpm": 1876
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getM2Position"><h4>
+<span class="w3-text-blue">Get M2 Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/position</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns position of M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="M2Position"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>focus</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of focus position from home (zero)
+ position in millimeters
+<tr><td><code><i>pitch</i></code>
+<td>floating point value [-14240.0 - 14240.0] = pitch of M2 stage in arcseconds
+<tr><td><code><i>roll</i></code>
+<td>floating point value [-14240.0 - 14240.0] = roll of M2 stage in arcseconds
+<tr><td><code><i>negative_limit</i></code>
+<td><code>true</code> if at negative limit, otherwise <code>false</code>
+<tr><td><code><i>positive_limit</i></code>
+<td><code>true</code> if at positive limit, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "focus": 0.301,
+    "pitch": 109.733,
+    "roll": -341.788,
+    "negative_limit": false,
+    "positive_limit": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getM2Homed"><h4>
+<span class="w3-text-blue">Get M2 Homed Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/homed</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns homed status of M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="M2Homed"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homed</i></code>
+<td><code>true</code> if M2 stage has been homed or is currently homing, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "homed": true
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="homeM2"><h4>
+<span class="w3-text-orange">Home M2</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/homed</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the M2 stage to begin moving to its home position</p>
+</div>
+<div class="w3-container w3-white w3-border" id="M2Home"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>homed</i></code>
+<td><code>true</code> to start moving M2 stage to its home position
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "homed": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "homed": true
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "errmsg": "M2 stage is currently in motion",
+  "m2": {
+    "homed": true
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getM2Moving"><h4>
+<span class="w3-text-blue">Get M2 Moving Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/moving</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns moving status of M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="FocusHoming"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>moving</i></code>
+<td><code>true</code> if M2 stage is currently moving, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "moving": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="stopM2Moving"><h4>
+<span class="w3-text-orange">Stop M2 Moving</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/moving</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Stops a currently moving M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="MovingM2"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>moving</i></code>
+<td><code>false</code> to immediately stop M2 stage if currently moving
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "moving": false
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "moving": false
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFocusPosition"><h4>
+<span class="w3-text-blue">Get Focus Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/focus</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns focus position of M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="FocusPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>focus</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of focus position from home (zero)
+ position in millimeters
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "focus": 0.301
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setFocusPosition"><h4>
+<span class="w3-text-orange">Set Focus Position</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/focus</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the M2 stage to begin moving to the specified focus position</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PositionFocus"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>focus</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of focus position from home (zero)
+ position in millimeters
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "focus": 0.301
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "focus": 0.301
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "errmsg": "M2 stage is currently in motion",
+  "m2": {
+    "focus": 0.301
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getPitch"><h4>
+<span class="w3-text-blue">Get Pitch</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pitch</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns pitch of the M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="FocusPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>pitch</i></code>
+<td>floating point value [-14240.0 - 14240.0] = pitch of M2 stage in arcseconds
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pitch": 109.733
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setPitch"><h4>
+<span class="w3-text-orange">Set Pitch</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pitch</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the M2 stage to begin moving to the specified pitch</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PositionFocus"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>pitch</i></code>
+<td>floating point value [-14240.0 - 14240.0] = pitch of M2 stage in arcseconds
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "pitch": 109.733
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pitch": 109.733
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "errmsg": "M2 stage is currently in motion",
+  "m2": {
+    "pitch": 109.733
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getRoll"><h4>
+<span class="w3-text-blue">Get Roll</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/roll</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns roll of the M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="FocusPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>roll</i></code>
+<td>floating point value [-14240.0 - 14240.0] = roll of M2 stage in arcseconds
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "roll": -341.788
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setRoll"><h4>
+<span class="w3-text-orange">Set Roll</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/roll</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes the M2 stage to begin moving to the specified roll</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PositionFocus"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>roll</i></code>
+<td>floating point value [-14240.0 - 14240.0] = roll of M2 stage in arcseconds
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "roll": -341.788
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "roll": -341.788
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "errmsg": "M2 stage is currently in motion",
+  "m2": {
+    "roll": -341.788
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getM2Temps"><h4>
+<span class="w3-text-blue">Get M2 Temperatures</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/temperatures</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns current readings of the M2 temperature sensors.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>ir1_degc</i></code>
+<td>floating point value [-29.751 - 44.608] = temperature reading of IR1 sensor in 
+degrees Celcius
+<tr><td><code><i>ir2_degc</i></code>
+<td>floating point value [-29.751 - 44.608] = temperature reading of IR2 sensor in 
+degrees Celcius
+<tr><td><code><i>ir3_degc</i></code>
+<td>floating point value [-29.751 - 44.608] = temperature reading of IR3 sensor in 
+degrees Celcius
+<tr><td><code><i>board_degc</i></code>
+<td>floating point value [-273.15 - 226.85] = temperature of M2 mainboard in 
+degrees Celcius
+<tr><td><code><i>ota_truss_node_degc</i></code>
+<td>floating point value [-273.15 - 226.85] = temperature reading of OTA truss node sensor
+in degrees Celcius
+<tr><td><code><i>ots_mid_truss_degc</i></code>
+<td>floating point value [-273.15 - 226.85] = temperature reading of OTA mid truss sensor
+in degrees Celcius
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "ir1_degc": 17.691,
+    "ir2_degc": 17.412,
+    "ir3_degc": 18.785,
+    "board_degc": 13.196,
+    "ots_truss_node_degc": 12.831,
+    "ots_mid_truss_degc": 14.389
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getFanStatus"><h4>
+<span class="w3-text-blue">Get Fan Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/fan</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns status of the M2 stage fan.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="FocusPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>fan_level</i></code>
+<td>floating point value [0.0 - 1.0] = desired fan speed, where 0.0 = off and 1.0 = maximum speed
+<tr><td><code><i>fan_rpm</i></code>
+<td>integer value [0 - 4000] = fan speed in revolutions per minute
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "fan_level": 0.502,
+    "fan_rpm": 1876
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setFanLevel"><h4>
+<span class="w3-text-orange">Set Fan Level</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/fan</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Sets the M2 stage fan to the specified speed level</p>
+</div>
+<div class="w3-container w3-white w3-border" id="LevelFan"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>fan_level</i></code>
+<td>floating point value [0.0 - 1.0] = desired fan speed, where 0.0 = off and 1.0 = maximum speed
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "fan_level": 0.502
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "fan_level": 0.502
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getM2Config"><h4>
+<span class="w3-text-blue">Get M2 Configuration</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/config</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the configuration of the M2 stage.</p>
+</div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Values</b>
+<table class="w3-table">
+<tr><td><code><i>fan_volts</i></code>
+<td>integer value [5 or 10] = fan speed control voltage
+<tr><td><code><i>motor_drive_current</i></code>
+<td>floating point value [0.04 - 2.0] = motor drive current in amps
+<tr><td><code><i>motor_hold_current</i></code>
+<td>floating point value [0.04 - 2.0] = motor hold current in amps
+<tr><td><code><i>mechanical_zero_offset&nbsp;</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of home (zero) position from
+ encoder index mark in millimeters
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "fan_volts": 5,
+    "pole": {
+      "motor_drive_current: 1.0,
+      "motor_hold_current: 0.1,
+      "mechanical_zero_offset: 2.872
+    },
+    "pole_left": {
+      "motor_drive_current: 1.0,
+      "motor_hold_current: 0.1,
+      "mechanical_zero_offset: 2.774
+    },
+    "pole_right": {
+      "motor_drive_current: 1.0,
+      "motor_hold_current: 0.1,
+      "mechanical_zero_offset: 3.251
+    }
+} }
+</pre>
+</div>
+</div></div></div>
+
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getControllerStatus"><h4>
+<span class="w3-text-blue">Get Controller Status</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/status</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns the current status of the Pi controller.</p>
+  <p>For a more detailed explanation of memory values, see Linux man page for the 'free' command.<br>
+  For a more detailed explanation of load values, see Linux man page for the 'uptime' command.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="ControllerStatus"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>name</i></code>
+<td>controller type
+<tr><td><code><i>software</i></code>
+<td>controller software version
+<tr><td><code><i>firmware</i></code>
+<td>FPGA firmware version
+<tr><td><code><i>resources</i></code>
+<td>top level API endpoints
+<tr><td><code><i>time</i></code>
+<td>current time
+<tr><td><code><i>uptime</i></code>
+<td>total time elapsed since last reboot
+<tr><td><code><i>mem_total</i></code>
+<td>total installed memory in kibibytes
+<tr><td><code><i>mem_free</i></code>
+<td>total unused memory in kibibytes
+<tr><td><code><i>mem_avail</i></code>
+<td>total available memory in kibibytes
+<tr><td><code><i>swap_total</i></code>
+<td>total swap memory in kibibytes
+<tr><td><code><i>swap_free</i></code>
+<td>total unused swap memory in kibibytes
+<tr><td><code><i>load_avg_1m</i></code>
+<td>floating point value representing 1 minute system load average
+<tr><td><code><i>load_avg_5m</i></code>
+<td>floating point value representing 5 minute system load average
+<tr><td><code><i>load_avg_15m</i></code>
+<td>floating point value representing 15 minute system load average
+<tr><td><code><i>cpu_temp</i></code>
+<td>floating point value [-46.85 - 128.87] CPU temperature in degrees Celsius
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "name": "ots",
+  "software": "1.0.0",
+  "firmware": "1.0.1",
+  "resources": [
+    "m2"
+  ],
+  "time": "Thu 24 Nov 15:07:29 UTC 2024",
+  "uptime": "4d 19h 52m 19s",
+  "mem_total": 949036,
+  "mem_free": 599300,
+  "mem_avail": 819096,
+  "swap_total": 102396,
+  "swap_free": 102396,
+  "load_avg_1m": 0.38,
+  "load_avg_5m": 0.32,
+  "load_avg_15m": 0.28,
+  "cpu_temp": 47.773
+}
+</pre>
+</div>
+</div></div></div>
+<div style="height:50vh"></div>
+
+</div>
+</body>
+</html>
+
