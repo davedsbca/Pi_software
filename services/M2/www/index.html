@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <title>1.0m Secondary Controller</title>
+        <link rel="stylesheet" type="text/css" href="style.css"/>
+        <script type="text/javascript" src="jquery-3.6.1.min.js"></script>
+        <script type="text/javascript" src="mindmup-editabletable.min.js"></script>
+        <script type="text/javascript" src="script.js"></script>
+    </head>
+    <body>
+        <h1>1.0m Secondary Controller</h1>
+        <p>
+        <h2><u>System Status</u></h2>
+        <div style="margin-left:20px">
+        <table id="Status">
+            <colgroup>
+                <col><col style="width:32ch"><col>
+            </colgroup>
+            <tr><th>Software version:<td class="sw_version">-.-.-</tr>
+            <tr><th>Firmware version:<td class="fw_version">-.-.-</tr>
+            <tr><th>Time:<td class="time">-</tr>
+            <tr><th>Uptime:<td class="uptime">-</tr>
+            <tr><th>Total memory:<td class="mem_total">-<th class="units">kb</tr>
+            <tr><th>Free memory:<td class="mem_free">-<th class="units">kb</tr>
+            <tr><th>Available memory:<td class="mem_available">-<th class="units">kb</tr>
+            <tr><th>Total swap:<td class="swap_total">-<th class="units">kb</tr>
+            <tr><th>Free swap:<td class="swap_free">-<th class="units">kb</tr>
+            <tr><th>Load average 1 min:<td class="loadavg_1min">-</tr>
+            <tr><th>Load average 5 min:<td class="loadavg_5min">-</tr>
+            <tr><th>Load average 15 min:<td class="loadavg_15min">-</tr>
+            <tr><th>CPU temperature:<td class="cpu_temp">-<th class="units">&degC</tr>
+            <tr><th><td><button id="StatusRefresh">Refresh</button></tr>
+        </table>
+        </div>
+        <h2><u>M2 Stage</u></h2>
+        <div style="margin-left:20px">
+        <table id="M2">
+            <tr style="vertical-align:top">
+                <td><table id="m2_nfo" style="width:42ch">
+                    <tr><th>Focus:<td class="m2_focus">__.___<th class="units">mm</tr>
+                    <tr><th>Pitch:<td class="m2_pitch">______.___<th class="units">arcsecs</tr>
+                    <tr><th>Roll:<td class="m2_roll">______.___<th class="units">arcsecs</tr>
+                    <tr><th>At&nbsp;negative&nbsp;hard&nbsp;limit:<td class="m2_nlm">_____</tr>
+                    <tr><th>At&nbsp;positive&nbsp;hard&nbsp;limit:<td class="m2_plm">_____</tr>
+                    <tr><th>Homed:<td class="m2_homed">_____</tr>
+                    <tr><th>Moving:<td class="m2_moving">_____</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="m2_refresh">Refresh</button></tr>
+                </table>
+                <td><table id="m2_ctl" class="editable" style="width:42ch">
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="focus_goto">Set Focus</button>
+                            <td class="focus_goto editable" style="width:6ch">__.___
+                        </tr></table>
+                    </tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="pitch_goto">Set Pitch</button>
+                            <td class="pitch_goto editable" style="width:6ch">______.___
+                        </tr></table>
+                    </tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="roll_goto">Set Roll</button>
+                            <td class="roll_goto editable" style="width:6ch">______.___
+                        </tr></table>
+                    </tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="m2_home">&nbsp;Home&nbsp;</button></tr>
+                </table>
+                <td><table id="m2_cfg" style="width:42ch">
+                    <tr><th colspan=3 style="text-align:center"><big>Software&nbsp;limits</big></tr>
+                    <tr><th>Negative&nbsp;limit:<td class="m2_nlm">__.___<th class="units">mm</tr>
+                    <tr><th>Positive&nbsp;limit:<td class="m2_plm">__.___<th class="units">mm</tr>
+                    <tr><th>Maximum&nbsp;tilt:<td class="m2_mtl">_____.___<th class="units">arcsecs</tr>
+                </table>
+            </tr>
+            <tr><td>&nbsp;</tr>
+            <tr><td colspan=3 class="m2_err_msg" style="text-align:left">&nbsp;</tr>
+            <tr><td>&nbsp;</tr>
+            <tr style="vertical-align:top">
+                <td><table id="m2_temps" style="width:32ch">
+                    <tr><th colspan=3 style="text-align:center"><big>Temperatures</big></tr>
+                    <tr><th>IR1:<td class="ir1_temp">___.___<th class="units">&degC</tr>
+                    <tr><th>IR2:<td class="ir2_temp">___.___<th class="units">&degC</tr>
+                    <tr><th>IR3:<td class="ir3_temp">___.___<th class="units">&degC</tr>
+                    <tr><th>Mech&nbsp;board:<td class="mb_temp">___.___<th class="units">&degC</tr>
+                    <tr><th>OTA&nbsp;truss&nbsp;node:<td class="otatn_temp">___.___<th class="units">&degC</tr>
+                    <tr><th>OTA&nbsp;mid&nbsp;truss&nbsp;air:<td class="otamt_temp">___.___<th class="units">&degC</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="temp_refresh">Refresh</button></tr>
+                </table>
+                <td><table id="m2_fan" style="margin:auto;width:24ch" class="editable">
+                    <tr><th>Fan&nbsp;type:<td class="fan_volts">__<th class="units">V</tr>
+                    <tr><th>Fan&nbsp;level:<td class="fan_level">_.___</tr>
+                    <tr><th>Fan&nbsp;speed:<td class="fan_rpm">____<th class="units">RPM</tr>
+                    <tr><td colspan=3 style="text-align:center"><button id="fan_refresh">Refresh</button></tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto"><tr>
+                            <td style="width:16ch"><button id="fan_set">Set Fan Level</button>
+                            <td class="fan_set editable" style="width:6ch">_.___
+                        </tr></table>
+                    </tr>
+                </table>
+            </tr>
+            <tr><td>&nbsp;</tr>
+            <tr><td colspan=3 class="fan_err_msg" style="text-align:left">&nbsp;</tr>
+            <tr><td>&nbsp;</tr>
+            <tr>
+                <td style="width:33ch"><table id="pole">
+                    <tr><th colspan=3 style="text-align:center"><big>Pole</big></tr>
+                    <tr><th>Motor&nbsp;drive&nbsp;current:<td class="pole_drv" style="width:8ch">_.__<th class="units">A</tr>
+                    <tr><th>Motor&nbsp;hold&nbsp;current:<td class="pole_hld" style="width:8ch">_.__<th class="units">A</tr>
+                    <tr><th>Mechanical&nbsp;zero&nbsp;offset:<td class="pole_off" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>Negative&nbsp;hard&nbsp;limit:<td class="pole_nlm" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>At&nbsp;negative&nbsp;hard&nbsp;limit:<td class="pole_at_nlm">_____</tr>
+                    <tr><th>Positive&nbsp;hard&nbsp;limit:<td class="pole_plm" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>At&nbsp;positive&nbsp;hard&nbsp;limit:<td class="pole_at_plm">_____</tr>
+                    <tr><th>Position:<td class="pole_pos" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto" class="editable"><tr>
+                            <td style="width:16ch"><button id="pole_goto">Set Position</button>
+                            <td class="pole_goto editable" style="width:6ch">__.___
+                        </tr></table>
+                    </tr>
+                    </table>
+                <td style="width:33ch"><table id="pole_left">
+                    <tr><th colspan=3 style="text-align:center"><big>Pole left</big></tr>
+                    <tr><th>Motor&nbsp;drive&nbsp;current:<td class="pole_drv" style="width:8ch">_.__<th class="units">A</tr>
+                    <tr><th>Motor&nbsp;hold&nbsp;current:<td class="pole_hld" style="width:8ch">_.__<th class="units">A</tr>
+                    <tr><th>Mechanical&nbsp;zero&nbsp;offset:<td class="pole_off" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>Negative&nbsp;hard&nbsp;limit:<td class="pole_nlm" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>At&nbsp;negative&nbsp;hard&nbsp;limit:<td class="pole_at_nlm">_____</tr>
+                    <tr><th>Positive&nbsp;hard&nbsp;limit:<td class="pole_plm" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>At&nbsp;positive&nbsp;hard&nbsp;limit:<td class="pole_at_plm">_____</tr>
+                    <tr><th>Position:<td class="pole_pos" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto" class="editable"><tr>
+                            <td style="width:16ch"><button id="pole_goto">Set Position</button>
+                            <td class="pole_goto editable" style="width:6ch">__.___
+                        </tr></table>
+                    </tr>
+                    </table>
+                <td style="width:33ch"><table id="pole_right">
+                    <tr><th colspan=3 style="text-align:center"><big>Pole right</big></tr>
+                    <tr><th>Motor&nbsp;drive&nbsp;current:<td class="pole_drv" style="width:8ch">_.__<th class="units">A</tr>
+                    <tr><th>Motor&nbsp;hold&nbsp;current:<td class="pole_hld" style="width:8ch">_.__<th class="units">A</tr>
+                    <tr><th>Mechanical&nbsp;zero&nbsp;offset:<td class="pole_off" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>Negative&nbsp;hard&nbsp;limit:<td class="pole_nlm" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>At&nbsp;negative&nbsp;hard&nbsp;limit:<td class="pole_at_nlm">_____</tr>
+                    <tr><th>Positive&nbsp;hard&nbsp;limit:<td class="pole_plm" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><th>At&nbsp;positive&nbsp;hard&nbsp;limit:<td class="pole_at_plm">_____</tr>
+                    <tr><th>Position:<td class="pole_pos" style="width:8ch">__.___<th class="units">mm</tr>
+                    <tr><td colspan=3 style="text-align:center">
+                        <table style="margin:auto" class="editable"><tr>
+                            <td style="width:16ch"><button id="pole_goto">Set Position</button>
+                            <td class="pole_goto editable" style="width:6ch">__.___
+                        </tr></table>
+                    </tr>
+                    </table>
+            </tr>
+            <tr><td>&nbsp;</tr>
+            <tr><td colspan=3 class="pole_err_msg" style="text-align:left">&nbsp;</tr>
+        </table>
+        </div>
+        <div style="margin-top:20px">
+        <a href="api-doc.html">API Documentation</a>
+        </div>
+    </body>
+</html>

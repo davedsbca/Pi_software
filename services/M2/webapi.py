@@ -8,7 +8,7 @@ import time
 from flask import Flask, request, Response, abort, jsonify
 from PY_Motion.main import PMDAxisInterface
 from fpga import FPGAInterface
-from m2 import M2, M2_TILT_LIMIT
+from m2 import M2
 from pole import POLE_LENGTH_MM
 from system import System
 
@@ -31,6 +31,7 @@ pmd = PMDAxisInterface()
 pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
 
 m2 = M2.get_m2(pmd, fpga)
+m2_focus_nlimit, m2_focus_plimit, m2_max_tilt = m2.get_software_limits()
 
 system = System.get_system(fpga)
 
@@ -169,24 +170,24 @@ m2_status_dict = {
 @app.route('/m2/status', methods=['GET'])
 def get_m2_status():
     m2_status_dict['timestamp'] = get_timestamp()
-    stats = m2.get_legacy_stats()
+    status = m2.get_m2_status()
     m2_dict = m2_status_dict['m2']
-    m2_dict['focus'] = stats.focus
-    m2_dict['pitch'] = stats.pitch
-    m2_dict['roll'] = stats.roll
+    m2_dict['focus'] = status.focus
+    m2_dict['pitch'] = status.pitch
+    m2_dict['roll'] = status.roll
     pole_dict = m2_dict['pole']
-    pole_dict['position'] = stats.pole.position
-    pole_dict['negative_limit'] = stats.pole.negative_limit
-    pole_dict['positive_limit'] = stats.pole.positive_limit
+    pole_dict['position'] = status.pole.position
+    pole_dict['negative_limit'] = status.pole.negative_limit
+    pole_dict['positive_limit'] = status.pole.positive_limit
     pole_dict = m2_dict['pole_left']
-    pole_dict['position'] = stats.pole_left.position
-    pole_dict['negative_limit'] = stats.pole_left.negative_limit
-    pole_dict['positive_limit'] = stats.pole_left.positive_limit
+    pole_dict['position'] = status.pole_left.position
+    pole_dict['negative_limit'] = status.pole_left.negative_limit
+    pole_dict['positive_limit'] = status.pole_left.positive_limit
     pole_dict = m2_dict['pole_right']
-    pole_dict['position'] = stats.pole_right.position
-    pole_dict['negative_limit'] = stats.pole_right.negative_limit
-    pole_dict['positive_limit'] = stats.pole_right.positive_limit
-    m2_dict['moving'] = stats.moving
+    pole_dict['position'] = status.pole_right.position
+    pole_dict['negative_limit'] = status.pole_right.negative_limit
+    pole_dict['positive_limit'] = status.pole_right.positive_limit
+    m2_dict['moving'] = status.moving
     m2_dict['homed'] = m2.get_homed()
     ir1_degc, ir2_degc, ir3_degc, board_degc, ota_truss_node_degc, ota_mid_truss_degc = m2.get_temperatures()
     m2_dict['ir1_degc'] = ir1_degc
@@ -206,8 +207,23 @@ m2_position_dict = {
         'focus': 999.0,
         'pitch': 99999.0,
         'roll': 99999.0,
-        'negative_limit': True,
-        'positive_limit': True
+        'pole': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        },
+        'pole_left': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        },
+        'pole_right': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        },
+        'moving': False,
+        'homed': False
     }
 }
 
@@ -215,13 +231,25 @@ m2_position_dict = {
 @app.route('/m2/position', methods=['GET'])
 def get_m2_position():
     m2_position_dict['timestamp'] = get_timestamp()
+    status = m2.get_m2_status()
     m2_dict = m2_position_dict['m2']
-    focus, pitch, roll, negative_limit, positive_limit = m2.get_position()
-    m2_dict['focus'] = focus
-    m2_dict['pitch'] = pitch
-    m2_dict['roll'] = roll
-    m2_dict['negative_limit'] = negative_limit
-    m2_dict['positive_limit'] = positive_limit
+    m2_dict['focus'] = status.focus
+    m2_dict['pitch'] = status.pitch
+    m2_dict['roll'] = status.roll
+    pole_dict = m2_dict['pole']
+    pole_dict['position'] = status.pole.position
+    pole_dict['negative_limit'] = status.pole.negative_limit
+    pole_dict['positive_limit'] = status.pole.positive_limit
+    pole_dict = m2_dict['pole_left']
+    pole_dict['position'] = status.pole_left.position
+    pole_dict['negative_limit'] = status.pole_left.negative_limit
+    pole_dict['positive_limit'] = status.pole_left.positive_limit
+    pole_dict = m2_dict['pole_right']
+    pole_dict['position'] = status.pole_right.position
+    pole_dict['negative_limit'] = status.pole_right.negative_limit
+    pole_dict['positive_limit'] = status.pole_right.positive_limit
+    m2_dict['moving'] = status.moving
+    m2_dict['homed'] = m2.get_homed()
     return m2_position_dict
 
 
@@ -259,6 +287,7 @@ def m2_homed():
         if homed:
             if not m2.home():
                 m2_homed_busy_dict['timestamp'] = get_timestamp()
+                m2_homed_busy_dict['m2']['homed'] = m2.get_homed()
                 return resource_conflict(m2_homed_busy_dict)
         else:
             return bad_bool_value('homed', True, homed)
@@ -330,8 +359,8 @@ def m2_focus():
             focus = float(focus)
         if not isinstance(focus, float):
             return is_not_float('focus')
-        if focus < -POLE_LENGTH_MM or focus > POLE_LENGTH_MM:
-            return float_out_of_range('focus', focus, -POLE_LENGTH_MM, POLE_LENGTH_MM)
+        if focus < m2_focus_nlimit or focus > m2_focus_plimit:
+            return float_out_of_range('focus', focus, m2_focus_nlimit, m2_focus_plimit)
         changing, errmsg = m2.change_focus(focus)
         if not changing:
             m2_focus_error_dict['timestamp'] = get_timestamp()
@@ -375,8 +404,8 @@ def m2_pitch():
             pitch = float(pitch)
         if not isinstance(pitch, float):
             return is_not_float('pitch')
-        if pitch < -M2_TILT_LIMIT or pitch > M2_TILT_LIMIT:
-            return float_out_of_range('pitch', pitch, -M2_TILT_LIMIT, M2_TILT_LIMIT)
+        if pitch < -m2_max_tilt or pitch > m2_max_tilt:
+            return float_out_of_range('pitch', pitch, -m2_max_tilt, m2_max_tilt)
         changing, errmsg = m2.change_pitch(pitch)
         if not changing:
             m2_pitch_error_dict['timestamp'] = get_timestamp()
@@ -420,8 +449,8 @@ def m2_roll():
             roll = float(roll)
         if not isinstance(roll, float):
             return is_not_float('roll')
-        if roll < -M2_TILT_LIMIT or roll > M2_TILT_LIMIT:
-            return float_out_of_range('roll', roll, -M2_TILT_LIMIT, M2_TILT_LIMIT)
+        if roll < -m2_max_tilt or roll > m2_max_tilt:
+            return float_out_of_range('roll', roll, -m2_max_tilt, m2_max_tilt)
         changing, errmsg = m2.change_roll(roll)
         if not changing:
             m2_roll_error_dict['timestamp'] = get_timestamp()
@@ -431,6 +460,240 @@ def m2_roll():
     m2_roll_dict['timestamp'] = get_timestamp()
     m2_roll_dict['m2']['roll'] = m2.get_roll()
     return m2_roll_dict
+
+
+m2_pole_limits_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'm2': {
+        'pole': {
+            'negative_limit': 0,
+            'positive_limit': 0
+        },
+        'pole_left': {
+            'negative_limit': 0,
+            'positive_limit': 0
+        },
+        'pole_right': {
+            'negative_limit': 0,
+            'positive_limit': 0
+        }
+    }
+}
+
+
+@app.route('/m2/pole-limits', methods=['GET'])
+def get_m2_pole_limits():
+    m2_pole_limits_dict['timestamp'] = get_timestamp()
+    m2_dict = m2_pole_limits_dict['m2']
+    pole_nlm, pole_plm, pole_left_nlm, pole_left_plm, pole_right_nlm, pole_right_plm = m2.get_pole_limits()
+    pole_dict = m2_dict['pole']
+    pole_dict['negative_limit'] = pole_nlm
+    pole_dict['positive_limit'] = pole_plm
+    pole_dict = m2_dict['pole_left']
+    pole_dict['negative_limit'] = pole_left_nlm
+    pole_dict['positive_limit'] = pole_left_plm
+    pole_dict = m2_dict['pole_right']
+    pole_dict['negative_limit'] = pole_right_nlm
+    pole_dict['positive_limit'] = pole_right_plm
+    return m2_pole_limits_dict
+
+
+m2_pole_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'm2': {
+        'pole': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        }
+    }
+}
+
+m2_pole_error_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'M2 stage is currently in motion',
+    'm2': {
+        'pole': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        }
+    }
+}
+
+
+@app.route('/m2/pole', methods=['GET', 'PUT'])
+def m2_pole_position():
+    if request.method == 'PUT':
+        request_dict = request.get_json(cache=False) or {}
+        if 'm2' not in request_dict:
+            return object_not_found('m2')
+        m2_dict = request_dict['m2']
+        if not isinstance(m2_dict, dict):
+            return is_not_object('m2')
+        if 'pole' not in m2_dict:
+            return object_not_found('pole')
+        pole_dict = m2_dict['pole']
+        if not isinstance(pole_dict, dict):
+            return is_not_object('pole')
+        if 'positon' not in pole_dict:
+            return float_not_found('position')
+        position = pole_dict['position']
+        if isinstance(position, int):
+            position = float(position)
+        if not isinstance(position, float):
+            return is_not_float('position')
+        if position < -POLE_LENGTH_MM or position > POLE_LENGTH_MM:
+            return float_out_of_range('position', position, -POLE_LENGTH_MM, POLE_LENGTH_MM)
+        changing, errmsg = m2.change_pole_position(position)
+        if not changing:
+            m2_pole_error_dict['timestamp'] = get_timestamp()
+            m2_pole_error_dict['errmsg'] = errmsg
+            position, negative_limit, positive_limit = m2.get_pole_position()
+            pole_dict = m2_pole_error_dict['m2']['pole']
+            pole_dict['position'] = position
+            pole_dict['negative_limit'] = negative_limit
+            pole_dict['positive_limit'] = positive_limit
+            return resource_conflict(m2_pole_error_dict)
+    m2_pole_dict['timestamp'] = get_timestamp()
+    position, negative_limit, positive_limit = m2.get_pole_position()
+    pole_dict = m2_pole_dict['m2']['pole']
+    pole_dict['position'] = position
+    pole_dict['negative_limit'] = negative_limit
+    pole_dict['positive_limit'] = positive_limit
+    return m2_pole_dict
+
+
+m2_pole_left_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'm2': {
+        'pole_left': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        }
+    }
+}
+
+m2_pole_left_error_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'M2 stage is currently in motion',
+    'm2': {
+        'pole_left': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        }
+    }
+}
+
+
+@app.route('/m2/pole-left', methods=['GET', 'PUT'])
+def m2_pole_left_position():
+    if request.method == 'PUT':
+        request_dict = request.get_json(cache=False) or {}
+        if 'm2' not in request_dict:
+            return object_not_found('m2')
+        m2_dict = request_dict['m2']
+        if not isinstance(m2_dict, dict):
+            return is_not_object('m2')
+        if 'pole_left' not in m2_dict:
+            return object_not_found('pole_left')
+        pole_dict = m2_dict['pole_left']
+        if not isinstance(pole_dict, dict):
+            return is_not_object('pole_left')
+        if 'positon' not in pole_dict:
+            return float_not_found('position')
+        position = pole_dict['position']
+        if isinstance(position, int):
+            position = float(position)
+        if not isinstance(position, float):
+            return is_not_float('position')
+        if position < -POLE_LENGTH_MM or position > POLE_LENGTH_MM:
+            return float_out_of_range('position', position, -POLE_LENGTH_MM, POLE_LENGTH_MM)
+        changing, errmsg = m2.change_pole_left_position(position)
+        if not changing:
+            m2_pole_left_error_dict['timestamp'] = get_timestamp()
+            m2_pole_left_error_dict['errmsg'] = errmsg
+            position, negative_limit, positive_limit = m2.get_pole_left_position()
+            pole_dict = m2_pole_left_error_dict['m2']['pole_left']
+            pole_dict['position'] = position
+            pole_dict['negative_limit'] = negative_limit
+            pole_dict['positive_limit'] = positive_limit
+            return resource_conflict(m2_pole_left_error_dict)
+    m2_pole_left_dict['timestamp'] = get_timestamp()
+    position, negative_limit, positive_limit = m2.get_pole_left_position()
+    pole_dict = m2_pole_left_dict['m2']['pole_left']
+    pole_dict['position'] = position
+    pole_dict['negative_limit'] = negative_limit
+    pole_dict['positive_limit'] = positive_limit
+    return m2_pole_left_dict
+
+
+m2_pole_right_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'm2': {
+        'pole_right': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        }
+    }
+}
+
+m2_pole_right_error_dict = {
+    'timestamp': '1970-01-01T00:00:00.000Z',
+    'errmsg': 'M2 stage is currently in motion',
+    'm2': {
+        'pole_right': {
+            'position': 999.0,
+            'negative_limit': True,
+            'positive_limit': True
+        }
+    }
+}
+
+
+@app.route('/m2/pole-right', methods=['GET', 'PUT'])
+def m2_pole_right_position():
+    if request.method == 'PUT':
+        request_dict = request.get_json(cache=False) or {}
+        if 'm2' not in request_dict:
+            return object_not_found('m2')
+        m2_dict = request_dict['m2']
+        if not isinstance(m2_dict, dict):
+            return is_not_object('m2')
+        if 'pole_right' not in m2_dict:
+            return object_not_found('pole_right')
+        pole_dict = m2_dict['pole_right']
+        if not isinstance(pole_dict, dict):
+            return is_not_object('pole_right')
+        if 'positon' not in pole_dict:
+            return float_not_found('position')
+        position = pole_dict['position']
+        if isinstance(position, int):
+            position = float(position)
+        if not isinstance(position, float):
+            return is_not_float('position')
+        if position < -POLE_LENGTH_MM or position > POLE_LENGTH_MM:
+            return float_out_of_range('position', position, -POLE_LENGTH_MM, POLE_LENGTH_MM)
+        changing, errmsg = m2.change_pole_right_position(position)
+        if not changing:
+            m2_pole_right_error_dict['timestamp'] = get_timestamp()
+            m2_pole_right_error_dict['errmsg'] = errmsg
+            position, negative_limit, positive_limit = m2.get_pole_right_position()
+            pole_dict = m2_pole_right_error_dict['m2']['pole_right']
+            pole_dict['position'] = position
+            pole_dict['negative_limit'] = negative_limit
+            pole_dict['positive_limit'] = positive_limit
+            return resource_conflict(m2_pole_right_error_dict)
+    m2_pole_right_dict['timestamp'] = get_timestamp()
+    position, negative_limit, positive_limit = m2.get_pole_right_position()
+    pole_dict = m2_pole_right_dict['m2']['pole_right']
+    pole_dict['position'] = position
+    pole_dict['negative_limit'] = negative_limit
+    pole_dict['positive_limit'] = positive_limit
+    return m2_pole_right_dict
 
 
 m2_temps_dict = {
@@ -449,8 +712,8 @@ m2_temps_dict = {
 @app.route('/m2/temperatures', methods=['GET'])
 def get_m2_temperatures():
     m2_temps_dict['timestamp'] = get_timestamp()
-    m2_dict = m2_temps_dict['m2']
     ir1_degc, ir2_degc, ir3_degc, board_degc, ota_truss_node_degc, ota_mid_truss_degc = m2.get_temperatures()
+    m2_dict = m2_temps_dict['m2']
     m2_dict['ir1_degc'] = ir1_degc
     m2_dict['ir2_degc'] = ir2_degc
     m2_dict['ir3_degc'] = ir3_degc
@@ -544,8 +807,6 @@ def log_response(response):
             log.debug(response.data)
     return response
 
-#if 'unittest' not in sys.modules.keys():
-#    m2.home()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0')

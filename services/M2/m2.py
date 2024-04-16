@@ -1,6 +1,5 @@
 from __future__ import annotations
 import json
-import logging
 from pathlib import Path
 import time
 import typing
@@ -21,17 +20,14 @@ DAC_GAIN_2X = 0b10000000
 # constants, user configurable
 M2_CONFIG_FILE = '/lco/etc/m2.conf'
 M2_FAN_LEVEL_FILE = '/lco/state/fan_level'
-M2_TILT_LIMIT = 14240.0
 
 # M2 SPI commands
 SPI_CMD_READ_ADC = bytearray(b'\x20\x00\x00\x00')
 SPI_CMD_GET_FAN_RPM = bytes(b'\x48\x00\x00\x00')
 SPI_CMD_SET_FAN_DAC_OUTPUT = 0x44
 
-log = logging.getLogger()
 
-
-class PoleStats:
+class PoleStatus:
     __slots__ = 'position', 'negative_limit', 'positive_limit'
     def __init__(self, position: float, negative_limit: bool, positive_limit: bool):
         self.position = position
@@ -39,11 +35,11 @@ class PoleStats:
         self.positive_limit = positive_limit
 
 
-class LegacyStats:
+class M2Status:
     __slots__ = 'focus', 'pitch', 'roll', 'pole', 'pole_left', 'pole_right', 'moving'
     def __init__(
             self, focus: float, pitch: float, roll: float,
-            pole: PoleStats, pole_left: PoleStats, pole_right: PoleStats, moving: bool
+            pole: PoleStatus, pole_left: PoleStatus, pole_right: PoleStatus, moving: bool
         ):
         self.focus = focus
         self.pitch = pitch
@@ -66,12 +62,12 @@ class M2:
     :func:`~m2.M2.get_m2` factory method to get the appropriate M2 object
     """
     __instantiation_key = object()
-    _pmd = None
-    _fpga = None
 
-    def __init__(self, key: object):
+    def __init__(self, key: object, pmd: PMDAxisInterface, fpga: FPGAInterface):
         if key != M2.__instantiation_key:
             raise TypeError('M2 instantiation prohibited; use factory method get_m2')
+        self._pmd = pmd
+        self._fpga = fpga
         try:
             with open(M2_CONFIG_FILE, 'rb') as config_file:
                 config = json.load(config_file)['m2']
@@ -85,11 +81,18 @@ class M2:
             pole_E_motor_drive_current_amps = float(config['pole_right']['motor_drive_current'])
             pole_E_motor_hold_current_amps = float(config['pole_right']['motor_hold_current'])
             pole_E_mechanical_zero_offset = round(float(config['pole_right']['mechanical_zero_offset']) * POLE_STEPS_PER_MM)
+            software_limits = config['software_limits']
+            self._negative_limit = float(software_limits['negative_limit'])
+            self._positive_limit = float(software_limits['positive_limit'])
+            self._maximum_tilt = float(software_limits['maximum_tilt'])
         except FileNotFoundError:
             self._fan_volts = 5
             pole_N_motor_drive_current_amps = pole_W_motor_drive_current_amps = pole_E_motor_drive_current_amps = 1.0
             pole_N_motor_hold_current_amps = pole_W_motor_hold_current_amps = pole_E_motor_hold_current_amps = 0.1
             pole_N_mechanical_zero_offset = pole_W_mechanical_zero_offset = pole_E_mechanical_zero_offset = 0
+            self._negative_limit = -POLE_LENGTH_MM / 2
+            self._positive_limit = POLE_LENGTH_MM / 2
+            self._maximum_tilt = 14240.0
             with open(M2_CONFIG_FILE, 'w') as config_file:
                 config_file.write(json.dumps(
                     {'m2': {
@@ -108,10 +111,14 @@ class M2:
                             'motor_drive_current': pole_E_motor_drive_current_amps,
                             'motor_hold_current': pole_E_motor_hold_current_amps,
                             'mechanical_zero_offset': pole_E_mechanical_zero_offset / POLE_STEPS_PER_MM
+                        },
+                        'software_limits': {
+                            'negative_limit': self._negative_limit,
+                            'positive_limit': self._positive_limit,
+                            'maximum_tilt': self._maximum_tilt
                         }
                     }}, indent = 4
                 ))
-        pmd = self.__class__._pmd
         self._poleN, self._poleW, self._poleE = (
             Pole(pmd, PMDAxis(0), pole_N_motor_drive_current_amps, pole_N_motor_hold_current_amps, pole_N_mechanical_zero_offset),
             Pole(pmd, PMDAxis(1), pole_W_motor_drive_current_amps, pole_W_motor_hold_current_amps, pole_W_mechanical_zero_offset),
@@ -136,9 +143,46 @@ class M2:
         :param fpga: reference to an initialized FPGAInterface object
         :return: reference to a new M2 object
         """
-        cls._pmd = pmd
-        cls._fpga = fpga
-        return M2(cls.__instantiation_key)
+        return M2(cls.__instantiation_key, pmd, fpga)
+
+    def _exceeds_software_limits(self, stepsN: float, stepsW: float, stepsE: float):
+        """Returns an error message if the specified pole positions would exceeed the
+           configured software limits
+
+           :param stepsN: proposed 'pole' (aka self._poleN) position in steps
+           :param stepsW: proposed 'pole_left' (aka self._poleW) position in steps
+           :param stepsE: proposed 'pole_right' (aka self._poleE) position in steps
+           :return: appropriate error message string if limit is exceeded, otherwise None
+        """
+        focus = (stepsN + stepsW + stepsE) / (3 * POLE_STEPS_PER_MM)
+        if focus < self._negative_limit:
+            return 'attempt to move exceeds negative software limit'
+        if focus > self._positive_limit:
+            return 'attempt to move exceeds positive software limit'
+        pitch = 9.40989 * (stepsN - 0.5 * stepsW - 0.5 * stepsE)
+        roll = 8.14922 * (stepsW - stepsE)
+        if abs(pitch) > self._maximum_tilt or abs(roll) > self._maximum_tilt:
+            return 'attempt to move exceeds software maximum tilt limit'
+        return None
+
+    def _change_pole_position(self, pole: Pole, position: float)-> typing.Tuple[bool, str]:
+        """Causes the specified M2 stage pole to start moving to the specified position
+
+        :param pole: pole to move
+        :param position: position to move to in millimeters
+        :return: False if M2 stage pole is already busy moving or an attempt is made to move
+                 into a limit, otherwise True
+        """
+        delta = position - (pole.position / POLE_STEPS_PER_MM)
+        if pole.at_negative_limit and delta < 0:
+            return False, 'attempt to move into negative limit'
+        if pole.at_positive_limit and delta > 0:
+            return False, 'attempt to move into positive limit'
+        pmd = self._pmd
+        with pmd.lock:
+            pmd.SetBreakpoint(pole.axis, PMDBreakpoint.BREAKPOINT1, pole.axis, PMDAction.NONE, PMDTrigger.NONE)
+        pole.change_position(round(position * POLE_STEPS_PER_MM))
+        return True, ''
 
     def _set_fan_level(self) -> None:
         """Adjusts output voltage of DAC controlling fan speed based on current value
@@ -148,7 +192,7 @@ class M2:
         output = round(4096.0 * self._fan_level)
         if output > 4095:
             output = 4095
-        fpga = self.__class__._fpga
+        fpga = self._fpga
         with fpga.lock:
             fpga.xfer([SPI_CMD_SET_FAN_DAC_OUTPUT, gain | output >> 8, output & 0xff])
 
@@ -163,6 +207,9 @@ class M2:
         if fan_level != self._fan_level:
             with open(M2_FAN_LEVEL_FILE, 'w') as state_file:
                 state_file.write(f'{self._fan_level:0.3f}\n')
+
+    def get_software_limits(self) -> typing.Tuple[float, float, float]:
+        return self._negative_limit, self._positive_limit, self._maximum_tilt
 
     def get_focus(self) -> float:
         """Returns focus position of M2 stage
@@ -219,21 +266,20 @@ class M2:
         """
         return Path(M2_HOMED_STATE_FILE).exists()
 
-    def get_pole_status(self) -> typing.Tuple[float, bool, bool, float, bool, bool, float, bool, bool]:
-        """Returns status of M2 stage poles
+    def get_pole_limits(self) -> typing.Tuple[float, float, float, float, float, float]:
+        """Returns hard limits of M2 stage poles as measured during the homing process
 
-        :return: position in millimeters, True if pole is at the negative limit, True if pole is at the
-                 positive limit for each of poleN, poleW and poleE respectively
+        :return: positions in millimeters of negative and positive hard limits
+                 for each of poleN, poleW and poleE respectively
         """
         poleN, poleW, poleE = self._poleN, self._poleW, self._poleE
-        stepsN, stepsW, stepsE = poleN.position, poleW.position, poleE.position
         return (
-            stepsN / POLE_STEPS_PER_MM, poleN.at_negative_limit, poleN.at_positive_limit,
-            stepsW / POLE_STEPS_PER_MM, poleW.at_negative_limit, poleW.at_positive_limit,
-            stepsE / POLE_STEPS_PER_MM, poleE.at_negative_limit, poleE.at_positive_limit
+            poleN.negative_limit / POLE_STEPS_PER_MM, poleN.positive_limit / POLE_STEPS_PER_MM,
+            poleW.negative_limit / POLE_STEPS_PER_MM, poleW.positive_limit / POLE_STEPS_PER_MM,
+            poleE.negative_limit / POLE_STEPS_PER_MM, poleE.positive_limit / POLE_STEPS_PER_MM
         )
 
-    def get_legacy_stats(self) -> LegacyStats:
+    def get_m2_status(self) -> M2Status:
         """Returns status of M2 stage
 
         :return: focus position in millimeters and pitch and roll in arcseconds;
@@ -246,10 +292,10 @@ class M2:
         focus = (stepsN + stepsW + stepsE) / (3 * POLE_STEPS_PER_MM)
         pitch = 9.40989 * (stepsN - 0.5 * stepsW - 0.5 * stepsE)
         roll = 8.14922 * (stepsW - stepsE)
-        pole = PoleStats(stepsN / POLE_STEPS_PER_MM, poleN.at_negative_limit, poleN.at_positive_limit)
-        pole_left = PoleStats(stepsW / POLE_STEPS_PER_MM, poleW.at_negative_limit, poleW.at_positive_limit)
-        pole_right = PoleStats(stepsE / POLE_STEPS_PER_MM, poleE.at_negative_limit, poleE.at_positive_limit)
-        return LegacyStats(focus, pitch, roll, pole, pole_left, pole_right, moving)
+        pole = PoleStatus(stepsN / POLE_STEPS_PER_MM, poleN.at_negative_limit, poleN.at_positive_limit)
+        pole_left = PoleStatus(stepsW / POLE_STEPS_PER_MM, poleW.at_negative_limit, poleW.at_positive_limit)
+        pole_right = PoleStatus(stepsE / POLE_STEPS_PER_MM, poleE.at_negative_limit, poleE.at_positive_limit)
+        return M2Status(focus, pitch, roll, pole, pole_left, pole_right, moving)
 
     def get_config(self) -> dict:
         """Returns M2 hardware configuration
@@ -271,7 +317,7 @@ class M2:
         with open(M2_HOMED_STATE_FILE, 'w') as homed_file:
             homed_file.write('homed')
         breakpoint = PMDBreakpoint.BREAKPOINT1
-        pmd = self.__class__._pmd
+        pmd = self._pmd
         with pmd.lock:
             pmd.SetBreakpoint(poleN.axis, breakpoint, poleE.axis, PMDAction.NONE, PMDTrigger.NONE)
             pmd.SetBreakpoint(poleW.axis, breakpoint, poleN.axis, PMDAction.NONE, PMDTrigger.NONE)
@@ -293,7 +339,7 @@ class M2:
             return False, 'mechanism is currently in motion'
         stepsN, stepsW, stepsE = poleN.position, poleW.position, poleE.position
         focus = (stepsN + stepsW + stepsE) / (3 * POLE_STEPS_PER_MM)
-        delta = round((focus - position) * POLE_STEPS_PER_MM)
+        delta = round((position - focus) * POLE_STEPS_PER_MM)
         if delta == 0:
             return True, ''
         at_positive_limit = poleN.at_positive_limit or poleW.at_positive_limit or poleE.at_positive_limit
@@ -303,9 +349,9 @@ class M2:
         if at_positive_limit and delta > 0:
             return False, 'attempt to move into positive limit'
         breakpoint_bitmask = PMDEventStatus.NEGATIVE_LIMIT | PMDEventStatus.POSITIVE_LIMIT | PMDEventStatus.BREAKPOINT1
-        breakpoint_value = (breakpoint_bitmask << 16) | breakpoint_bitmask
+        breakpoint_value = (breakpoint_bitmask.value << 16) | breakpoint_bitmask.value
         breakpoint = PMDBreakpoint.BREAKPOINT1
-        pmd = self.__class__._pmd
+        pmd = self._pmd
         with pmd.lock:
             pmd.SetBreakpointValue(poleN.axis, breakpoint, breakpoint_value)
             pmd.SetBreakpointValue(poleW.axis, breakpoint, breakpoint_value)
@@ -330,7 +376,7 @@ class M2:
             return False, 'mechanism is currently in motion'
         stepsN, stepsW, stepsE = poleN.position, poleW.position, poleE.position
         pitch = 9.40989 * (stepsN - 0.5 * stepsW - 0.5 * stepsE)
-        delta = pitch - arcsecs
+        delta = arcsecs - pitch
         deltaN = round(0.07085 * delta)
         deltaW = deltaE = round(-0.03542 * delta)
         if poleN.at_negative_limit and deltaN < 0:
@@ -346,9 +392,9 @@ class M2:
         if poleE.at_positive_limit and deltaE > 0:
             return False, 'attempt to move into positive limit'
         breakpoint_bitmask = PMDEventStatus.NEGATIVE_LIMIT | PMDEventStatus.POSITIVE_LIMIT | PMDEventStatus.BREAKPOINT1
-        breakpoint_value = (breakpoint_bitmask << 16) | breakpoint_bitmask
+        breakpoint_value = (breakpoint_bitmask.value << 16) | breakpoint_bitmask.value
         breakpoint = PMDBreakpoint.BREAKPOINT1
-        pmd = self.__class__._pmd
+        pmd = self._pmd
         with pmd.lock:
             pmd.SetBreakpointValue(poleN.axis, breakpoint, breakpoint_value)
             pmd.SetBreakpointValue(poleW.axis, breakpoint, breakpoint_value)
@@ -373,7 +419,7 @@ class M2:
             return False, 'mechanism is currently in motion'
         stepsW, stepsE = poleW.position, poleE.position
         roll = 8.14922 * (stepsW - stepsE)
-        delta = roll - arcsecs
+        delta = arcsecs - roll
         deltaW = round(0.06136 * delta)
         deltaE = round(-0.06136 * delta)
         if poleW.at_negative_limit and deltaW < 0:
@@ -385,9 +431,9 @@ class M2:
         if poleE.at_positive_limit and deltaE > 0:
             return False, 'attempt to move into positive limit'
         breakpoint_bitmask = PMDEventStatus.NEGATIVE_LIMIT | PMDEventStatus.POSITIVE_LIMIT | PMDEventStatus.BREAKPOINT1
-        breakpoint_value = (breakpoint_bitmask << 16) | breakpoint_bitmask
+        breakpoint_value = (breakpoint_bitmask.value << 16) | breakpoint_bitmask.value
         breakpoint = PMDBreakpoint.BREAKPOINT1
-        pmd = self.__class__._pmd
+        pmd = self._pmd
         with pmd.lock:
             pmd.SetBreakpointValue(poleW.axis, breakpoint, breakpoint_value)
             pmd.SetBreakpointValue(poleE.axis, breakpoint, breakpoint_value)
@@ -397,32 +443,68 @@ class M2:
         poleE.change_position(stepsE + deltaE)
         return True, ''
 
-    def change_pole_position(self, name: str, position: float)-> typing.Tuple[bool, str]:
-        """Causes the specified M2 stage pole to start moving to the specified position
+    def get_pole_position(self) -> typing.Tuple[float, bool, bool]:
+        """Returns position of 'pole' (aka self._poleN)
 
-        :param name: 'poleN', 'poleW' or 'poleE'
+        :return: position in millimeters, True if pole is at the negative limit, True if pole is at the
+                 positive limit
+        """
+        poleN = self._poleN
+        return poleN.position / POLE_STEPS_PER_MM, poleN.at_negative_limit, poleN.at_positive_limit
+
+    def change_pole_position(self, position: float)-> typing.Tuple[bool, str]:
+        """Causes 'pole' (aka self._poleN) to start moving to the specified position
+
         :param position: position to move to in millimeters
-        :return: False if M2 stage pole is already busy moving or an attempt is made to move
+        :return: False if an M2 stage pole is already busy moving or an attempt is made to move
                  into a limit, otherwise True
         """
-        if name == 'poleN':
-            pole = self._poleN
-        elif name == 'poleW':
-            pole = self._pole
-        elif name == 'poleE':
-            pole = self._poleE
-        else:
-            return False, 'bad pole name'
-        delta = position - (pole.position / POLE_STEPS_PER_MM)
-        if pole.at_negative_limit and delta < 0:
-            return False, 'attempt to move into negative limit'
-        if pole.at_positive_limit and delta > 0:
-            return False, 'attempt to move into positive limit'
-        pmd = self.__class__._pmd
-        with pmd.lock:
-            pmd.SetBreakpoint(pole.axis, PMDBreakpoint.BREAKPOINT1, pole.axis, PMDAction.NONE, PMDTrigger.NONE)
-        pole.change_position(round(position * POLE_STEPS_PER_MM))
-        return True, ''
+        errmsg = self._exceeds_software_limits(round(position * POLE_STEPS_PER_MM), self._poleW.position, self._poleE.position)
+        if errmsg:
+            return False, errmsg
+        return self._change_pole_position(self._poleN, position)
+
+    def get_pole_left_position(self) -> typing.Tuple[float, bool, bool]:
+        """Returns position of 'pole_left' (aka self._poleW)
+
+        :return: position in millimeters, True if pole is at the negative limit, True if pole is at the
+                 positive limit
+        """
+        poleW = self._poleW
+        return poleW.position / POLE_STEPS_PER_MM, poleW.at_negative_limit, poleW.at_positive_limit
+
+    def change_pole_left_position(self, position: float)-> typing.Tuple[bool, str]:
+        """Causes 'pole_left' (aka self._poleW) to start moving to the specified position
+
+        :param position: position to move to in millimeters
+        :return: False if an M2 stage pole is already busy moving or an attempt is made to move
+                 into a limit, otherwise True
+        """
+        errmsg = self._exceeds_software_limits(self._poleN.position, round(position * POLE_STEPS_PER_MM), self._poleE.position)
+        if errmsg:
+            return False, errmsg
+        return self._change_pole_position(self._poleW, position)
+
+    def get_pole_right_position(self) -> typing.Tuple[float, bool, bool]:
+        """Returns position of 'pole_right' (aka self._poleE)
+
+        :return: position in millimeters, True if pole is at the negative limit, True if pole is at the
+                 positive limit
+        """
+        poleE = self._poleE
+        return poleE.position / POLE_STEPS_PER_MM, poleE.at_negative_limit, poleE.at_positive_limit
+
+    def change_pole_right_position(self, position: float)-> typing.Tuple[bool, str]:
+        """Causes 'pole_right' (aka self._poleE) to start moving to the specified position
+
+        :param position: position to move to in millimeters
+        :return: False if an M2 stage pole is already busy moving or an attempt is made to move
+                 into a limit, otherwise True
+        """
+        errmsg = self._exceeds_software_limits(self._poleN.position, self._poleW.position, round(position * POLE_STEPS_PER_MM))
+        if errmsg:
+            return False, errmsg
+        return self._change_pole_position(self._poleE, position)
 
     def stop(self) -> None:
         """Causes the M2 stage to immediately stop moving
@@ -437,7 +519,7 @@ class M2:
 
         :return: IR1, IR2, IR3, mainboard, OTA truss node and mid truss temperatures in degrees Celcius
         """
-        fpga = self.__class__._fpga
+        fpga = self._fpga
         with fpga.lock:
             SPI_CMD_READ_ADC[0] = 0x20
             response = fpga.xfer(SPI_CMD_READ_ADC)
@@ -470,7 +552,7 @@ class M2:
 
         :return: fan speed in revolutions per minute
         """
-        fpga = self.__class__._fpga
+        fpga = self._fpga
         with fpga.lock:
             response = fpga.xfer(SPI_CMD_GET_FAN_RPM)
         return int.from_bytes(response[-2:], 'big')

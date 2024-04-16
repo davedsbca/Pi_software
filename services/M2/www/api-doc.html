@@ -26,6 +26,13 @@ table.explain td:nth-child(2){padding-left:2ch}
   <a href="#setPitch">Set Pitch</a>
   <a href="#getRoll">Get Roll</a>
   <a href="#setRoll">Set Roll</a>
+  <a href="#getPoleLimits">Get Pole Limits</a>
+  <a href="#getPolePosition">Get <code>pole</code> Position</a>
+  <a href="#setPolePosition">Set <code>pole</code> Position</a>
+  <a href="#getPoleLeftPosition">Get <code>pole_left</code> Position</a>
+  <a href="#setPoleLeftPosition">Set <code>pole_left</code> Position</a>
+  <a href="#getPoleRightPosition">Get <code>pole_right</code> Position</a>
+  <a href="#setPoleRightPosition">Set <code>pole_right</code> Position</a>
   <a href="#getM2Temps">Get M2 Temperatures</a>
   <a href="#getFanStatus">Get Fan Status</a>
   <a href="#setFanLevel">Set Fan Level</a>
@@ -36,7 +43,7 @@ table.explain td:nth-child(2){padding-left:2ch}
 <div class="w3-container" style="margin-left:25%">
 <div class="w3-container w3-indigo" id="apiTop">
   <h1>M2 Pi Controller API</h1>
-  v1.0.0 - last update 16 March 2024
+  v1.0.1 - last update 08 April 2024
 </div>
 <p>The M2 Pi Controller API provides the ability to monitor, focus and collimate the
 secondary mirror of a 1M0 telescope.</p>
@@ -79,9 +86,9 @@ mechanical zero offset for each pole and/or set the speed control voltage for th
 <td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
  position in millimeters
 <tr><td><code><i>negative_limit</i></code>
-<td><code>true</code> if pole at negative limit, otherwise <code>false</code>
+<td><code>true</code> if pole at hard negative limit, otherwise <code>false</code>
 <tr><td><code><i>positive_limit</i></code>
-<td><code>true</code> if pole at positive limit, otherwise <code>false</code>
+<td><code>true</code> if pole at hard positive limit, otherwise <code>false</code>
 <tr><td><code><i>homed</i></code>
 <td><code>true</code> if M2 stage has been homed or is currently homing, otherwise <code>false</code>
 <tr><td><code><i>moving</i></code>
@@ -98,7 +105,7 @@ degrees Celcius
 <tr><td><code><i>board_degc</i></code>
 <td>floating point value [-273.15 - 226.85] = temperature of M2 mainboard in 
 degrees Celcius
-<tr><td><code><i>ota_truss_node_degc</i></code>
+<tr><td><code><i>ota_truss_node_degc&nbsp;</i></code>
 <td>floating point value [-273.15 - 226.85] = temperature reading of OTA truss node sensor
 in degrees Celcius
 <tr><td><code><i>ots_mid_truss_degc</i></code>
@@ -178,10 +185,17 @@ Content-Type: application/json
 <td>floating point value [-14240.0 - 14240.0] = pitch of M2 stage in arcseconds
 <tr><td><code><i>roll</i></code>
 <td>floating point value [-14240.0 - 14240.0] = roll of M2 stage in arcseconds
+<tr><td><code><i>position</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
+ position in millimeters
 <tr><td><code><i>negative_limit</i></code>
-<td><code>true</code> if at negative limit, otherwise <code>false</code>
+<td><code>true</code> if pole at hard negative limit, otherwise <code>false</code>
 <tr><td><code><i>positive_limit</i></code>
-<td><code>true</code> if at positive limit, otherwise <code>false</code>
+<td><code>true</code> if pole at hard positive limit, otherwise <code>false</code>
+<tr><td><code><i>homed</i></code>
+<td><code>true</code> if M2 stage has been homed or is currently homing, otherwise <code>false</code>
+<tr><td><code><i>moving</i></code>
+<td><code>true</code> if M2 stage is currently moving, otherwise <code>false</code>
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
@@ -200,8 +214,23 @@ Content-Type: application/json
     "focus": 0.301,
     "pitch": 109.733,
     "roll": -341.788,
-    "negative_limit": false,
-    "positive_limit": false
+    "pole": {
+      "position": 0.332,
+      "negative_limit": false,
+      "positive_limit": false
+    },
+    "pole_left": {
+      "position": 0.369,
+      "negative_limit": false,
+      "positive_limit": false
+    },
+    "pole_right": {
+      "position": 0.202,
+      "negative_limit": false,
+      "positive_limit": false
+    },
+    "homed": false,
+    "moving": false
 } }
 </pre>
 </div>
@@ -523,7 +552,7 @@ Content-Type: application/json
 <div class="w3-container w3-white">
   <p>Returns pitch of the M2 stage.</p>
 </div>
-<div class="w3-container w3-white w3-border" id="FocusPosition"><h5>
+<div class="w3-container w3-white w3-border" id="PitchPosition"><h5>
 <b>Values</b>
 <table class="w3-table explain">
 <tr><td><code><i>pitch</i></code>
@@ -560,7 +589,7 @@ Content-Type: application/json
 <div class="w3-container w3-white">
   <p>Causes the M2 stage to begin moving to the specified pitch</p>
 </div>
-<div class="w3-container w3-white w3-border" id="PositionFocus"><h5>
+<div class="w3-container w3-white w3-border" id="PositionPitch"><h5>
 <b>Values</b>
 <table class="w3-table explain">
 <tr><td><code><i>pitch</i></code>
@@ -630,7 +659,7 @@ Content-Type: application/json
 <div class="w3-container w3-white">
   <p>Returns roll of the M2 stage.</p>
 </div>
-<div class="w3-container w3-white w3-border" id="FocusPosition"><h5>
+<div class="w3-container w3-white w3-border" id="RollPosition"><h5>
 <b>Values</b>
 <table class="w3-table explain">
 <tr><td><code><i>roll</i></code>
@@ -667,7 +696,7 @@ Content-Type: application/json
 <div class="w3-container w3-white">
   <p>Causes the M2 stage to begin moving to the specified roll</p>
 </div>
-<div class="w3-container w3-white w3-border" id="PositionFocus"><h5>
+<div class="w3-container w3-white w3-border" id="PositionRoll"><h5>
 <b>Values</b>
 <table class="w3-table explain">
 <tr><td><code><i>roll</i></code>
@@ -727,6 +756,427 @@ Content-Type: application/json
 </div></div></div>
 <p>
 <div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getPoleLimits"><h4>
+<span class="w3-text-blue">Get Pole Limits</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pole-limits</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns hard limits of M2 stage poles as measured during the homing process.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="M2Position"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>negative_limit</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of hard negative limit from home (zero)
+ position in millimeters
+<tr><td><code><i>positive_limit</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of hard positive limit from home (zero)
+ position in millimeters
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pole": {
+      "negative_limit": -3.985,
+      "positive_limit": 4.127
+    },
+    "pole_left": {
+      "negative_limit": -4.036,
+      "positive_limit": 4.054
+    },
+    "pole_right": {
+      "negative_limit": -4.209,
+      "positive_limit": 3.967
+    }
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getPolePosition"><h4>
+<span class="w3-text-blue">Get <code>pole</code> Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pole</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns current position of <code>pole</code>.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PolePosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
+ position in millimeters
+<tr><td><code><i>negative_limit</i></code>
+<td><code>true</code> if pole at hard negative limit, otherwise <code>false</code>
+<tr><td><code><i>positive_limit</i></code>
+<td><code>true</code> if pole at hard positive limit, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pole": {
+      "position": 0.332,
+      "negative_limit": false,
+      "positive_limit": false
+    }
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setPolePosition"><h4>
+<span class="w3-text-orange">Set <code>pole</code> Position</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pole</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes <code>pole</code> to begin moving to the specified position</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PositionPole"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
+ position in millimeters
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "pole": {
+      "position": 0.332,
+    }
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pole": {
+      "position": 0.332,
+    }
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "errmsg": "M2 stage is currently in motion",
+  "m2": {
+    "pole": {
+      "position": 0.332,
+    }
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getPoleLeftPosition"><h4>
+<span class="w3-text-blue">Get <code>pole_left</code> Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pole-left</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns current position of <code>pole_left</code>.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PoleLeftPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
+ position in millimeters
+<tr><td><code><i>negative_limit</i></code>
+<td><code>true</code> if pole at hard negative limit, otherwise <code>false</code>
+<tr><td><code><i>positive_limit</i></code>
+<td><code>true</code> if pole at hard positive limit, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pole_left": {
+      "position": 0.369,
+      "negative_limit": false,
+      "positive_limit": false
+    }
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setPoleLeftPosition"><h4>
+<span class="w3-text-orange">Set <code>pole_left</code> Position</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pole-left</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes <code>pole_left</code> to begin moving to the specified position</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PositionPoleLeft"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
+ position in millimeters
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "pole_left": {
+      "position": 0.369,
+    }
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pole_left": {
+      "position": 0.369,
+    }
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "errmsg": "M2 stage is currently in motion",
+  "m2": {
+    "pole_left": {
+      "position": 0.369,
+    }
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
+<div class="w3-container" id="getPoleRightPosition"><h4>
+<span class="w3-text-blue">Get <code>pole_right</code> Position</span>
+<span style="float:right">
+<span class="w3-round w3-blue w3-padding-tiny">GET</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pole-right</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Returns current position of <code>pole_right</code>.</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PoleRightPosition"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
+ position in millimeters
+<tr><td><code><i>negative_limit</i></code>
+<td><code>true</code> if pole at hard negative limit, otherwise <code>false</code>
+<tr><td><code><i>positive_limit</i></code>
+<td><code>true</code> if pole at hard positive limit, otherwise <code>false</code>
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pole_right": {
+      "position": 0.202,
+      "negative_limit": false,
+      "positive_limit": false
+    }
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-khaki">
+<div class="w3-container" id="setPoleRightPosition"><h4>
+<span class="w3-text-orange">Set <code>pole_right</code> Position</span>
+<span style="float:right">
+<span class="w3-round w3-orange w3-padding-tiny">PUT</span>
+<span class="w3-text-red w3-white w3-padding-tiny"><code>/m2/pole-right</code></span>
+</span>
+</h4></div>
+<div class="w3-container w3-white">
+  <p>Causes <code>pole_right</code> to begin moving to the specified position</p>
+</div>
+<div class="w3-container w3-white w3-border" id="PositionPoleRight"><h5>
+<b>Values</b>
+<table class="w3-table explain">
+<tr><td><code><i>position</i></code>
+<td>floating point value [-9.0 - 9.0] = offset of pole position from home (zero)
+ position in millimeters
+</table>
+</h5></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Request</b>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "m2": {
+    "pole_right": {
+      "position": 0.202,
+    }
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-grey w3-padding-tiny"><code>200 OK</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "m2": {
+    "pole_right": {
+      "position": 0.202,
+    }
+} }
+</pre>
+</div></div>
+<div class="w3-container w3-white w3-border"><h5>
+<b>Response</b>
+<span class="w3-round w3-red w3-padding-tiny"><code>409 CONFLICT</code></span></h5>
+</h5></div>
+<div class="w3-container w3-white w3-border">
+<p>Headers</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code">
+Content-Type: application/json
+</div>
+<p>Body</p>
+<div class="w3-container w3-light-grey w3-border w3-round w3-code"><pre>
+{ "timestamp": "2024-11-24T15:07:29.386Z",
+  "errmsg": "M2 stage is currently in motion",
+  "m2": {
+    "pole_right": {
+      "position": 0.202,
+    }
+} }
+</pre>
+</div>
+</div></div></div>
+<p>
+<div class="w3-container"><div class="w3-border w3-round w3-light-blue">
 <div class="w3-container" id="getM2Temps"><h4>
 <span class="w3-text-blue">Get M2 Temperatures</span>
 <span style="float:right">
@@ -752,7 +1202,7 @@ degrees Celcius
 <tr><td><code><i>board_degc</i></code>
 <td>floating point value [-273.15 - 226.85] = temperature of M2 mainboard in 
 degrees Celcius
-<tr><td><code><i>ota_truss_node_degc</i></code>
+<tr><td><code><i>ota_truss_node_degc&nbsp;</i></code>
 <td>floating point value [-273.15 - 226.85] = temperature reading of OTA truss node sensor
 in degrees Celcius
 <tr><td><code><i>ots_mid_truss_degc</i></code>
@@ -899,6 +1349,15 @@ Content-Type: application/json
 <tr><td><code><i>mechanical_zero_offset&nbsp;</i></code>
 <td>floating point value [-9.0 - 9.0] = offset of home (zero) position from
  encoder index mark in millimeters
+<tr><td><code><i>negative_limit</i></code>
+<td>floating point value [-9.0 - 9.0] = minimum allowed focus position
+ in millimeters
+<tr><td><code><i>positive_limit</i></code>
+<td>floating point value [-9.0 - 9.0] = maximum allowed focus position
+ in millimeters
+<tr><td><code><i>maximum_tilt</i></code>
+<td>floating point value [-18482.0 - 18482.0] = maximum allowed pitch or roll
+ in arcseconds
 </table>
 </h5></div>
 <div class="w3-container w3-white w3-border"><h5>
@@ -929,6 +1388,11 @@ Content-Type: application/json
       "motor_drive_current: 1.0,
       "motor_hold_current: 0.1,
       "mechanical_zero_offset: 3.251
+    },
+    "software_limits": {
+      "negative_limit: -4.5,
+      "positive_limit: 4.5,
+      "maximum_tilt: 14240.0
     }
 } }
 </pre>
