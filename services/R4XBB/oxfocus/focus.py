@@ -176,10 +176,12 @@ class Focus:
                     motor.move_to_position(round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
         if not at_positive_limit:
             self._wait_for_motion_complete()
-        with pmd_lock:
-            at_positive_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.POSITIVE_LIMIT
-        if not at_positive_limit:
-            raise MotionError('failed to detect positive limit')
+            with pmd_lock:
+                at_positive_limit = pmd.GetEventStatus(axis) & PMDEventStatus.POSITIVE_LIMIT
+            if not at_positive_limit:
+                with pmd_lock:
+                    position = motor.get_position() / FOCUS_STAGE_STEPS_PER_MM
+                raise MotionError(f'failed to detect positive limit, stopped at {position}')
         # move to the negative limit
         with pmd_lock:
             at_negative_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.NEGATIVE_LIMIT
@@ -191,10 +193,12 @@ class Focus:
                     motor.move_to_position(-round(FOCUS_STAGE_LENGTH_MM * FOCUS_STAGE_STEPS_PER_MM))
         if not at_negative_limit:
             self._wait_for_motion_complete()
-        with pmd_lock:
-            at_negative_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.NEGATIVE_LIMIT
-        if not at_negative_limit:
-            raise MotionError('failed to detect negative limit')
+            with pmd_lock:
+                at_negative_limit = pmd.GetEventStatus(axis) & PMDEventStatus.NEGATIVE_LIMIT
+            if not at_negative_limit:
+                with pmd_lock:
+                    position = motor.get_position() / FOCUS_STAGE_STEPS_PER_MM
+                raise MotionError(f'failed to detect negative limit, stopped at {position}')
         if self._encoder_disabled:
             # retrieve the index offset from the last successful home
             try:
@@ -294,6 +298,9 @@ class Focus:
             pmd.ResetEventStatus(axis, PMDEventStatus.NONE)
             motor.move_to_position(target_position)
         self._wait_for_motion_complete()
+        with pmd_lock:
+            end_position = self._motor.get_position()
+        log.info(f'Focus position is now {end_position / FOCUS_STAGE_STEPS_PER_MM}')
 
     def _execute_move_on_event(self) -> None:
         """Method invoked by the run method of the motion thread of focus stage
@@ -313,7 +320,40 @@ class Focus:
             except PMDCommunicationError as ex:
                 log.error(f'{ex.__class__.__name__}: {ex}')
             except PMDCommandError as ex:
-                log.error(f'{ex.__class__.__name__}: {ex.command} - {ex.message}')
+                if 'into limit' not in ex.message:
+                    log.error(f'{ex.__class__.__name__}: {ex.command} - {ex.message}')
+                else:
+                    pmd = Focus._pmd
+                    motor = self._motor
+                    axis = motor.axis
+                    with pmd.lock:
+                        position = motor.get_position() / FOCUS_STAGE_STEPS_PER_MM
+                        target = pmd.GetPosition(axis)
+                        signal_status = pmd.GetSignalStatus(axis)
+                        event_status = pmd.GetEventStatus(axis)
+                    if target % FOCUS_MOTOR_MICROSTEPPING > FOCUS_MOTOR_MICROSTEPPING // 2:
+                        target = (target // FOCUS_MOTOR_MICROSTEPPING) + 1
+                    else:
+                        target = target // FOCUS_MOTOR_MICROSTEPPING
+                    target = target / FOCUS_STAGE_STEPS_PER_MM
+                    if not signal_status & PMDSignalStatus.POSITIVE_LIMIT and not signal_status & PMDSignalStatus.NEGATIVE_LIMIT:
+                        limit_msg = 'with both limits triggered'
+                    elif not signal_status & PMDSignalStatus.POSITIVE_LIMIT:
+                        limit_msg = 'at positive limit'
+                    elif not signal_status & PMDSignalStatus.NEGATIVE_LIMIT:
+                        limit_msg = 'at negative limit'
+                    elif event_status & PMDEventStatus.POSITIVE_LIMIT and event_status & PMDEventStatus.NEGATIVE_LIMIT:
+                        limit_msg = 'after stopping when both limits triggered'
+                    elif event_status & PMDEventStatus.POSITIVE_LIMIT:
+                        limit_msg = 'after stopping due to positive limit'
+                    elif event_status & PMDEventStatus.NEGATIVE_LIMIT:
+                        limit_msg = 'after stopping due to negative limit'
+                    else:
+                        limit_msg = 'for some inexplicable reason'
+                    log.error(
+                        f'{ex.__class__.__name__}: {ex.command} - {ex.message}'
+                        f' moving from {position} to {target} {limit_msg}'
+                    )
             except MotionError as ex:
                 log.warning(f'{ex.__class__.__name__}: {ex}')
             except MotionStopped as ex:
