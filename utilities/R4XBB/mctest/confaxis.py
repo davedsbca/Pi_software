@@ -702,11 +702,11 @@ def check_LimitsEnabledValue(value: str) -> Optional[str]:
 def get_LimitsEnabled(axis_id: int) -> str:
     enabled = True
     action = pmd.GetEventAction(PMDAxis(axis_id), PMDEvent.POSITIVE_LIMIT)
-    if action != PMDAction.ABRUPT_STOP_POSITION_ERROR_CLEAR:
+    if action != PMDAction.ABRUPT_STOP:
         enabled = False
     else:
         action = pmd.GetEventAction(PMDAxis(axis_id), PMDEvent.NEGATIVE_LIMIT)
-        if action != PMDAction.ABRUPT_STOP_POSITION_ERROR_CLEAR:
+        if action != PMDAction.ABRUPT_STOP:
             enabled = False
     for k, v in allLimitsEnabledValues.items():
         if enabled == v:
@@ -725,7 +725,7 @@ def set_LimitsEnabled(axis_id: int, value: str) -> int:
     if limits_enabled is None:
         return bad_param('bad property value', show_LimitsEnabledValues)
     if limits_enabled == 'TRUE':
-        action = PMDAction.ABRUPT_STOP_POSITION_ERROR_CLEAR
+        action = PMDAction.ABRUPT_STOP
     else:
         action = PMDAction.NONE
     pmd.SetEventAction(PMDAxis(axis_id), PMDEvent.POSITIVE_LIMIT, action)

@@ -18,7 +18,7 @@ def steps_per_sec(value: int) -> float:
     return (value * USECS_PER_SEC) / (MOTOR_CYCLE_TIME_USECS * POLE_MOTOR_MICROSTEPPING * 65536)
 
 def change_position_patch(self, position: int) -> None:
-    pmd = self.__class__._pmd
+    pmd = self._pmd
     pmd_lock = pmd.lock
     motor = self._motor
     axis = motor.axis
@@ -38,22 +38,22 @@ if len(sys.argv) != 1:
     sys.exit()
 
 m2 = M2()
-pmd = M2._pmd
+pmd = m2._pmd
 poleN, poleW, poleE = m2.get_poles()
 
 m2.change_focus(POLE_LENGTH_MM)
-positive_limit, _, _, at_positive_limit, _ = m2.get_position()
+positive_limit, _, _, _, at_positive_limit = m2.get_position()
 if not at_positive_limit:
     print('failed to reach positive limit')
     sys,exit()
 m2.change_focus(-POLE_LENGTH_MM)
-negative_limit, _, _, _, at_negative_limit = m2.get_position()
+negative_limit, _, _, at_negative_limit, _ = m2.get_position()
 if not at_negative_limit:
     print('failed to reach negative limit')
     sys,exit()
 midpoint = positive_limit - (positive_limit - negative_limit) / 2
 offset = (positive_limit - negative_limit) / 4
-position = [midpoint + offset, midpoint - offset]
+position = [round((midpoint + offset) * POLE_STEPS_PER_MM), round((midpoint - offset) * POLE_STEPS_PER_MM)]
 toggle = 0
 
 old_poleN_motion_error_event_action = pmd.GetEventAction(poleN.axis, PMDEvent.MOTION_ERROR)
@@ -67,8 +67,10 @@ pmd.SetEventAction(poleE.axis, PMDEvent.MOTION_ERROR, PMDAction.NONE)
 pmd.SetPositionErrorLimit(poleE.axis, ACCEPTABLE_POSITION_ERROR * POLE_MOTOR_MICROSTEPPING)
 
 Pole._change_position = change_position_patch
-good_velocity = velocity = velocity_incr = POLE_VELOCITY_RAW_VALUE >> 4
-good_acceleration = acceleration = acceleration_incr = POLE_ACCELERATION_RAW_VALUE >> 4
+velocity_incr = POLE_VELOCITY_RAW_VALUE >> 4
+good_velocity = velocity = POLE_VELOCITY_RAW_VALUE >> 2
+acceleration_incr = POLE_ACCELERATION_RAW_VALUE >> 4
+good_acceleration = acceleration = POLE_ACCELERATION_RAW_VALUE >> 2
 
 while True: # double speed until failure
 
@@ -137,3 +139,5 @@ pmd.SetPositionErrorLimit(poleW.axis, 65535)
 pmd.ResetEventStatus(poleE.axis, PMDEventStatus.NONE)
 pmd.SetEventAction(poleE.axis, PMDEvent.MOTION_ERROR, old_poleE_motion_error_event_action)
 pmd.SetPositionErrorLimit(poleE.axis, 65535)
+
+print(f'Max speed is v = {steps_per_sec(good_velocity):9.6f}, a = {steps_per_sec(good_acceleration):9.6f}')

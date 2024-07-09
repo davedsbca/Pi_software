@@ -64,7 +64,7 @@ class Motor:
     ):
         self._pmd = pmd
         self.axis = axis
-        self._drive_current = drive_current
+        self.drive_current = drive_current
         self._hold_current = hold_current
         self._microstepping = microstepping
         motor_address_offset = 8 * axis.value
@@ -128,8 +128,8 @@ class Motor:
 
         :return: current physical step position of motor in full steps
         """
-        microstepping = self._microstepping
         position = self._pmd.GetActualPosition(self.axis)
+        microstepping = self._microstepping
         if microstepping == 1:
             return position
         if position % microstepping > microstepping // 2:
@@ -149,7 +149,7 @@ class Motor:
 
         :param position: target physical step position of motor in full steps
         """
-        self._set_current(self._drive_current)
+        self._set_current(self.drive_current)
         self._enable(True)
         axis = self.axis
         pmd = self._pmd
