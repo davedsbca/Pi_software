@@ -5,11 +5,12 @@ from unittest import TestCase
 from unittest.mock import Mock, MagicMock, patch
 
 from PY_Motion.pmd_types import PMDAxis, PMDActivityStatus, PMDEventStatus, PMDSignalStatus
-from m2 import M2, M2_CONFIG_FILE
-from pole import POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING, M2_HOMED_STATE_FILE
+from m2 import M2, M2_CONFIG_FILE, M2_HOMED_STATE_FILE
+from pole import POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING
 
 POLE_MM_PER_STEP = 1 / POLE_STEPS_PER_MM
-
+M2_PITCH_PER_STEP = 9.40989
+M2_ROLL_PER_STEP = 8.14922
 
 class MockM2Config:
     unpatched_open = open
@@ -46,27 +47,44 @@ class MockPoleHoming:
     def __init__(self):
         self.calls = [0, 0, 0]
 
-    def _signalStatus(self, axis: PMDAxis):
-        with open('/tmp/fuckyou.log', 'a') as log_file:
-            self.calls[axis.value] += 1
-            log_file.write(f'MockPoleHoming._signal_status: axis {axis.value}, call #{self.calls[axis.value]} returns ')
-            if self.calls[axis.value] == 2:
-                log_file.write('PMDSignalStatus.NEGATIVE_LIMIT\n')
-                return PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT)
-            if self.calls[axis.value] == 4:
-                log_file.write('PMDSignalStatus.POSITIVE_LIMIT\n')
-                return PMDSignalStatus(PMDSignalStatus.POSITIVE_LIMIT)
-            else:
-                log_file.write('PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT\n')
-                return PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+    def __call__(self, axis: PMDAxis):
+        self.calls[axis.value] += 1
+        if self.calls[axis.value] == 2:
+            return PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT)
+        if self.calls[axis.value] == 4:
+            return PMDSignalStatus(PMDSignalStatus.POSITIVE_LIMIT)
+        else:
+            return PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
     
-    def signalStatus(self):
-        return Mock(side_effect=self._signalStatus)
+
+class MockPolePositions:
+    def __init__(self, pole_position, poleL_position, poleR_position):
+        self._steps = round(pole_position * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
+        self._stepsL = round(poleL_position * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
+        self._stepsR = round(poleR_position * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
+
+    def __call__(self, axis: PMDAxis):
+        if axis.value == 0:
+            return  self._steps
+        if axis.value == 1:
+            return self._stepsL
+        else:
+            return self._stepsR
 
 
+class MockM2Position:
+    def __init__(self, focus, pitch, roll):
+        self._steps = round(POLE_STEPS_PER_MM * focus + 0.07085 * pitch) * POLE_MOTOR_MICROSTEPPING
+        self._stepsL = round(POLE_STEPS_PER_MM * focus - 0.03542 * pitch - 0.06136 * roll) * POLE_MOTOR_MICROSTEPPING
+        self._stepsR = round(POLE_STEPS_PER_MM * focus - 0.03542 * pitch + 0.06136 * roll) * POLE_MOTOR_MICROSTEPPING
 
-def MockPolePositions(*args):
-    return Mock(side_effect=[mm * POLE_STEPS_PER_MM * POLE_MOTOR_MICROSTEPPING for mm in args])
+    def __call__(self, axis: PMDAxis):
+        if axis.value == 0:
+            return  self._steps
+        if axis.value == 1:
+            return self._stepsL
+        else:
+            return self._stepsR
 
 
 def UnhomeM2():
@@ -80,10 +98,14 @@ class TestGetM2(TestCase):
         Test get_m2() gets the M2 stage
         """
 
-        m2 = M2.get_m2(MagicMock(), MagicMock())
-        assert m2._poleN._motor._microstepping == POLE_MOTOR_MICROSTEPPING
-        assert m2._poleW._motor._microstepping == POLE_MOTOR_MICROSTEPPING
-        assert m2._poleE._motor._microstepping == POLE_MOTOR_MICROSTEPPING
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition.return_value = 0
+        m2 = M2.get_m2(pmd, MagicMock())
+        assert m2._pole._motor._microstepping == POLE_MOTOR_MICROSTEPPING
+        assert m2._poleL._motor._microstepping == POLE_MOTOR_MICROSTEPPING
+        assert m2._poleR._motor._microstepping == POLE_MOTOR_MICROSTEPPING
 
 
 class TestGetConfig(TestCase):
@@ -130,15 +152,15 @@ class TestGetPosition(TestCase):
         pmd.lock = MagicMock()
         pmd.ReadIO.return_value = 0
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
-        pmd.GetActualPosition = MockPolePositions(3.0, 3.0, 3.0)
+        pmd.GetActualPosition = MockM2Position(3.0, 0.0, 0.0)
 
         with patch("builtins.open", MockM2Config().open) as mock_file:
             m2 = M2.get_m2(pmd, MagicMock())
 
         focus, pitch, roll, at_negative_limit, at_positive_limit = m2.get_position()
         assert abs(focus - 3.0) < POLE_MM_PER_STEP
-        assert abs(pitch - 0.0) < POLE_MM_PER_STEP
-        assert abs(roll - 0.0) < POLE_MM_PER_STEP
+        assert abs(pitch - 0.0) < M2_PITCH_PER_STEP
+        assert abs(roll - 0.0) < M2_ROLL_PER_STEP
         assert at_negative_limit is False
         assert at_positive_limit is False
 
@@ -152,15 +174,15 @@ class TestGetPosition(TestCase):
         pmd.lock = MagicMock()
         pmd.ReadIO.return_value = 0
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.POSITIVE_LIMIT)
-        pmd.GetActualPosition = MockPolePositions(-4.125, -4.125, -4.125)
+        pmd.GetActualPosition = MockM2Position(-4.125, 0.0, 0.0)
 
         with patch("builtins.open", MockM2Config().open) as mock_file:
             m2 = M2.get_m2(pmd, MagicMock())
 
         focus, pitch, roll, at_negative_limit, at_positive_limit = m2.get_position()
         assert abs(focus - -4.125) < POLE_MM_PER_STEP
-        assert abs(pitch - 0.0) < POLE_MM_PER_STEP
-        assert abs(roll - 0.0) < POLE_MM_PER_STEP
+        assert abs(pitch - 0.0) < M2_PITCH_PER_STEP
+        assert abs(roll - 0.0) < M2_ROLL_PER_STEP
         assert at_negative_limit is True
         assert at_positive_limit is False
 
@@ -174,15 +196,15 @@ class TestGetPosition(TestCase):
         pmd.lock = MagicMock()
         pmd.ReadIO.return_value = 0
         pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT)
-        pmd.GetActualPosition = MockPolePositions(4.25, 4.25, 4.25)
+        pmd.GetActualPosition = MockM2Position(4.25, 0.0, 0.0)
 
         with patch("builtins.open", MockM2Config().open) as mock_file:
             m2 = M2.get_m2(pmd, MagicMock())
 
         focus, pitch, roll, at_negative_limit, at_positive_limit = m2.get_position()
         assert abs(focus - 4.25) < POLE_MM_PER_STEP
-        assert abs(pitch - 0.0) < POLE_MM_PER_STEP
-        assert abs(roll - 0.0) < POLE_MM_PER_STEP
+        assert abs(pitch - 0.0) < M2_PITCH_PER_STEP
+        assert abs(roll - 0.0) < M2_ROLL_PER_STEP
         assert at_negative_limit is False
         assert at_positive_limit is True
 
@@ -194,14 +216,12 @@ class TestHome(TestCase):
         Test home() moves m2 stage to zero position
         """
 
-        # have the motion controller report the stage moves to the negative limit
-        # and is already done moving when asked to move
         pmd = Mock()
         pmd.lock = MagicMock()
         pmd.ReadIO.return_value = 0
         pmd.GetActualPosition.return_value = 0
         pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
-        pmd.GetSignalStatus = MockPoleHoming().signalStatus()
+        pmd.GetSignalStatus = MockPoleHoming()
         pmd.GetEventStatus.return_value = PMDEventStatus(PMDEventStatus.BREAKPOINT1)
 
         with patch("builtins.open", MockM2Config().open) as mock_file:
@@ -231,14 +251,12 @@ class TestHome(TestCase):
         Test home() returns False when already homing
         """
 
-        # have the motion controller report the stage moves to the negative limit
-        # and is already done moving when asked to move
         pmd = Mock()
         pmd.lock = MagicMock()
         pmd.ReadIO.return_value = 0
         pmd.GetActualPosition.return_value = 0
         pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
-        pmd.GetSignalStatus = MockPoleHoming().signalStatus()
+        pmd.GetSignalStatus = MockPoleHoming()
         pmd.GetEventStatus.return_value = PMDEventStatus(PMDEventStatus.BREAKPOINT1)
 
         with patch("builtins.open", MockM2Config().open) as mock_file:
@@ -255,6 +273,234 @@ class TestHome(TestCase):
         # wait for homing to complete
         while homing:
             homing = m2.get_moving()
+
+
+class TestChangeFocus(TestCase):
+
+    def test_changes_focus(self):
+        """
+        Test change_focus(focus) moves focus to specified position
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(2.5, 0.0, 0.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        assert m2.get_moving() is False
+        moving, _ = m2.change_focus(2.5)
+        assert moving is True
+
+        # wait for position change to complete
+        while moving:
+            moving = m2.get_moving()
+
+        assert abs(m2.get_focus() - 2.5) < POLE_MM_PER_STEP
+
+    def test_cant_change_focus_when_already_moving(self):
+        """
+        Test change_focus() returns False when the M2 stage is moving
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(2.5, 0.0, 0.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        assert m2.get_moving() is False
+        moving, _ = m2.change_focus(2.5)
+        assert moving is True
+        changing, msg = m2.change_focus(2.5)
+        assert changing is False
+        assert 'in motion' in msg
+
+        # wait for position change to complete
+        while moving:
+            moving = m2.get_moving()
+
+    def test_rejects_focus_moves_into_limits(self):
+        """
+        Test attempts to move focus into a limit fail
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(0.0, 0.0, 0.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NONE)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        moving, msg = m2.change_focus(1.0)
+        assert moving is False
+        assert 'move into positive limit' in msg
+        moving, msg = m2.change_focus(-1.0)
+        assert moving is False
+        assert 'move into negative limit' in msg
+
+
+class TestChangePitch(TestCase):
+
+    def test_changes_pitch(self):
+        """
+        Test change_pitch(pitch) adjusts pitch to specified position
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(0.0, 10000.0, 0.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        assert m2.get_moving() is False
+        moving, _ = m2.change_pitch(10000.0)
+        assert moving is True
+
+        # wait for position change to complete
+        while moving:
+            moving = m2.get_moving()
+
+        assert abs(m2.get_pitch() - 10000.0) < M2_PITCH_PER_STEP
+
+    def test_cant_change_pitch_when_already_moving(self):
+        """
+        Test change_pitch() returns False when the M2 stage is moving
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(0.0, 10000.0, 0.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        assert m2.get_moving() is False
+        moving, _ = m2.change_pitch(10000.0)
+        assert moving is True
+        changing, msg = m2.change_pitch(10000.0)
+        assert changing is False
+        assert 'in motion' in msg
+
+        # wait for position change to complete
+        while moving:
+            moving = m2.get_moving()
+
+    def test_rejects_pitch_moves_into_limits(self):
+        """
+        Test attempts to adjust pitch into a limit fail
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(0.0, 0.0, 0.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NONE)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        moving, msg = m2.change_pitch(10000.0)
+        assert moving is False
+        assert 'move into positive limit' in msg
+        moving, msg = m2.change_pitch(-10000.0)
+        assert moving is False
+        assert 'move into negative limit' in msg
+
+
+class TestChangeRoll(TestCase):
+
+    def test_changes_roll(self):
+        """
+        Test change_roll(roll) adjusts roll to specified position
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(0.0, 0.0, 10000.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        assert m2.get_moving() is False
+        moving, _ = m2.change_roll(10000.0)
+        assert moving is True
+
+        # wait for position change to complete
+        while moving:
+            moving = m2.get_moving()
+
+        assert abs(m2.get_roll() - 10000.0) < M2_ROLL_PER_STEP
+
+    def test_cant_change_roll_when_already_moving(self):
+        """
+        Test change_roll() returns False when the M2 stage is moving
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(0.0, 0.0, 10000.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NEGATIVE_LIMIT | PMDSignalStatus.POSITIVE_LIMIT)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        assert m2.get_moving() is False
+        moving, _ = m2.change_roll(10000.0)
+        assert moving is True
+        changing, msg = m2.change_roll(10000.0)
+        assert changing is False
+        assert 'in motion' in msg
+
+        # wait for position change to complete
+        while moving:
+            moving = m2.get_moving()
+
+    def test_rejects_roll_moves_into_limits(self):
+        """
+        Test attempts to adjust roll into a limit fail
+        """
+
+        pmd = Mock()
+        pmd.lock = MagicMock()
+        pmd.ReadIO.return_value = 0
+        pmd.GetActualPosition = MockM2Position(0.0, 0.0, 0.0)
+        pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
+        pmd.GetSignalStatus.return_value = PMDSignalStatus(PMDSignalStatus.NONE)
+
+        with patch("builtins.open", MockM2Config().open) as mock_file:
+            m2 = M2.get_m2(pmd, MagicMock())
+
+        moving, msg = m2.change_roll(10000.0)
+        assert moving is False
+        assert 'move into negative limit' in msg
+        moving, msg = m2.change_roll(-10000.0)
+        assert moving is False
+        assert 'move into positive limit' in msg
 
 
 class TestStop(TestCase):

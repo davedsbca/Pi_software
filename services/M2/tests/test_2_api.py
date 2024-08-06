@@ -168,7 +168,7 @@ class TestM2API(TestCase):
             m2 = self.app.get('/m2/moving').json['m2']
         assert self.app.get('/m2/focus').json['m2']['focus'] == 0.0
 
-    def test_stops_focus_change(self):
+    def test_stops_position_change(self):
         response = self.app.put('/m2/focus', json={'m2': {'focus': 2.7}})
         assert response.status_code == 200
         assert self.app.get('/m2/moving').json['m2']['moving'] is True

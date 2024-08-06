@@ -114,8 +114,8 @@ class Motor:
         config = pmd.ReadIO(address)
         config = config & ~MOTOR_CONFIG_DISABLE_BIT if enable else config | MOTOR_CONFIG_DISABLE_BIT
         pmd.WriteIO(address, config)
-        if enable:
-            time.sleep(MOTOR_ENABLE_TIME_SECS) # minimum time required to allow motor to fully energize
+#       if enable:
+#           time.sleep(MOTOR_ENABLE_TIME_SECS) # minimum time required to allow motor to fully energize
 
     def enable_encoder(self) -> None:
         self._pmd.WriteIO(MOTOR_ENCODER_IO_BASE_ADDR + 8 * self.axis.value, 0)
@@ -143,7 +143,6 @@ class Motor:
         """
         self._pmd.SetActualPosition(self.axis, round(position * self._microstepping))
 
-
     def move_to_position(self, position: int) -> None:
         """Moves motor to the specified full step position
 
@@ -154,7 +153,6 @@ class Motor:
         axis = self.axis
         pmd = self._pmd
         pmd.SetPosition(axis, position * self._microstepping)
-        pmd.Update(axis)
 
     def hold_position(self) -> None:
         """Applies hold_current to motor or disables power to motor as appropriate

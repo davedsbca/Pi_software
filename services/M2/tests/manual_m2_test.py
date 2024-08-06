@@ -4,7 +4,7 @@ import random
 import requests
 import time
 
-POLE_LENGTH_MM = 50.0
+POLE_LENGTH_MM = 9.0
 ERROR_THRESHOLD = 0.2
 limit_trials = positioning_trials = 100
 
@@ -48,11 +48,11 @@ status = http_get('status')
 print(f"Connected to {hostname}, software version {status['software']}")
 
 nsum = 0
-nmin = POLE_LENGTH_MM
-nmax = -POLE_LENGTH_MM
+nmin = POLE_LENGTH_MM / 2
+nmax = -POLE_LENGTH_MM / 2
 psum = 0
-pmin = POLE_LENGTH_MM
-pmax = -POLE_LENGTH_MM
+pmin = POLE_LENGTH_MM / 2
+pmax = -POLE_LENGTH_MM / 2
 
 print(f'Beginning {limit_trials} trials of limit position reporting')
 trial = 0
@@ -69,7 +69,7 @@ while limit_trials > 0:
     
     # move to the negative limit
     report(f'  trial #{trial}: moving to negative limit...')
-    http_put('m2/focus', {'m2': {'focus': -POLE_LENGTH_MM}})
+    http_put('m2/focus', {'m2': {'focus': -POLE_LENGTH_MM / 2}})
     moving = True
     while moving:
         time.sleep(1.0)
@@ -83,7 +83,7 @@ while limit_trials > 0:
     
     # move to the postive limit
     report(f'  trial #{trial}: moving to positive limit...')
-    http_put('m2/focus', {'m2': {'focus': POLE_LENGTH_MM}})
+    http_put('m2/focus', {'m2': {'focus': POLE_LENGTH_MM / 2}})
     moving = True
     while moving:
         time.sleep(1.0)

@@ -536,7 +536,7 @@ def m2_pole_position():
         pole_dict = m2_dict['pole']
         if not isinstance(pole_dict, dict):
             return is_not_object('pole')
-        if 'positon' not in pole_dict:
+        if 'position' not in pole_dict:
             return float_not_found('position')
         position = pole_dict['position']
         if isinstance(position, int):
@@ -602,7 +602,7 @@ def m2_pole_left_position():
         pole_dict = m2_dict['pole_left']
         if not isinstance(pole_dict, dict):
             return is_not_object('pole_left')
-        if 'positon' not in pole_dict:
+        if 'position' not in pole_dict:
             return float_not_found('position')
         position = pole_dict['position']
         if isinstance(position, int):
@@ -668,7 +668,7 @@ def m2_pole_right_position():
         pole_dict = m2_dict['pole_right']
         if not isinstance(pole_dict, dict):
             return is_not_object('pole_right')
-        if 'positon' not in pole_dict:
+        if 'position' not in pole_dict:
             return float_not_found('position')
         position = pole_dict['position']
         if isinstance(position, int):

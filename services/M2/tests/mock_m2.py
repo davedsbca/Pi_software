@@ -146,45 +146,45 @@ class M2:
         if self._moving:
             return False, 'M2 stage is currently in motion'
         pitch = 9.40989 * (self._pole - 0.5 * self._pole_left - 0.5 * self._pole_right)
-        delta = arcsecs - pitch
-        deltaN = round(0.07085 * delta)
-        deltaW = deltaE = round(-0.03542 * delta)
-        if self._pole <= -POLE_LIMIT and deltaN < 0:
+        pitch_delta = arcsecs - pitch
+        delta = round(0.07085 * pitch_delta)
+        deltaL = deltaR = round(-0.03542 * pitch_delta)
+        if self._pole <= -POLE_LIMIT and delta < 0:
             return False, 'attempt to move into negative limit'
-        if self._pole >= POLE_LIMIT and deltaN > 0:
+        if self._pole >= POLE_LIMIT and delta > 0:
             return False, 'attempt to move into positive limit'
-        if self._pole_left <= -POLE_LIMIT and deltaW < 0:
+        if self._pole_left <= -POLE_LIMIT and deltaL < 0:
             return False, 'attempt to move into negative limit'
-        if self._pole_left >= POLE_LIMIT and deltaW > 0:
+        if self._pole_left >= POLE_LIMIT and deltaL > 0:
             return False, 'attempt to move into positive limit'
-        if self._pole_right <= -POLE_LIMIT and deltaE < 0:
+        if self._pole_right <= -POLE_LIMIT and deltaR < 0:
             return False, 'attempt to move into negative limit'
-        if self._pole_right >= POLE_LIMIT and deltaE > 0:
+        if self._pole_right >= POLE_LIMIT and deltaR > 0:
             return False, 'attempt to move into positive limit'
         self._moving = MOVING_COUNT
-        self._pole += deltaN
-        self._pole_left += deltaW
-        self._pole_right += deltaE
+        self._pole += delta
+        self._pole_left += deltaL
+        self._pole_right += deltaR
         return True, ''
 
     def change_roll(self, arcsecs):
         if self._moving:
             return False, 'M2 stage is currently in motion'
         roll = 8.14922 * (self._pole_left - self._pole_right)
-        delta = arcsecs - roll
-        deltaW = round(0.06136 * delta)
-        deltaE = round(-0.06136 * delta)
-        if self._pole_left <= -POLE_LIMIT and deltaW < 0:
+        roll_delta = arcsecs - roll
+        deltaL = round(0.06136 * roll_delta)
+        deltaW = round(-0.06136 * roll_delta)
+        if self._pole_left <= -POLE_LIMIT and deltaL < 0:
             return False, 'attempt to move into negative limit'
-        if self._pole_left >= POLE_LIMIT and deltaW > 0:
+        if self._pole_left >= POLE_LIMIT and deltaL > 0:
             return False, 'attempt to move into positive limit'
-        if self._pole_right <= -POLE_LIMIT and deltaE < 0:
+        if self._pole_right <= -POLE_LIMIT and deltaW < 0:
             return False, 'attempt to move into negative limit'
-        if self._pole_right >= POLE_LIMIT and deltaE > 0:
+        if self._pole_right >= POLE_LIMIT and deltaW > 0:
             return False, 'attempt to move into positive limit'
         self._moving = MOVING_COUNT
-        self._pole_left += deltaW
-        self._pole_right += deltaE
+        self._pole_left += deltaL
+        self._pole_right += deltaW
         return True, ''
 
     def stop(self):

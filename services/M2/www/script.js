@@ -105,7 +105,6 @@ $(document).ready(function() {
   const $poleRightPosition = $('td.pole_pos', $poleRightTable)
   const $poleRightMoveToPos = $('td.pole_goto', $poleRightTable);
 
-/*
   const m2URL = serviceURL + '/m2/position';
   const m2PoleLimitsURL = serviceURL + '/m2/pole-limits';
   const $m2ErrMsg = $('table#M2 td.m2_err_msg');
@@ -270,8 +269,8 @@ $(document).ready(function() {
     });
   }
 
-  $('button#focus_home', $focusTable).click(function() {
-    homeFocus();
+  $('button#m2_home', $m2PositionTable).click(function() {
+    homeM2();
   });
 
   const m2TempsURL = serviceURL + '/m2/temperatures';
@@ -283,8 +282,8 @@ $(document).ready(function() {
       $tempIR2.html(formatToFixed3(m2.ir2_degc));
       $tempIR3.html(formatToFixed3(m2.ir3_degc));
       $tempMotherboard.html(formatToFixed3(m2.board_degc));
-      $tempOTATrussNode.html(formatToFixed3(m2.ots_truss_node_degc));
-      $tempOTAMidTrussAir.html(formatToFixed3(m2.ots_mid_truss_degc));
+      $tempOTATrussNode.html(formatToFixed3(m2.ota_truss_node_degc));
+      $tempOTAMidTrussAir.html(formatToFixed3(m2.ota_mid_truss_degc));
     });
   }
 
@@ -399,8 +398,6 @@ $(document).ready(function() {
     setPoleRightPosition();
   });
 
-*/
-
   refreshStatus();
 
   $.getJSON(serviceURL + '/m2/config', function(data) {
@@ -425,9 +422,8 @@ $(document).ready(function() {
     $('td.pole_off', $poleRightTable).html(formatToFixed3(pole_right.mechanical_zero_offset));
   });
 
-/*
   refreshTemperatures();
   refreshFan();
   refreshPosition();
-*/
+
 });

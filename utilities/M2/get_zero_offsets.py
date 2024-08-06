@@ -4,7 +4,7 @@ import time
 from PY_Motion.pmd_types import *
 
 from m2 import M2, M2_CONFIG_FILE
-from pole import POLE_LENGTH_MM, POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING
+from pole import POLE_LENGTH_MM, POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING, POLE_MOTOR_STOP_TIME_SECS, POLE_MOTOR_SETTLE_TIME_SECS
 POLE_POSITION_ERROR_LIMIT_STEPS = 10
 
 def show_usage():
@@ -16,120 +16,137 @@ if len(sys.argv) != 1:
 
 m2 = M2()
 pmd = m2._pmd
-poleN, poleW, poleE = m2.get_poles()
-poleN.mechanical_zero_offset = 0
-poleW.mechanical_zero_offset = 0
-poleE.mechanical_zero_offset = 0
+poles = pole, poleL, poleR = m2.get_poles()
+axes = pole.axis, poleL.axis, poleR.axis
+
+def wait_for_motion_complete():
+    pmd.MultiUpdate(PMDAxisMask.AXIS1 | PMDAxisMask.AXIS2 | PMDAxisMask.AXIS3)
+    for axis in axes:
+        status = pmd.GetActivityStatus(axis)
+        while status.in_motion:
+            time.sleep(0.1)
+            status = pmd.GetActivityStatus(axis)
+    time.sleep(POLE_MOTOR_STOP_TIME_SECS)
+    for pole in poles:
+        pole.hold_position()
+    time.sleep(POLE_MOTOR_SETTLE_TIME_SECS)
+
+pole.mechanical_zero_offset = 0
+poleL.mechanical_zero_offset = 0
+poleR.mechanical_zero_offset = 0
 m2.home()
 limits = m2.get_pole_limits()
-print(f'Pole  Positive Limit  Negative Limit          Length')
-print(f'   N  {limits[1]:14.3f}  {limits[0]:14.3f}  {limits[1]-limits[0]:14.3f}')
-print(f'   W  {limits[3]:14.3f}  {limits[2]:14.3f}  {limits[3]-limits[2]:14.3f}')
-print(f'   E  {limits[5]:14.3f}  {limits[4]:14.3f}  {limits[5]-limits[4]:14.3f}')
+print(f'            Positive Limit  Negative Limit          Length')
+print(f'pole        {limits[1]:14.3f}  {limits[0]:14.3f}  {limits[1]-limits[0]:14.3f}')
+print(f'pole_left   {limits[3]:14.3f}  {limits[2]:14.3f}  {limits[3]-limits[2]:14.3f}')
+print(f'pole_right  {limits[5]:14.3f}  {limits[4]:14.3f}  {limits[5]-limits[4]:14.3f}')
 
-pmd.SetEventAction(poleN.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
-old_poleN_motion_error_event_action = pmd.GetEventAction(poleN.axis, PMDEvent.MOTION_ERROR)
-pmd.SetEventAction(poleN.axis, PMDEvent.MOTION_ERROR, PMDAction.ABRUPT_STOP)
-pmd.SetPositionErrorLimit(poleN.axis, POLE_POSITION_ERROR_LIMIT_STEPS * POLE_MOTOR_MICROSTEPPING)
-pmd.SetEventAction(poleW.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
-old_poleW_motion_error_event_action = pmd.GetEventAction(poleN.axis, PMDEvent.MOTION_ERROR)
-pmd.SetEventAction(poleW.axis, PMDEvent.MOTION_ERROR, PMDAction.ABRUPT_STOP)
-pmd.SetPositionErrorLimit(poleW.axis, POLE_POSITION_ERROR_LIMIT_STEPS * POLE_MOTOR_MICROSTEPPING)
-pmd.SetEventAction(poleE.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
-old_poleE_motion_error_event_action = pmd.GetEventAction(poleN.axis, PMDEvent.MOTION_ERROR)
-pmd.SetEventAction(poleE.axis, PMDEvent.MOTION_ERROR, PMDAction.ABRUPT_STOP)
-pmd.SetPositionErrorLimit(poleE.axis, POLE_POSITION_ERROR_LIMIT_STEPS * POLE_MOTOR_MICROSTEPPING)
+pmd.SetEventAction(pole.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
+old_pole_motion_error_event_action = pmd.GetEventAction(pole.axis, PMDEvent.MOTION_ERROR)
+pmd.SetEventAction(pole.axis, PMDEvent.MOTION_ERROR, PMDAction.ABRUPT_STOP)
+pmd.SetPositionErrorLimit(pole.axis, POLE_POSITION_ERROR_LIMIT_STEPS * POLE_MOTOR_MICROSTEPPING)
+pmd.SetEventAction(poleL.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
+old_poleL_motion_error_event_action = pmd.GetEventAction(poleL.axis, PMDEvent.MOTION_ERROR)
+pmd.SetEventAction(poleL.axis, PMDEvent.MOTION_ERROR, PMDAction.ABRUPT_STOP)
+pmd.SetPositionErrorLimit(poleL.axis, POLE_POSITION_ERROR_LIMIT_STEPS * POLE_MOTOR_MICROSTEPPING)
+pmd.SetEventAction(poleR.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.NONE)
+old_poleR_motion_error_event_action = pmd.GetEventAction(poleR.axis, PMDEvent.MOTION_ERROR)
+pmd.SetEventAction(poleR.axis, PMDEvent.MOTION_ERROR, PMDAction.ABRUPT_STOP)
+pmd.SetPositionErrorLimit(poleR.axis, POLE_POSITION_ERROR_LIMIT_STEPS * POLE_MOTOR_MICROSTEPPING)
 
 positive_limit = round(POLE_LENGTH_MM * POLE_STEPS_PER_MM)
-poleN.change_position(positive_limit)
-poleW.change_position(positive_limit)
-poleE.change_position(positive_limit)
-while poleN.is_moving or poleW.is_moving or poleE.is_moving:
-    time.sleep(0.1)
+pole.change_position(positive_limit)
+poleL.change_position(positive_limit)
+poleR.change_position(positive_limit)
+wait_for_motion_complete()
 
 print('\nIndex Offsets')
-print(f'      pole: {poleN.position / POLE_STEPS_PER_MM:.3f}')
-print(f' pole_left: {poleW.position / POLE_STEPS_PER_MM:.3f}')
-print(f'pole_right: {poleE.position / POLE_STEPS_PER_MM:.3f}')
+print(f'      pole: {pole.position} ({pole.position / POLE_STEPS_PER_MM:.3f})')
+print(f' pole_left: {poleL.position} ({poleL.position / POLE_STEPS_PER_MM:.3f})')
+print(f'pole_right: {poleR.position} ({poleR.position / POLE_STEPS_PER_MM:.3f})')
 
 offset = round(4 * POLE_STEPS_PER_MM)
-poleN.mechanical_zero_offset = poleN.position - offset
-poleW.mechanical_zero_offset = poleW.position - offset
-poleE.mechanical_zero_offset = poleE.position - offset
+pole.mechanical_zero_offset = pole.position - offset
+poleL.mechanical_zero_offset = poleL.position - offset
+poleR.mechanical_zero_offset = poleR.position - offset
 print('\nMechanical Zero Offsets')
-print(f'      pole: {poleN.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f}')
-print(f' pole_left: {poleW.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f}')
-print(f'pole_right: {poleE.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f}\n')
+print(f'      pole: {pole.mechanical_zero_offset} ({pole.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f})')
+print(f' pole_left: {poleL.mechanical_zero_offset} ({poleL.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f})')
+print(f'pole_right: {poleR.mechanical_zero_offset} ({poleR.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f})\n')
 
 try:
     with open(M2_CONFIG_FILE, 'rb') as config_file:
         config = json.load(config_file)['m2']
     fan_volts = 10 if int(config['fan_volts']) == 10 else 5
-    pole_N_motor_drive_current_amps = float(config['pole']['motor_drive_current'])
-    pole_N_motor_hold_current_amps = float(config['pole']['motor_hold_current'])
-    pole_W_motor_drive_current_amps = float(config['pole_left']['motor_drive_current'])
-    pole_W_motor_hold_current_amps = float(config['pole_left']['motor_hold_current'])
-    pole_E_motor_drive_current_amps = float(config['pole_right']['motor_drive_current'])
-    pole_E_motor_hold_current_amps = float(config['pole_right']['motor_hold_current'])
+    pole_motor_drive_current_amps = float(config['pole']['motor_drive_current'])
+    pole_motor_hold_current_amps = float(config['pole']['motor_hold_current'])
+    poleL_motor_drive_current_amps = float(config['pole_left']['motor_drive_current'])
+    poleL_motor_hold_current_amps = float(config['pole_left']['motor_hold_current'])
+    poleR_motor_drive_current_amps = float(config['pole_right']['motor_drive_current'])
+    poleR_motor_hold_current_amps = float(config['pole_right']['motor_hold_current'])
 except FileNotFoundError:
-    pole_N_motor_drive_current_amps = pole_W_motor_drive_current_amps = pole_E_motor_drive_current_amps = 1.0
-    pole_N_motor_hold_current_amps = pole_W_motor_hold_current_amps = pole_E_motor_hold_current_amps = 0.1
+    pole_motor_drive_current_amps = poleL_motor_drive_current_amps = poleR_motor_drive_current_amps = 1.0
+    pole_motor_hold_current_amps = poleL_motor_hold_current_amps = poleR_motor_hold_current_amps = 0.1
 with open(M2_CONFIG_FILE, 'w') as config_file:
     config_file.write(json.dumps(
         {'m2': {
             'fan_volts': fan_volts,
             'pole': {
-                'motor_drive_current': pole_N_motor_drive_current_amps,
-                'motor_hold_current': pole_N_motor_hold_current_amps,
-                'mechanical_zero_offset': round(poleN.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
+                'motor_drive_current': pole_motor_drive_current_amps,
+                'motor_hold_current': pole_motor_hold_current_amps,
+                'mechanical_zero_offset': round(pole.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
             },
             'pole_left': {
-                'motor_drive_current': pole_W_motor_drive_current_amps,
-                'motor_hold_current': pole_W_motor_hold_current_amps,
-                'mechanical_zero_offset': round(poleW.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
+                'motor_drive_current': poleL_motor_drive_current_amps,
+                'motor_hold_current': poleL_motor_hold_current_amps,
+                'mechanical_zero_offset': round(poleL.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
             },
             'pole_right': {
-                'motor_drive_current': pole_E_motor_drive_current_amps,
-                'motor_hold_current': pole_E_motor_hold_current_amps,
-                'mechanical_zero_offset': round(poleE.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
+                'motor_drive_current': poleR_motor_drive_current_amps,
+                'motor_hold_current': poleR_motor_hold_current_amps,
+                'mechanical_zero_offset': round(poleR.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
+            },
+            'software_limits': {
+                'negative_limit': -4.5,
+                'positive_limit': 4.5,
+                'maximum_tilt': 14240.0
             }
         }}, indent = 4
     ))
 
-pmd.ClearPositionError(poleN.axis)
-pmd.Update(poleN.axis)
-pmd.ClearPositionError(poleW.axis)
-pmd.Update(poleW.axis)
-pmd.ClearPositionError(poleE.axis)
-pmd.Update(poleE.axis)
-poleN.change_position(poleN.mechanical_zero_offset)
-poleW.change_position(poleW.mechanical_zero_offset)
-poleE.change_position(poleE.mechanical_zero_offset)
-while poleN.is_moving or poleW.is_moving or poleE.is_moving:
-    time.sleep(0.1)
+pmd.ClearPositionError(pole.axis)
+pmd.Update(pole.axis)
+pmd.ClearPositionError(poleL.axis)
+pmd.Update(poleL.axis)
+pmd.ClearPositionError(poleR.axis)
+pmd.Update(poleR.axis)
+pole.change_position(pole.mechanical_zero_offset)
+poleL.change_position(poleL.mechanical_zero_offset)
+poleR.change_position(poleR.mechanical_zero_offset)
+wait_for_motion_complete()
 
-pmd.ResetEventStatus(poleN.axis, PMDEventStatus.NONE)
-pmd.SetEventAction(poleN.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.ABRUPT_STOP)
-pmd.SetEventAction(poleN.axis, PMDEvent.MOTION_ERROR, old_poleN_motion_error_event_action)
-pmd.SetPositionErrorLimit(poleN.axis, 65535)
-pmd.ResetEventStatus(poleW.axis, PMDEventStatus.NONE)
-pmd.SetEventAction(poleW.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.ABRUPT_STOP)
-pmd.SetEventAction(poleW.axis, PMDEvent.MOTION_ERROR, old_poleW_motion_error_event_action)
-pmd.SetPositionErrorLimit(poleW.axis, 65535)
-pmd.ResetEventStatus(poleE.axis, PMDEventStatus.NONE)
-pmd.SetEventAction(poleE.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.ABRUPT_STOP)
-pmd.SetEventAction(poleE.axis, PMDEvent.MOTION_ERROR, old_poleE_motion_error_event_action)
-pmd.SetPositionErrorLimit(poleE.axis, 65535)
+pmd.ResetEventStatus(pole.axis, PMDEventStatus.NONE)
+pmd.SetEventAction(pole.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.ABRUPT_STOP)
+pmd.SetEventAction(pole.axis, PMDEvent.MOTION_ERROR, old_pole_motion_error_event_action)
+pmd.SetPositionErrorLimit(pole.axis, 65535)
+pmd.ResetEventStatus(poleL.axis, PMDEventStatus.NONE)
+pmd.SetEventAction(poleL.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.ABRUPT_STOP)
+pmd.SetEventAction(poleL.axis, PMDEvent.MOTION_ERROR, old_poleL_motion_error_event_action)
+pmd.SetPositionErrorLimit(poleL.axis, 65535)
+pmd.ResetEventStatus(poleR.axis, PMDEventStatus.NONE)
+pmd.SetEventAction(poleR.axis, PMDEvent.POSITIVE_LIMIT, PMDAction.ABRUPT_STOP)
+pmd.SetEventAction(poleR.axis, PMDEvent.MOTION_ERROR, old_poleR_motion_error_event_action)
+pmd.SetPositionErrorLimit(poleR.axis, 65535)
 
 m2.home()
 limits = m2.get_pole_limits()
-print(f'Pole  Positive Limit  Negative Limit          Length')
-print(f'   N  {limits[1]:14.3f}  {limits[0]:14.3f}  {limits[1]-limits[0]:14.3f}')
-print(f'   W  {limits[3]:14.3f}  {limits[2]:14.3f}  {limits[3]-limits[2]:14.3f}')
-print(f'   E  {limits[5]:14.3f}  {limits[4]:14.3f}  {limits[5]-limits[4]:14.3f}')
-print(f'pole = {poleN.position  / POLE_STEPS_PER_MM:.3f}')
-print(f'pole_left = {poleW.position  / POLE_STEPS_PER_MM:.3f}')
-print(f'pole_right = {poleE.position  / POLE_STEPS_PER_MM:.3f}')
+print(f'            Positive Limit  Negative Limit          Length')
+print(f'pole        {limits[1]:14.3f}  {limits[0]:14.3f}  {limits[1]-limits[0]:14.3f}')
+print(f'pole_left   {limits[3]:14.3f}  {limits[2]:14.3f}  {limits[3]-limits[2]:14.3f}')
+print(f'pole_right  {limits[5]:14.3f}  {limits[4]:14.3f}  {limits[5]-limits[4]:14.3f}')
+print(f'\npole = {pole.position} ({pole.position  / POLE_STEPS_PER_MM:.3f})')
+print(f'pole_left = {poleL.position} ({poleL.position  / POLE_STEPS_PER_MM:.3f})')
+print(f'pole_right = {poleR.position } ({poleR.position  / POLE_STEPS_PER_MM:.3f})')
 focus, pitch, roll, at_negative_limit, at_positive_limit = m2.get_position()
 print(f'focus = {focus:.5f}')
 print(f'pitch = {pitch:.5f}')
