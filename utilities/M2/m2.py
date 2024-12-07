@@ -1,6 +1,8 @@
 from __future__ import annotations
 import json
 from pathlib import Path
+import subprocess
+import sys
 import time
 import typing
 
@@ -25,6 +27,10 @@ class M2:
     """Represents the M2 focus/tilt stage
     """
     def __init__(self):
+        if subprocess.call(['systemctl', 'is-active', '--quiet', 'lco-webapi']) == 0:
+            print("\nSorry, you can't run this utility while the lco-webapi service is running!")
+            print("Do 'sudo systemctl stop lco-webapi' first.\n")
+            sys.exit()
         pmd = self._pmd = PMDAxisInterface()
         pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
         try:

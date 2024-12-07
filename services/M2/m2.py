@@ -25,7 +25,8 @@ DAC_GAIN_2X = 0b10000000
 # constants, user configurable
 M2_CONFIG_FILE = '/lco/etc/m2.conf'
 M2_FAN_LEVEL_FILE = '/lco/state/fan_level'
-M2_HOMED_STATE_FILE = '/lco/state/homed'
+M2_HOMED_STATE_DIRECTORY = '/tmp/lco/state'
+M2_HOMED_STATE_FILE = M2_HOMED_STATE_DIRECTORY + '/homed'
 M2_FOCUS_TOLERANCE = 0.008
 M2_TILT_TOLERANCE = 19.0
 
@@ -158,6 +159,7 @@ class M2:
         self._focus = (self._pole.position + self._poleL.position + self._poleR.position) / (3 * POLE_STEPS_PER_MM)
         self._pitch = 9.40989 * (self._pole.position - 0.5 * self._poleL.position - 0.5 * self._poleR.position)
         self._roll = 8.14922 * (self._poleR.position - self._poleL.position)
+        Path(M2_HOMED_STATE_DIRECTORY).mkdir(parents=True, exist_ok=True)
         # Restore fan level
         try:
             with open(M2_FAN_LEVEL_FILE, 'r') as state_file:

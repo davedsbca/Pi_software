@@ -39,11 +39,12 @@ def microsteps_from_register_value(register_value: int) -> int:
 
 def get_microstep_setting(pmd: PMDAxisInterface, motor: int) -> int:
     register_value = pmd.ReadIO(MOTOR_CONTROL_IO_BASE_ADDR + motor * 8)
-    return microsteps_from_register_value(register_value)
+    return microsteps_from_register_value(register_value & 0x000F)
 
 
 def set_microstep_setting(pmd: PMDAxisInterface, motor: int, microsteps: int) -> None:
-    register_value = microstep_to_register_value_map[microsteps]
+    register_value = pmd.ReadIO(MOTOR_CONTROL_IO_BASE_ADDR + motor * 8)
+    register_value = (register_value & 0xFFF0) | microstep_to_register_value_map[microsteps]
     pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + motor * 8, register_value)
 
 
