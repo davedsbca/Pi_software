@@ -140,16 +140,21 @@ class M2:
         pmd.SetBreakpoint(poleR.axis, PMDBreakpoint.BREAKPOINT1, poleL.axis, PMDAction.NONE, PMDTrigger.NONE)
         # move poles to positive limits
         pole.position = poleL.position = poleR.position = 0
+        moving = False
         if not pole.at_positive_limit:
             print('moving pole to positive limit')
             pole.change_position(POLE_LENGTH_STEPS)
+            moving = True
         if not poleL.at_positive_limit:
             print('moving pole_left to positive limit')
             poleL.change_position(POLE_LENGTH_STEPS)
+            moving = True
         if not poleR.at_positive_limit:
             print('moving pole_right to positive limit')
             poleR.change_position(POLE_LENGTH_STEPS)
-        self._wait_for_motion_complete()
+            moving = True
+        if moving:
+            self._wait_for_motion_complete()
         failed = False
         if not pole.at_positive_limit:
             print('pole failed to reach positive limit')

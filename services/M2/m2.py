@@ -159,7 +159,10 @@ class M2:
         self._focus = (self._pole.position + self._poleL.position + self._poleR.position) / (3 * POLE_STEPS_PER_MM)
         self._pitch = 9.40989 * (self._pole.position - 0.5 * self._poleL.position - 0.5 * self._poleR.position)
         self._roll = 8.14922 * (self._poleR.position - self._poleL.position)
-        Path(M2_HOMED_STATE_DIRECTORY).mkdir(parents=True, exist_ok=True)
+        if Path(M2_HOMED_STATE_FILE).exists():
+            self._restore_pole_limits()
+        else:
+            Path(M2_HOMED_STATE_DIRECTORY).mkdir(parents=True, exist_ok=True)
         # Restore fan level
         try:
             with open(M2_FAN_LEVEL_FILE, 'r') as state_file:
@@ -204,6 +207,38 @@ class M2:
         log.debug(f'Thread {self._motion_thread.name} complete')
         for pole in self._poles:
             pole.shutdown()
+
+    def _restore_pole_limits(self) -> None:
+        pole, poleL, poleR = self._poles
+        with open(M2_HOMED_STATE_FILE, 'rb') as homed_file:
+            poles = json.load(homed_file)['m2']
+        pole.negative_limit = float(poles['pole']['negative_limit'])
+        pole.positive_limit = float(poles['pole']['positive_limit'])
+        poleL.negative_limit = float(poles['pole_left']['negative_limit'])
+        poleL.positive_limit = float(poles['pole_left']['positive_limit'])
+        poleR.negative_limit = float(poles['pole_right']['negative_limit'])
+        poleR.positive_limit = float(poles['pole_right']['positive_limit'])
+
+    def _save_pole_limits(self) -> None:
+        pole, poleL, poleR = self._poles
+        with open(M2_HOMED_STATE_FILE, 'w') as homed_file:
+            homed_file.write(json.dumps(
+                {'m2': {
+                    'pole': {
+                        'negative_limit': pole.negative_limit,
+                        'positive_limit': pole.positive_limit
+                    },
+                    'pole_left': {
+                        'negative_limit': poleL.negative_limit,
+                        'positive_limit': poleL.positive_limit
+
+                    },
+                    'pole_right': {
+                        'negative_limit': poleR.negative_limit,
+                        'positive_limit': poleR.positive_limit
+                    },
+                }}, indent = 4
+            ))
 
     def _wait_for_motion_complete(self) -> None:
         """Commands motors to begin moving, polls motion controller until commanded move
@@ -387,8 +422,7 @@ class M2:
                 poleR.positive_limit -= poleR.position
                 pole.position = poleL.position = poleR.position = 0
         self._focus = self._pitch = self._roll = 0.0
-        with open(M2_HOMED_STATE_FILE, 'w') as homed_file:
-            homed_file.write('homed')
+        self._save_pole_limits()
         log.info('M2 stage homing complete')
         
     def _change_position(self, focus: float, pitch: float, roll: float) -> None:
