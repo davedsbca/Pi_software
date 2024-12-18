@@ -136,7 +136,7 @@ while trials > 0:
     if at != move_to:
         if at == -1:
             print(f'\n  [X] wheel stopped in unknown position moving to position {move_to}')
-        elif at >= 0 and at[i] < positions:
+        elif at >= 0 and at < positions:
             print(f'\n  [X] wheel stopped at position {at} moving to position {move_to}')
         else:
             print(f'\n  [X] wheel reading bad position value: {decode_position_error_value(at)}')
