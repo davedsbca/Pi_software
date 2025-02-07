@@ -37,18 +37,16 @@ def http_put(url, body):
         sys.exit()
     return json.loads(response.text)
 
+AGU_POSITION_VALUES = {0b0000: -1, 0b0001: 4, 0b0010: 3, 0b1000: 1, 0b1001: 2, 0b1111: 0}
 
 def decode_position_error_value(value):
     dt = 'H' if value & 64 else 'L'
-    p8 = 'L' if value & 8 else 'H'
-    p4 = 'L' if value & 4 else 'H'
-    p2 = 'L' if value & 2 else 'H'
-    p1 = 'L' if value & 1 else 'H'
-    pos = value & 0x0F
-    if pos == 0x0F:
-        pos = 0
+    p8 = 'H' if value & 8 else 'L'
+    p4 = 'H' if value & 4 else 'L'
+    p2 = 'H' if value & 2 else 'L'
+    p1 = 'H' if value & 1 else 'L'
+    pos = AGU_POSITION_VALUES.get(value & 0x0F, '???')
     return f'DT={dt} POS={p8}{p4}{p2}{p1}={pos}'
-
 
 
 status = http_get('status')
