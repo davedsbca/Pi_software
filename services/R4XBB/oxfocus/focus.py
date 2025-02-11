@@ -167,6 +167,7 @@ class Focus:
         log.info(f'Homing focus stage')
         # move to the positive limit
         with pmd_lock:
+            pmd.SetBreakpoint(axis, PMDBreakpoint.BREAKPOINT1, axis, PMDAction.NONE, PMDTrigger.NONE)
             at_positive_limit = not pmd.GetSignalStatus(axis) & PMDSignalStatus.POSITIVE_LIMIT
             if not at_positive_limit:
                     pmd.SetAcceleration(axis, FOCUS_ACCELERATION_RAW_VALUE)
@@ -288,6 +289,7 @@ class Focus:
         axis = motor.axis
         log.info(f'Changing focus position to {position}')
         with pmd_lock:
+            pmd.SetBreakpoint(axis, PMDBreakpoint.BREAKPOINT1, axis, PMDAction.NONE, PMDTrigger.NONE)
             start_position = motor.get_position()
         target_position = round(position * FOCUS_STAGE_STEPS_PER_MM)
         if start_position == target_position:
