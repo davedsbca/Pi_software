@@ -12,6 +12,7 @@ Supported options are:
 * Oxfocus (HARDWARE=R4XBB APPLICATION=oxfocus)
 * NRES AGU (HARDWARE=R4XBB APPLICATION=nres-agu)
 * Crate Backplane (HARDWARE=backplane APPLICATION=)
+* M2 focus controller (HARDWARE=M2 APPLICATION=)
 * In addition, the Pi_Software project tag must be specified using the environment variable TAG. 
 
 To deploy:
@@ -26,7 +27,7 @@ To deploy:
   * Install puppet-bolt
   * ssh-copy-id eng@172.16.4.22
   * cd deploy
-  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=0.11.0 --env-var HARDWARE=R4XBB --env-var APPLICATION=oxfocus
+  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=0.12.0 --env-var HARDWARE=M2 --env-var APPLICATION=
 
 # Upgrade
 
