@@ -190,8 +190,12 @@ class Backplane:
         eeprom_byte_offset = i2c_msg.write(eeprom_i2c_addr, b'\x00\x00')
         read_eeprom_bytes = i2c_msg.read(eeprom_i2c_addr, 2)
         with SMBus(5) as i2c5:
-            i2c5.i2c_rdwr(eeprom_byte_offset, read_eeprom_bytes)
-            eeprom_data_length = int.from_bytes(read_eeprom_bytes.buf[0:2], 'big')
+            try:
+                i2c5.i2c_rdwr(eeprom_byte_offset, read_eeprom_bytes)
+                eeprom_data_length = int.from_bytes(read_eeprom_bytes.buf[0:2], 'big')
+            except OSError as ex:
+                log.error(f'{eeprom_owner} eeprom {ex.__class__.__name__}: {ex}')
+                eeprom_data_length = 0
             if 0 < eeprom_data_length <= EEPROM_SIZE_BYTES:
                 eeprom_byte_offset = i2c_msg.write(eeprom_i2c_addr, [0, 2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES])
                 read_eeprom_bytes = i2c_msg.read(eeprom_i2c_addr, eeprom_data_length)
@@ -561,16 +565,22 @@ class Backplane:
         filename = ''
         if slot is None:
             eeprom_i2c_addr = I2C_ADDR_BACKPLANE_EEPROM
+            eeprom_owner = 'Backplane'
         else:
             eeprom_i2c_addr = I2C_ADDR_SLOT_EEPROM
+            eeprom_owner = f'Slot {slot}'
             # Activate the chip select line of the slot EEPROM
             with SMBus(1) as i2c1:
                 i2c1.write_word_data(I2C_ADDR_SLOT_CHIP_SELECT, I2C_CMD_SET_OUTPUT, 0xffff & ~(1 << (slot - 1)))
         eeprom_byte_offset = i2c_msg.write(eeprom_i2c_addr, b'\x00\x00')
         read_eeprom_bytes = i2c_msg.read(eeprom_i2c_addr, 2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES)
         with SMBus(5) as i2c5:
-            i2c5.i2c_rdwr(eeprom_byte_offset, read_eeprom_bytes)
-            eeprom_data_length = int.from_bytes(read_eeprom_bytes.buf[0:2], 'big')
+            try:
+                i2c5.i2c_rdwr(eeprom_byte_offset, read_eeprom_bytes)
+                eeprom_data_length = int.from_bytes(read_eeprom_bytes.buf[0:2], 'big')
+            except OSError as ex:
+                log.error(f'{eeprom_owner} eeprom {ex.__class__.__name__}: {ex}')
+                eeprom_data_length = 0
             if 0 < eeprom_data_length <= EEPROM_SIZE_BYTES:
                 filename = str(
                     read_eeprom_bytes.buf[2:read_eeprom_bytes.buf[2:2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES].index(0) + 2], 'ascii'
@@ -602,21 +612,26 @@ class Backplane:
         rawbytes[2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES:2 + EEPROM_FILENAME_BLOCK_SIZE_BYTES + file_size] = contents
         if slot is None:
             eeprom_i2c_addr = I2C_ADDR_BACKPLANE_EEPROM
+            eeprom_owner = 'Backplane'
         else:
             eeprom_i2c_addr = I2C_ADDR_SLOT_EEPROM
+            eeprom_owner = f'Slot {slot}'
             # Activate the chip select line of the slot EEPROM
             with SMBus(1) as i2c1:
                 i2c1.write_word_data(I2C_ADDR_SLOT_CHIP_SELECT, I2C_CMD_SET_OUTPUT, 0xffff & ~(1 << (slot - 1)))
         page_offset = 0
         offset_bytes = bytearray(2)
         with SMBus(5) as i2c5:
-            while page_offset < byte_count:
-                offset_bytes[0] = page_offset >> 8
-                offset_bytes[1] = page_offset & 0xff
-                bytes_to_write = offset_bytes + rawbytes[page_offset:page_offset + EEPROM_PAGE_SIZE_BYTES]
-                i2c5.i2c_rdwr(i2c_msg.write(eeprom_i2c_addr, bytes_to_write))
-                time.sleep(EEPROM_PAGE_WRITE_TIME_SECS)
-                page_offset += EEPROM_PAGE_SIZE_BYTES
+            try:
+                while page_offset < byte_count:
+                    offset_bytes[0] = page_offset >> 8
+                    offset_bytes[1] = page_offset & 0xff
+                    bytes_to_write = offset_bytes + rawbytes[page_offset:page_offset + EEPROM_PAGE_SIZE_BYTES]
+                    i2c5.i2c_rdwr(i2c_msg.write(eeprom_i2c_addr, bytes_to_write))
+                    time.sleep(EEPROM_PAGE_WRITE_TIME_SECS)
+                    page_offset += EEPROM_PAGE_SIZE_BYTES
+            except OSError as ex:
+                log.error(f'{eeprom_owner} eeprom {ex.__class__.__name__}: {ex}')
         if slot:
             # Deactivate the chip select line of the slot EEPROM
             with SMBus(1) as i2c1:
