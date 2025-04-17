@@ -3,8 +3,8 @@ import os
 import sys
 from urllib import response
 
-from pole import POLE_STEPS_PER_MM
-POLE_MM_PER_STEP = 1 / POLE_STEPS_PER_MM
+from pole import POLE_USTEPS_PER_MM
+POLE_MM_PER_STEP = 1 / POLE_USTEPS_PER_MM
 
 current_directory = os.path.dirname(__file__)
 sys.path.insert(0, current_directory)

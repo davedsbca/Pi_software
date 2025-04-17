@@ -43,7 +43,7 @@ table.explain td:nth-child(2){padding-left:2ch}
 <div class="w3-container" style="margin-left:25%">
 <div class="w3-container w3-indigo" id="apiTop">
   <h1>M2 Pi Controller API</h1>
-  v1.0.1 - last update 08 April 2024
+  v1.0.2 - last update 16 April 2025
 </div>
 <p>The M2 Pi Controller API provides the ability to monitor, focus and collimate the
 secondary mirror of a 1M0 telescope.</p>
@@ -108,7 +108,7 @@ degrees Celcius
 <tr><td><code><i>ota_truss_node_degc&nbsp;</i></code>
 <td>floating point value [-273.15 - 226.85] = temperature reading of OTA truss node sensor
 in degrees Celcius
-<tr><td><code><i>ots_mid_truss_degc</i></code>
+<tr><td><code><i>ota_mid_truss_degc</i></code>
 <td>floating point value [-273.15 - 226.85] = temperature reading of OTA mid truss sensor
 in degrees Celcius
 <tr><td><code><i>fan_level</i></code>
@@ -155,8 +155,8 @@ Content-Type: application/json
     "ir2_degc": 17.412,
     "ir3_degc": 18.785,
     "board_degc": 13.196,
-    "ots_truss_node_degc": 12.831,
-    "ots_mid_truss_degc": 14.389,
+    "ota_truss_node_degc": 12.831,
+    "ota_mid_truss_degc": 14.389,
     "fan_level": 0.502,
     "fan_rpm": 1876
 } }
@@ -1205,7 +1205,7 @@ degrees Celcius
 <tr><td><code><i>ota_truss_node_degc&nbsp;</i></code>
 <td>floating point value [-273.15 - 226.85] = temperature reading of OTA truss node sensor
 in degrees Celcius
-<tr><td><code><i>ots_mid_truss_degc</i></code>
+<tr><td><code><i>ota_mid_truss_degc</i></code>
 <td>floating point value [-273.15 - 226.85] = temperature reading of OTA mid truss sensor
 in degrees Celcius
 </table>
@@ -1227,8 +1227,8 @@ Content-Type: application/json
     "ir2_degc": 17.412,
     "ir3_degc": 18.785,
     "board_degc": 13.196,
-    "ots_truss_node_degc": 12.831,
-    "ots_mid_truss_degc": 14.389
+    "ota_truss_node_degc": 12.831,
+    "ota_mid_truss_degc": 14.389
 } }
 </pre>
 </div>

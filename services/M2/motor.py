@@ -124,34 +124,28 @@ class Motor:
     def get_position(self) -> int:
         """Retrieves current physical step position of motor
 
-        :return: current physical step position of motor in full steps
+        :return: current physical step position of motor in microsteps
         """
-        position = self._pmd.GetActualPosition(self.axis)
-        microstepping = self._microstepping
-        if microstepping == 1:
-            return position
-        if position % microstepping > microstepping // 2:
-            return (position // microstepping) + 1
-        return position // microstepping
+        return self._pmd.GetActualPosition(self.axis)
 
     def set_position(self, position: int) -> None:
         """Sets current physical step position value of motor
 
-        :param position: physical step position of motor in full steps
+        :param position: physical step position of motor in microsteps
         """
-        self._pmd.SetActualPosition(self.axis, round(position * self._microstepping))
+        self._pmd.SetActualPosition(self.axis, position)
 
 
     def move_to_position(self, position: int) -> None:
-        """Moves motor to the specified full step position
+        """Moves motor to the specified microstep position
 
-        :param position: target physical step position of motor in full steps
+        :param position: target physical step position of motor in microsteps
         """
         self._set_current(self._drive_current)
         self._enable(True)
         axis = self.axis
         pmd = self._pmd
-        pmd.SetPosition(axis, position * self._microstepping)
+        pmd.SetPosition(axis, position)
 
     def hold_position(self) -> None:
         """Applies hold_current to motor or disables power to motor as appropriate

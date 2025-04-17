@@ -359,7 +359,12 @@ def m2_focus():
             focus = float(focus)
         if not isinstance(focus, float):
             return is_not_float('focus')
-        if focus < m2_focus_nlimit or focus > m2_focus_plimit:
+        ignore_software_limits = False
+        if 'ignore_software_limits' in m2_dict:
+            ignore_software_limits = m2_dict['ignore_software_limits']
+            if not isinstance(ignore_software_limits, bool):
+                return is_not_bool('ignore_software_limits')
+        if not ignore_software_limits and (focus < m2_focus_nlimit or focus > m2_focus_plimit):
             return float_out_of_range('focus', focus, m2_focus_nlimit, m2_focus_plimit)
         changing, errmsg = m2.change_focus(focus)
         if not changing:

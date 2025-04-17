@@ -2,7 +2,7 @@ import sys
 import time
 from PY_Motion.pmd_types import *
 from m2 import M2
-from pole import POLE_LENGTH_MM, POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING
+from pole import POLE_LENGTH_MM, POLE_USTEPS_PER_MM, POLE_MOTOR_MICROSTEPPING
 
 ACCEPTABLE_POSITION_ERROR = 3
 
@@ -49,7 +49,7 @@ max_pitch = 0.0
 max_roll = 0.0
 errorN = errorW = errorE = False
 at_positive_limit = at_negative_limit = False
-offset = round(POLE_STEPS_PER_MM * 2.5)
+offset = round(POLE_USTEPS_PER_MM * 2.5)
 positions = [poleN.position, poleW.position + offset, poleE.position - offset]
 
 print('starting with 2.5mm offset')

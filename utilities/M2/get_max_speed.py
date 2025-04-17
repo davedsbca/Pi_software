@@ -4,7 +4,7 @@ from PY_Motion.pmd_types import *
 from m2 import M2
 from motor import MOTOR_CYCLE_TIME_USECS
 from pole import (
-    POLE_LENGTH_MM, POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING,
+    POLE_LENGTH_MM, POLE_USTEPS_PER_MM, POLE_MOTOR_MICROSTEPPING,
     POLE_VELOCITY_RAW_VALUE, POLE_ACCELERATION_RAW_VALUE, Pole
 )
 
@@ -53,7 +53,7 @@ if not at_negative_limit:
     sys,exit()
 midpoint = positive_limit - (positive_limit - negative_limit) / 2
 offset = (positive_limit - negative_limit) / 4
-position = [round((midpoint + offset) * POLE_STEPS_PER_MM), round((midpoint - offset) * POLE_STEPS_PER_MM)]
+position = [round((midpoint + offset) * POLE_USTEPS_PER_MM), round((midpoint - offset) * POLE_USTEPS_PER_MM)]
 toggle = 0
 
 old_poleN_motion_error_event_action = pmd.GetEventAction(poleN.axis, PMDEvent.MOTION_ERROR)

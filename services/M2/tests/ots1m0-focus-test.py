@@ -4,9 +4,10 @@ import requests
 import sys
 import time
 
+POLE_MM_PER_STEP = 0.003969   # linear motion per full motor step
 POLE_LENGTH_MM = 9.0
-POLE_STEPS_PER_MM = 251.9526
 POLE_MOTOR_MICROSTEPPING = 256
+POLE_USTEPS_PER_MM = POLE_MOTOR_MICROSTEPPING / POLE_MM_PER_STEP
 
 
 args = len(sys.argv)
@@ -26,31 +27,36 @@ else:
 
 def http_get(url):
     response = requests.get(f'http://{hostname}/{url}')
+    response_text = json.loads(response.text)
     if response.status_code != 200:
-        print(f'ERROR: received HTTP error {response.status_code}')
+        if 'errmsg' in response_text:
+            print(f"ERROR: {response_text['errmsg']}")
+        else:
+            print(f'ERROR: received HTTP error {response.status_code}            ')
         sys.exit()
-    return json.loads(response.text)
+    return response_text
 
 def http_put(url, body):
     response = requests.put(f'http://{hostname}/{url}', json=body)
-    if response.status_code == 409:
-        print(f"ERROR: {json.loads(response.text)['errmsg']}")
-        sys.exit()
+    response_text = json.loads(response.text)
     if response.status_code != 200:
-        print(f'ERROR: received HTTP error {response.status_code}')
+        if 'errmsg' in response_text:
+            print(f"ERROR: {response_text['errmsg']}")
+        else:
+            print(f'ERROR: received HTTP error {response.status_code}            ')
         sys.exit()
-    return json.loads(response.text)
+    return response_text
 
 def get_encoder_values():
     positions = [0, 0, 0]
     m2 = http_get('m2/status')['m2']
-    positions[0] = round(m2['pole']['position'] * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
-    positions[1] = round(m2['pole_left']['position'] * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
-    positions[2] = round(m2['pole_right']['position'] * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
+    positions[0] = round(m2['pole']['position'] * POLE_USTEPS_PER_MM)
+    positions[1] = round(m2['pole_left']['position'] * POLE_USTEPS_PER_MM)
+    positions[2] = round(m2['pole_right']['position'] * POLE_USTEPS_PER_MM)
     return positions
 
 def get_target_positions(target_focus):
-    position = round(target_focus * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
+    position = round(target_focus * POLE_USTEPS_PER_MM)
     return [position, position, position]
 
 status = http_get('status')
@@ -66,7 +72,7 @@ print("complete.")
 
 # move to the negative limit
 print('moving to negative limit...')
-http_put('m2/focus', {'m2': {'focus': -POLE_LENGTH_MM / 2}})
+http_put('m2/focus', {'m2': {'focus': -POLE_LENGTH_MM / 2, 'ignore_software_limits': True}})
 moving = True
 while moving:
     time.sleep(1.0)
@@ -75,7 +81,7 @@ negative_limit = http_get('m2/focus')['m2']['focus']
 
 # move to the postive limit
 print('moving to positive limit...')
-http_put('m2/focus', {'m2': {'focus': POLE_LENGTH_MM / 2}})
+http_put('m2/focus', {'m2': {'focus': POLE_LENGTH_MM / 2, 'ignore_software_limits': True}})
 moving = True
 while moving:
     time.sleep(1.0)
@@ -103,9 +109,9 @@ while trials > 0:
 
     position = get_encoder_values()
     target = get_target_positions(focus)
-    best_focus = (target[0] + target[1] + target[2]) / (3.0 * POLE_STEPS_PER_MM * POLE_MOTOR_MICROSTEPPING)
+    best_focus = (target[0] + target[1] + target[2]) / (3.0 * POLE_USTEPS_PER_MM)
     best_delta = best_focus - focus
-    actual_focus = (position[0] + position[1] + position[2]) / (3.0 * POLE_STEPS_PER_MM * POLE_MOTOR_MICROSTEPPING)
+    actual_focus = (position[0] + position[1] + position[2]) / (3.0 * POLE_USTEPS_PER_MM)
     actual_delta = actual_focus - best_focus
     reported_delta = reported_focus - best_focus
     print(

@@ -1,6 +1,6 @@
 import sys
 from m2 import M2
-from pole import POLE_STEPS_PER_MM
+from pole import POLE_USTEPS_PER_MM
 
 
 def show_usage():
@@ -28,6 +28,6 @@ pole, poleL, poleR = m2.get_poles()
 pole_error = pmd.GetPositionError(pole.axis)
 poleL_error = pmd.GetPositionError(poleL.axis)
 poleR_error = pmd.GetPositionError(poleR.axis)
-print(f'pole = {pole.position} ({pole.position  / POLE_STEPS_PER_MM:.3f}), error = {pole_error}')
-print(f'pole_left = {poleL.position} ({poleL.position  / POLE_STEPS_PER_MM:.3f}), error = {poleL_error}')
-print(f'pole_right = {poleR.position} ({poleR.position  / POLE_STEPS_PER_MM:.3f}), error = {poleR_error}\n')
+print(f'pole = {pole.position} ({pole.position  / POLE_USTEPS_PER_MM:.3f}), error = {pole_error}')
+print(f'pole_left = {poleL.position} ({poleL.position  / POLE_USTEPS_PER_MM:.3f}), error = {poleL_error}')
+print(f'pole_right = {poleR.position} ({poleR.position  / POLE_USTEPS_PER_MM:.3f}), error = {poleR_error}\n')

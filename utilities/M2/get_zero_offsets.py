@@ -4,7 +4,7 @@ import time
 from PY_Motion.pmd_types import *
 
 from m2 import M2, M2_CONFIG_FILE
-from pole import POLE_LENGTH_MM, POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING, POLE_MOTOR_STOP_TIME_SECS, POLE_MOTOR_SETTLE_TIME_SECS
+from pole import POLE_LENGTH_MM, POLE_USTEPS_PER_MM, POLE_MOTOR_MICROSTEPPING, POLE_MOTOR_STOP_TIME_SECS, POLE_MOTOR_SETTLE_TIME_SECS
 POLE_POSITION_ERROR_LIMIT_STEPS = 10
 
 def show_usage():
@@ -54,65 +54,25 @@ old_poleR_motion_error_event_action = pmd.GetEventAction(poleR.axis, PMDEvent.MO
 pmd.SetEventAction(poleR.axis, PMDEvent.MOTION_ERROR, PMDAction.ABRUPT_STOP)
 pmd.SetPositionErrorLimit(poleR.axis, POLE_POSITION_ERROR_LIMIT_STEPS * POLE_MOTOR_MICROSTEPPING)
 
-positive_limit = round(POLE_LENGTH_MM * POLE_STEPS_PER_MM)
+positive_limit = round(POLE_LENGTH_MM * POLE_USTEPS_PER_MM)
 pole.change_position(positive_limit)
 poleL.change_position(positive_limit)
 poleR.change_position(positive_limit)
 wait_for_motion_complete()
 
 print('\nIndex Offsets')
-print(f'      pole: {pole.position} ({pole.position / POLE_STEPS_PER_MM:.3f})')
-print(f' pole_left: {poleL.position} ({poleL.position / POLE_STEPS_PER_MM:.3f})')
-print(f'pole_right: {poleR.position} ({poleR.position / POLE_STEPS_PER_MM:.3f})')
+print(f'      pole: {pole.position} ({pole.position / POLE_USTEPS_PER_MM:.3f})')
+print(f' pole_left: {poleL.position} ({poleL.position / POLE_USTEPS_PER_MM:.3f})')
+print(f'pole_right: {poleR.position} ({poleR.position / POLE_USTEPS_PER_MM:.3f})')
 
-offset = round(4 * POLE_STEPS_PER_MM)
+offset = round(4 * POLE_USTEPS_PER_MM)
 pole.mechanical_zero_offset = pole.position - offset
 poleL.mechanical_zero_offset = poleL.position - offset
 poleR.mechanical_zero_offset = poleR.position - offset
 print('\nMechanical Zero Offsets')
-print(f'      pole: {pole.mechanical_zero_offset} ({pole.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f})')
-print(f' pole_left: {poleL.mechanical_zero_offset} ({poleL.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f})')
-print(f'pole_right: {poleR.mechanical_zero_offset} ({poleR.mechanical_zero_offset / POLE_STEPS_PER_MM:.3f})\n')
-
-try:
-    with open(M2_CONFIG_FILE, 'rb') as config_file:
-        config = json.load(config_file)['m2']
-    fan_volts = 10 if int(config['fan_volts']) == 10 else 5
-    pole_motor_drive_current_amps = float(config['pole']['motor_drive_current'])
-    pole_motor_hold_current_amps = float(config['pole']['motor_hold_current'])
-    poleL_motor_drive_current_amps = float(config['pole_left']['motor_drive_current'])
-    poleL_motor_hold_current_amps = float(config['pole_left']['motor_hold_current'])
-    poleR_motor_drive_current_amps = float(config['pole_right']['motor_drive_current'])
-    poleR_motor_hold_current_amps = float(config['pole_right']['motor_hold_current'])
-except FileNotFoundError:
-    pole_motor_drive_current_amps = poleL_motor_drive_current_amps = poleR_motor_drive_current_amps = 1.0
-    pole_motor_hold_current_amps = poleL_motor_hold_current_amps = poleR_motor_hold_current_amps = 0.1
-with open(M2_CONFIG_FILE, 'w') as config_file:
-    config_file.write(json.dumps(
-        {'m2': {
-            'fan_volts': fan_volts,
-            'pole': {
-                'motor_drive_current': pole_motor_drive_current_amps,
-                'motor_hold_current': pole_motor_hold_current_amps,
-                'mechanical_zero_offset': round(pole.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
-            },
-            'pole_left': {
-                'motor_drive_current': poleL_motor_drive_current_amps,
-                'motor_hold_current': poleL_motor_hold_current_amps,
-                'mechanical_zero_offset': round(poleL.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
-            },
-            'pole_right': {
-                'motor_drive_current': poleR_motor_drive_current_amps,
-                'motor_hold_current': poleR_motor_hold_current_amps,
-                'mechanical_zero_offset': round(poleR.mechanical_zero_offset / POLE_STEPS_PER_MM, 3)
-            },
-            'software_limits': {
-                'negative_limit': -4.5,
-                'positive_limit': 4.5,
-                'maximum_tilt': 14240.0
-            }
-        }}, indent = 4
-    ))
+print(f'      pole: {pole.mechanical_zero_offset} ({pole.mechanical_zero_offset / POLE_USTEPS_PER_MM:.3f})')
+print(f' pole_left: {poleL.mechanical_zero_offset} ({poleL.mechanical_zero_offset / POLE_USTEPS_PER_MM:.3f})')
+print(f'pole_right: {poleR.mechanical_zero_offset} ({poleR.mechanical_zero_offset / POLE_USTEPS_PER_MM:.3f})\n')
 
 pmd.ClearPositionError(pole.axis)
 pmd.Update(pole.axis)
@@ -144,12 +104,53 @@ print(f'            Positive Limit  Negative Limit          Length')
 print(f'pole        {limits[1]:14.3f}  {limits[0]:14.3f}  {limits[1]-limits[0]:14.3f}')
 print(f'pole_left   {limits[3]:14.3f}  {limits[2]:14.3f}  {limits[3]-limits[2]:14.3f}')
 print(f'pole_right  {limits[5]:14.3f}  {limits[4]:14.3f}  {limits[5]-limits[4]:14.3f}')
-print(f'\npole = {pole.position} ({pole.position  / POLE_STEPS_PER_MM:.3f})')
-print(f'pole_left = {poleL.position} ({poleL.position  / POLE_STEPS_PER_MM:.3f})')
-print(f'pole_right = {poleR.position } ({poleR.position  / POLE_STEPS_PER_MM:.3f})')
+print(f'\npole = {pole.position} ({pole.position  / POLE_USTEPS_PER_MM:.3f})')
+print(f'pole_left = {poleL.position} ({poleL.position  / POLE_USTEPS_PER_MM:.3f})')
+print(f'pole_right = {poleR.position } ({poleR.position  / POLE_USTEPS_PER_MM:.3f})')
 focus, pitch, roll, at_negative_limit, at_positive_limit = m2.get_position()
 print(f'focus = {focus:.5f}')
 print(f'pitch = {pitch:.5f}')
 print(f'roll = {roll:.5f}')
 print(f'at_negative_limit = {at_negative_limit}')
 print(f'at_positive_limit = {at_positive_limit}')
+
+try:
+    with open(M2_CONFIG_FILE, 'rb') as config_file:
+        config = json.load(config_file)['m2']
+    fan_volts = 10 if int(config['fan_volts']) == 10 else 5
+    pole_motor_drive_current_amps = float(config['pole']['motor_drive_current'])
+    pole_motor_hold_current_amps = float(config['pole']['motor_hold_current'])
+    poleL_motor_drive_current_amps = float(config['pole_left']['motor_drive_current'])
+    poleL_motor_hold_current_amps = float(config['pole_left']['motor_hold_current'])
+    poleR_motor_drive_current_amps = float(config['pole_right']['motor_drive_current'])
+    poleR_motor_hold_current_amps = float(config['pole_right']['motor_hold_current'])
+except FileNotFoundError:
+    fan_volts = 5
+    pole_motor_drive_current_amps = poleL_motor_drive_current_amps = poleR_motor_drive_current_amps = 1.0
+    pole_motor_hold_current_amps = poleL_motor_hold_current_amps = poleR_motor_hold_current_amps = 0.1
+with open(M2_CONFIG_FILE, 'w') as config_file:
+    config_file.write(json.dumps(
+        {'m2': {
+            'fan_volts': fan_volts,
+            'pole': {
+                'motor_drive_current': pole_motor_drive_current_amps,
+                'motor_hold_current': pole_motor_hold_current_amps,
+                'mechanical_zero_offset': round(pole.mechanical_zero_offset / POLE_USTEPS_PER_MM, 3)
+            },
+            'pole_left': {
+                'motor_drive_current': poleL_motor_drive_current_amps,
+                'motor_hold_current': poleL_motor_hold_current_amps,
+                'mechanical_zero_offset': round(poleL.mechanical_zero_offset / POLE_USTEPS_PER_MM, 3)
+            },
+            'pole_right': {
+                'motor_drive_current': poleR_motor_drive_current_amps,
+                'motor_hold_current': poleR_motor_hold_current_amps,
+                'mechanical_zero_offset': round(poleR.mechanical_zero_offset / POLE_USTEPS_PER_MM, 3)
+            },
+            'software_limits': {
+                'negative_limit': round(max(limits[0], limits[2], limits[4]) + 0.1, 1),
+                'positive_limit': round(min(limits[1], limits[3], limits[5]) - 0.1, 1),
+                'maximum_tilt': 14240.0
+            }
+        }}, indent = 4
+    ))

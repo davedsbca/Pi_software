@@ -26,20 +26,25 @@ if args == 4:
 
 def http_get(url):
     response = requests.get(f'http://{hostname}/{url}')
+    response_text = json.loads(response.text)
     if response.status_code != 200:
-        print(f'ERROR: received HTTP error {response.status_code}')
+        if 'errmsg' in response_text:
+            print(f"ERROR: {response_text['errmsg']}")
+        else:
+            print(f'ERROR: received HTTP error {response.status_code}            ')
         sys.exit()
-    return json.loads(response.text)
+    return response_text
 
 def http_put(url, body):
     response = requests.put(f'http://{hostname}/{url}', json=body)
-    if response.status_code == 409:
-        print(f"ERROR: {json.loads(response.text)['errmsg']}")
-        sys.exit()
+    response_text = json.loads(response.text)
     if response.status_code != 200:
-        print(f'ERROR: received HTTP error {response.status_code}')
+        if 'errmsg' in response_text:
+            print(f"ERROR: {response_text['errmsg']}")
+        else:
+            print(f'ERROR: received HTTP error {response.status_code}            ')
         sys.exit()
-    return json.loads(response.text)
+    return response_text
 
 def report(msg: str) -> None:
     print(f'{msg:<67}', end='\r', flush=True)
@@ -69,7 +74,7 @@ while limit_trials > 0:
     
     # move to the negative limit
     report(f'  trial #{trial}: moving to negative limit...')
-    http_put('m2/focus', {'m2': {'focus': -POLE_LENGTH_MM / 2}})
+    http_put('m2/focus', {'m2': {'focus': -POLE_LENGTH_MM / 2, 'ignore_software_limits': True}})
     moving = True
     while moving:
         time.sleep(1.0)
@@ -83,7 +88,7 @@ while limit_trials > 0:
     
     # move to the postive limit
     report(f'  trial #{trial}: moving to positive limit...')
-    http_put('m2/focus', {'m2': {'focus': POLE_LENGTH_MM / 2}})
+    http_put('m2/focus', {'m2': {'focus': POLE_LENGTH_MM / 2, 'ignore_software_limits': True}})
     moving = True
     while moving:
         time.sleep(1.0)

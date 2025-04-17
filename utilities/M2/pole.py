@@ -8,19 +8,20 @@ from motor import MOTOR_CYCLE_TIME_USECS, Motor
 USECS_PER_SEC = 1000000
 
 # constants, determined by hardware
+POLE_MM_PER_STEP = 0.003969   # linear motion per full motor step
 POLE_LENGTH_MM = 9.0
-POLE_STEPS_PER_MM = 251.9526
 POLE_ENCODER_RATIO_COUNTS = 10    
-POLE_ENCODER_RATIO_STEPS = 1
+POLE_ENCODER_RATIO_STEPS = 1  # full steps not microsteps
 
 # constants, user configurable
 POLE_MOTOR_MICROSTEPPING = 256
-POLE_VELOCITY_STEPS_PER_SEC = 128.0
-POLE_ACCELERATION_STEPS_PER_SEC_SQUARED = 8.0
+POLE_VELOCITY_STEPS_PER_SEC = 128.0  # full steps not microsteps
+POLE_ACCELERATION_STEPS_PER_SEC_SQUARED = 8.0  # full steps not microsteps
 POLE_MOTOR_STOP_TIME_SECS = 0.1     # time to wait after moving before setting hold current
 POLE_MOTOR_SETTLE_TIME_SECS = 0.25  # time to wait after setting hold current before reading position
 
 # constants, calculated
+POLE_USTEPS_PER_MM = POLE_MOTOR_MICROSTEPPING / POLE_MM_PER_STEP
 POLE_VELOCITY_RAW_VALUE = \
     round(POLE_VELOCITY_STEPS_PER_SEC * MOTOR_CYCLE_TIME_USECS * POLE_MOTOR_MICROSTEPPING * 65536 / USECS_PER_SEC)
 POLE_ACCELERATION_RAW_VALUE = \
@@ -67,13 +68,13 @@ class Pole:
     def position(self) -> int:
         """Returns current pole position
 
-        :return: offset of pole from home position in steps
+        :return: offset of pole from home position in microsteps
         """
         return self._motor.get_position()
 
     @position.setter
     def position(self, value: int) -> None:
-        """Sets current pole position as offset in steps from home position
+        """Sets current pole position as offset in microsteps from home position
         """
         self._motor.set_position(value)
 
@@ -96,7 +97,7 @@ class Pole:
     def change_position(self, position: int) -> None:
         """Configures pole to move to the specified position
 
-        :param position: step position to move to
+        :param position: microstep position to move to
         """
         pmd = self._pmd
         motor = self._motor

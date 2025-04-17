@@ -6,9 +6,9 @@ from unittest.mock import Mock, MagicMock, patch
 
 from PY_Motion.pmd_types import PMDAxis, PMDActivityStatus, PMDEventStatus, PMDSignalStatus
 from m2 import M2, M2_CONFIG_FILE, M2_HOMED_STATE_FILE
-from pole import POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING
+from pole import POLE_USTEPS_PER_MM, POLE_MOTOR_MICROSTEPPING
 
-POLE_MM_PER_STEP = 1 / POLE_STEPS_PER_MM
+POLE_MM_PER_STEP = 1 / POLE_USTEPS_PER_MM
 M2_PITCH_PER_STEP = 9.40989
 M2_ROLL_PER_STEP = 8.14922
 
@@ -59,9 +59,9 @@ class MockPoleHoming:
 
 class MockPolePositions:
     def __init__(self, pole_position, poleL_position, poleR_position):
-        self._steps = round(pole_position * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
-        self._stepsL = round(poleL_position * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
-        self._stepsR = round(poleR_position * POLE_STEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
+        self._steps = round(pole_position * POLE_USTEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
+        self._stepsL = round(poleL_position * POLE_USTEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
+        self._stepsR = round(poleR_position * POLE_USTEPS_PER_MM) * POLE_MOTOR_MICROSTEPPING
 
     def __call__(self, axis: PMDAxis):
         if axis.value == 0:
@@ -74,9 +74,9 @@ class MockPolePositions:
 
 class MockM2Position:
     def __init__(self, focus, pitch, roll):
-        self._steps = round(POLE_STEPS_PER_MM * focus + 0.07085 * pitch) * POLE_MOTOR_MICROSTEPPING
-        self._stepsL = round(POLE_STEPS_PER_MM * focus - 0.03542 * pitch - 0.06136 * roll) * POLE_MOTOR_MICROSTEPPING
-        self._stepsR = round(POLE_STEPS_PER_MM * focus - 0.03542 * pitch + 0.06136 * roll) * POLE_MOTOR_MICROSTEPPING
+        self._steps = round(POLE_USTEPS_PER_MM * focus + 0.07085 * pitch) * POLE_MOTOR_MICROSTEPPING
+        self._stepsL = round(POLE_USTEPS_PER_MM * focus - 0.03542 * pitch - 0.06136 * roll) * POLE_MOTOR_MICROSTEPPING
+        self._stepsR = round(POLE_USTEPS_PER_MM * focus - 0.03542 * pitch + 0.06136 * roll) * POLE_MOTOR_MICROSTEPPING
 
     def __call__(self, axis: PMDAxis):
         if axis.value == 0:
@@ -520,7 +520,7 @@ class TestStop(TestCase):
 
         def mock_stop(axis, mode):
             # simulate stopping at focus position 2.9
-            pmd.GetActualPosition.return_value = round(2.9 * POLE_STEPS_PER_MM * POLE_MOTOR_MICROSTEPPING)
+            pmd.GetActualPosition.return_value = round(2.9 * POLE_USTEPS_PER_MM * POLE_MOTOR_MICROSTEPPING)
             pmd.GetActivityStatus.return_value = PMDActivityStatus(b'\x00\x00')
 
         pmd.SetStopMode = Mock(side_effect=mock_stop)

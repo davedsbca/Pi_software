@@ -8,11 +8,17 @@ import typing
 
 from PY_Motion.main import PMDAxisInterface
 from PY_Motion.pmd_types import *
-from pole import Pole, POLE_LENGTH_MM, POLE_STEPS_PER_MM, POLE_MOTOR_STOP_TIME_SECS, POLE_MOTOR_SETTLE_TIME_SECS
+from pole import Pole, POLE_LENGTH_MM, POLE_USTEPS_PER_MM, POLE_MOTOR_STOP_TIME_SECS, POLE_MOTOR_SETTLE_TIME_SECS
 from motor import MOTOR_ENABLE_TIME_SECS
 
 # constants, universal
 USECS_PER_SEC = 1000000
+ARCSECS_PER_RADIAN = 206264.806247
+
+# constants, determined by hardware
+M2_PITCH_LENGTH_MM = 87.0
+M2_ROLL_LENGTH_MM = 100.46
+M2_FOCUS_OFFSET_MM = 58.0  # offset of center of focus from Pole (Pole N)
 
 # constants, user configurable
 M2_CONFIG_FILE = 'm2.conf'
@@ -20,7 +26,12 @@ M2_HOMED_STATE_DIRECTORY = '.'
 M2_HOMED_STATE_FILE = M2_HOMED_STATE_DIRECTORY + '/homed'
 
 # constants, calculated
-POLE_LENGTH_STEPS = round(POLE_LENGTH_MM * POLE_STEPS_PER_MM)
+POLE_LENGTH_USTEPS = round(POLE_LENGTH_MM * POLE_USTEPS_PER_MM)
+PITCH_ARCSECS_PER_USTEP = ARCSECS_PER_RADIAN / (M2_PITCH_LENGTH_MM * POLE_USTEPS_PER_MM)
+ROLL_ARCSECS_PER_USTEP = ARCSECS_PER_RADIAN / (M2_ROLL_LENGTH_MM * POLE_USTEPS_PER_MM)
+POLE_USTEPS_PER_PITCH_ARCSEC = M2_FOCUS_OFFSET_MM / (M2_PITCH_LENGTH_MM * PITCH_ARCSECS_PER_USTEP)
+POLELR_USTEPS_PER_PITCH_ARCSEC = (M2_PITCH_LENGTH_MM - M2_FOCUS_OFFSET_MM) / (M2_PITCH_LENGTH_MM * PITCH_ARCSECS_PER_USTEP)
+POLELR_USTEPS_PER_ROLL_ARCSEC = 0.5 / ROLL_ARCSECS_PER_USTEP
 
 
 class M2:
@@ -39,13 +50,13 @@ class M2:
             self._fan_volts = 10 if int(config['fan_volts']) == 10 else 5
             pole_motor_drive_current_amps = float(config['pole']['motor_drive_current'])
             pole_motor_hold_current_amps = float(config['pole']['motor_hold_current'])
-            pole_mechanical_zero_offset = round(float(config['pole']['mechanical_zero_offset']) * POLE_STEPS_PER_MM)
+            pole_mechanical_zero_offset = round(float(config['pole']['mechanical_zero_offset']) * POLE_USTEPS_PER_MM)
             poleL_motor_drive_current_amps = float(config['pole_left']['motor_drive_current'])
             poleL_motor_hold_current_amps = float(config['pole_left']['motor_hold_current'])
-            poleL_mechanical_zero_offset = round(float(config['pole_left']['mechanical_zero_offset']) * POLE_STEPS_PER_MM)
+            poleL_mechanical_zero_offset = round(float(config['pole_left']['mechanical_zero_offset']) * POLE_USTEPS_PER_MM)
             poleR_motor_drive_current_amps = float(config['pole_right']['motor_drive_current'])
             poleR_motor_hold_current_amps = float(config['pole_right']['motor_hold_current'])
-            poleR_mechanical_zero_offset = round(float(config['pole_right']['mechanical_zero_offset']) * POLE_STEPS_PER_MM)
+            poleR_mechanical_zero_offset = round(float(config['pole_right']['mechanical_zero_offset']) * POLE_USTEPS_PER_MM)
         except FileNotFoundError:
             self._fan_volts = 5
             pole_motor_drive_current_amps = poleL_motor_drive_current_amps = poleR_motor_drive_current_amps = 1.0
@@ -58,17 +69,22 @@ class M2:
                         'pole': {
                             'motor_drive_current': pole_motor_drive_current_amps,
                             'motor_hold_current': pole_motor_hold_current_amps,
-                            'mechanical_zero_offset': pole_mechanical_zero_offset / POLE_STEPS_PER_MM
+                            'mechanical_zero_offset': pole_mechanical_zero_offset / POLE_USTEPS_PER_MM
                         },
                         'pole_left': {
                             'motor_drive_current': poleL_motor_drive_current_amps,
                             'motor_hold_current': poleL_motor_hold_current_amps,
-                            'mechanical_zero_offset': poleL_mechanical_zero_offset / POLE_STEPS_PER_MM
+                            'mechanical_zero_offset': poleL_mechanical_zero_offset / POLE_USTEPS_PER_MM
                         },
                         'pole_right': {
                             'motor_drive_current': poleR_motor_drive_current_amps,
                             'motor_hold_current': poleR_motor_hold_current_amps,
-                            'mechanical_zero_offset': poleR_mechanical_zero_offset / POLE_STEPS_PER_MM
+                            'mechanical_zero_offset': poleR_mechanical_zero_offset / POLE_USTEPS_PER_MM
+                        },
+                        'software_limits': {
+                            'negative_limit': -POLE_LENGTH_MM / 2,
+                            'positive_limit': POLE_LENGTH_MM / 2,
+                            'maximum_tilt': 14240.0
                         }
                     }}, indent = 4
                 ))
@@ -108,9 +124,9 @@ class M2:
         """
         pole, poleL, poleR = self._pole, self._poleL, self._poleR
         steps, stepsL, stepsR = pole.position, poleL.position, poleR.position
-        focus = (steps + stepsL + stepsR) / (3 * POLE_STEPS_PER_MM)
-        pitch = 9.40989 * (steps - 0.5 * stepsL - 0.5 * stepsR)
-        roll = 8.14922 * (stepsR - stepsL)
+        focus = (steps + stepsL + stepsR) / (3 * POLE_USTEPS_PER_MM)
+        pitch = PITCH_ARCSECS_PER_USTEP * (steps - 0.5 * stepsL - 0.5 * stepsR)
+        roll = ROLL_ARCSECS_PER_USTEP * (stepsR - stepsL)
         at_negative_limit = pole.at_negative_limit or poleL.at_negative_limit or poleR.at_negative_limit
         at_positive_limit = pole.at_positive_limit or poleL.at_positive_limit or poleR.at_positive_limit
         return focus, pitch, roll, at_negative_limit, at_positive_limit
@@ -123,9 +139,9 @@ class M2:
         """
         pole, poleL, poleR = self._pole, self._poleL, self._poleR
         return (
-            pole.negative_limit / POLE_STEPS_PER_MM, pole.positive_limit / POLE_STEPS_PER_MM,
-            poleL.negative_limit / POLE_STEPS_PER_MM, poleL.positive_limit / POLE_STEPS_PER_MM,
-            poleR.negative_limit / POLE_STEPS_PER_MM, poleR.positive_limit / POLE_STEPS_PER_MM
+            pole.negative_limit / POLE_USTEPS_PER_MM, pole.positive_limit / POLE_USTEPS_PER_MM,
+            poleL.negative_limit / POLE_USTEPS_PER_MM, poleL.positive_limit / POLE_USTEPS_PER_MM,
+            poleR.negative_limit / POLE_USTEPS_PER_MM, poleR.positive_limit / POLE_USTEPS_PER_MM
         )
 
     def home(self) -> None:
@@ -143,15 +159,15 @@ class M2:
         moving = False
         if not pole.at_positive_limit:
             print('moving pole to positive limit')
-            pole.change_position(POLE_LENGTH_STEPS)
+            pole.change_position(POLE_LENGTH_USTEPS)
             moving = True
         if not poleL.at_positive_limit:
             print('moving pole_left to positive limit')
-            poleL.change_position(POLE_LENGTH_STEPS)
+            poleL.change_position(POLE_LENGTH_USTEPS)
             moving = True
         if not poleR.at_positive_limit:
             print('moving pole_right to positive limit')
-            poleR.change_position(POLE_LENGTH_STEPS)
+            poleR.change_position(POLE_LENGTH_USTEPS)
             moving = True
         if moving:
             self._wait_for_motion_complete()
@@ -172,13 +188,13 @@ class M2:
         pole.position = poleL.position = poleR.position = 0
         if not pole.at_negative_limit:
             print('moving pole to negative limit')
-            pole.change_position(-POLE_LENGTH_STEPS)
+            pole.change_position(-POLE_LENGTH_USTEPS)
         if not poleL.at_negative_limit:
             print('moving pole_left to negative limit')
-            poleL.change_position(-POLE_LENGTH_STEPS)
+            poleL.change_position(-POLE_LENGTH_USTEPS)
         if not poleR.at_negative_limit:
             print('moving pole_right to negative limit')
-            poleR.change_position(-POLE_LENGTH_STEPS)
+            poleR.change_position(-POLE_LENGTH_USTEPS)
         self._wait_for_motion_complete()
         failed = False
         if not pole.at_negative_limit:
@@ -198,9 +214,9 @@ class M2:
         # move poles toward their positive limits and coast to a stop when the index is detected
         pole.position = poleL.position = poleR.position = 0
         print(f'Seeking encoder index marks')
-        pole.seek_index(POLE_LENGTH_STEPS, 0, PMDAction.SMOOTH_STOP)
-        poleL.seek_index(POLE_LENGTH_STEPS, 0, PMDAction.SMOOTH_STOP)
-        poleR.seek_index(POLE_LENGTH_STEPS, 0, PMDAction.SMOOTH_STOP)
+        pole.seek_index(POLE_LENGTH_USTEPS, 0, PMDAction.SMOOTH_STOP)
+        poleL.seek_index(POLE_LENGTH_USTEPS, 0, PMDAction.SMOOTH_STOP)
+        poleR.seek_index(POLE_LENGTH_USTEPS, 0, PMDAction.SMOOTH_STOP)
         self._wait_for_motion_complete()
         failed = False
         if not (pmd.GetEventStatus(pole.axis) & PMDEventStatus.BREAKPOINT1):
@@ -215,9 +231,9 @@ class M2:
         if failed:
             return
         # move poles toward their negative limits at 1/4 speed and coast to a stop when the index is detected
-        pole.seek_index(-POLE_LENGTH_STEPS, 2, PMDAction.SMOOTH_STOP)
-        poleL.seek_index(-POLE_LENGTH_STEPS, 2, PMDAction.SMOOTH_STOP)
-        poleR.seek_index(-POLE_LENGTH_STEPS, 2, PMDAction.SMOOTH_STOP)
+        pole.seek_index(-POLE_LENGTH_USTEPS, 2, PMDAction.SMOOTH_STOP)
+        poleL.seek_index(-POLE_LENGTH_USTEPS, 2, PMDAction.SMOOTH_STOP)
+        poleR.seek_index(-POLE_LENGTH_USTEPS, 2, PMDAction.SMOOTH_STOP)
         self._wait_for_motion_complete()
         failed = False
         if not (pmd.GetEventStatus(pole.axis) & PMDEventStatus.BREAKPOINT1):
@@ -232,9 +248,9 @@ class M2:
         if failed:
             return
         # move poles toward their positive limits at 1/16 speed and immediately stop when the index is detected
-        pole.seek_index(POLE_LENGTH_STEPS, 4, PMDAction.ABRUPT_STOP)
-        poleL.seek_index(POLE_LENGTH_STEPS, 4, PMDAction.ABRUPT_STOP)
-        poleR.seek_index(POLE_LENGTH_STEPS, 4, PMDAction.ABRUPT_STOP)
+        pole.seek_index(POLE_LENGTH_USTEPS, 4, PMDAction.ABRUPT_STOP)
+        poleL.seek_index(POLE_LENGTH_USTEPS, 4, PMDAction.ABRUPT_STOP)
+        poleR.seek_index(POLE_LENGTH_USTEPS, 4, PMDAction.ABRUPT_STOP)
         self._wait_for_motion_complete()
         failed = False
         if not (pmd.GetEventStatus(pole.axis) & PMDEventStatus.BREAKPOINT1):
@@ -260,15 +276,15 @@ class M2:
         offsets = False
         if pole.mechanical_zero_offset:
             offsets = True
-            print(f'moving pole to mechanical zero offset {pole.mechanical_zero_offset} ({pole.mechanical_zero_offset / POLE_STEPS_PER_MM})')
+            print(f'moving pole to mechanical zero offset {pole.mechanical_zero_offset} ({pole.mechanical_zero_offset / POLE_USTEPS_PER_MM})')
             pole.apply_mechanical_zero_offset()
         if poleL.mechanical_zero_offset:
             offsets = True
-            print(f'moving pole_left to mechanical zero offset {poleL.mechanical_zero_offset} ({poleL.mechanical_zero_offset / POLE_STEPS_PER_MM})')
+            print(f'moving pole_left to mechanical zero offset {poleL.mechanical_zero_offset} ({poleL.mechanical_zero_offset / POLE_USTEPS_PER_MM})')
             poleL.apply_mechanical_zero_offset()
         if poleR.mechanical_zero_offset:
             offsets = True
-            print(f'moving pole_right to mechanical zero offset {poleR.mechanical_zero_offset} ({poleR.mechanical_zero_offset / POLE_STEPS_PER_MM})')
+            print(f'moving pole_right to mechanical zero offset {poleR.mechanical_zero_offset} ({poleR.mechanical_zero_offset / POLE_USTEPS_PER_MM})')
             poleR.apply_mechanical_zero_offset()
         if offsets:
             self._wait_for_motion_complete()
@@ -289,8 +305,8 @@ class M2:
         """
         pole, poleL, poleR = self._pole, self._poleL, self._poleR
         steps, stepsL, stepsR = pole.position, poleL.position, poleR.position
-        focus = (steps + stepsL + stepsR) / (3 * POLE_STEPS_PER_MM)
-        delta = round((position - focus) * POLE_STEPS_PER_MM)
+        focus = (steps + stepsL + stepsR) / (3 * POLE_USTEPS_PER_MM)
+        delta = round((position - focus) * POLE_USTEPS_PER_MM)
         if delta == 0:
             return
         at_negative_limit = pole.at_negative_limit or poleL.at_negative_limit or poleR.at_negative_limit
@@ -322,10 +338,10 @@ class M2:
         """
         pole, poleL, poleR = self._pole, self._poleL, self._poleR
         steps, stepsL, stepsR = pole.position, poleL.position, poleR.position
-        pitch = 9.40989 * (steps - 0.5 * stepsL - 0.5 * stepsR)
+        pitch = PITCH_ARCSECS_PER_USTEP * (steps - 0.5 * stepsL - 0.5 * stepsR)
         pitch_delta = arcsecs - pitch
-        delta = round(0.07085 * pitch_delta)
-        deltaL = deltaR = round(-0.03542 * pitch_delta)
+        delta = round(POLE_USTEPS_PER_PITCH_ARCSEC * pitch_delta)
+        deltaL = deltaR = round(-POLELR_USTEPS_PER_PITCH_ARCSEC * pitch_delta)
         if pole.at_negative_limit and delta < 0:
             print('attempt to move into negative limit')
             return
@@ -365,10 +381,10 @@ class M2:
         """
         pole, poleL, poleR = self._pole, self._poleL, self._poleR
         stepsL, stepsR = poleL.position, poleR.position
-        roll = 8.14922 * (stepsR - stepsL)
+        roll = ROLL_ARCSECS_PER_USTEP * (stepsR - stepsL)
         roll_delta = arcsecs - roll
-        deltaL = round(-0.06136 * roll_delta)
-        deltaR = round(0.06136 * roll_delta)
+        deltaL = round(-POLELR_USTEPS_PER_ROLL_ARCSEC * roll_delta)
+        deltaR = round(POLELR_USTEPS_PER_ROLL_ARCSEC * roll_delta)
         if poleL.at_negative_limit and deltaL < 0:
             print('attempt to move into negative limit')
             return

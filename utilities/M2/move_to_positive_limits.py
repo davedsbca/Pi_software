@@ -3,7 +3,7 @@ import time
 from PY_Motion.pmd_types import *
 
 from m2 import M2, M2_CONFIG_FILE
-from pole import POLE_LENGTH_MM, POLE_STEPS_PER_MM, POLE_MOTOR_MICROSTEPPING, POLE_MOTOR_STOP_TIME_SECS, POLE_MOTOR_SETTLE_TIME_SECS
+from pole import POLE_LENGTH_MM, POLE_USTEPS_PER_MM, POLE_MOTOR_MICROSTEPPING, POLE_MOTOR_STOP_TIME_SECS, POLE_MOTOR_SETTLE_TIME_SECS
 POLE_POSITION_ERROR_LIMIT_STEPS = 10
 
 def show_usage():
@@ -45,7 +45,7 @@ if args == 2:
     pmd.SetEventAction(poleR.axis, PMDEvent.MOTION_ERROR, PMDAction.ABRUPT_STOP)
     pmd.SetPositionErrorLimit(poleR.axis, POLE_POSITION_ERROR_LIMIT_STEPS * POLE_MOTOR_MICROSTEPPING)
 
-positive_limit = round(POLE_LENGTH_MM * POLE_STEPS_PER_MM)
+positive_limit = round(POLE_LENGTH_MM * POLE_USTEPS_PER_MM)
 pmd.SetBreakpoint(pole.axis, PMDBreakpoint.BREAKPOINT1, poleR.axis, PMDAction.NONE, PMDTrigger.NONE)
 pmd.SetBreakpoint(poleL.axis, PMDBreakpoint.BREAKPOINT1, pole.axis, PMDAction.NONE, PMDTrigger.NONE)
 pmd.SetBreakpoint(poleR.axis, PMDBreakpoint.BREAKPOINT1, poleL.axis, PMDAction.NONE, PMDTrigger.NONE)
