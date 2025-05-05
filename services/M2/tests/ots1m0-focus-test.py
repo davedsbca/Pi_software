@@ -62,6 +62,8 @@ def get_target_positions(target_focus):
 status = http_get('status')
 print(f"Connected to {hostname}, software version {status['software']}")
 
+software_limits = http_get('m2/config')['m2']['software_limits']
+
 print('Homing axes...', end='', flush=True)
 http_put('m2/homed', {'m2': {'homed': True}})
 homing = http_get('m2/moving')['m2']['moving']
@@ -88,7 +90,7 @@ while moving:
     moving = http_get('m2/moving')['m2']['moving']
 positive_limit = http_get('m2/focus')['m2']['focus']
 
-print(f'Focus axis limits are {positive_limit:.3f} to {negative_limit:.3f}\n')
+print(f'Focus axis hardware limits are {positive_limit:.3f} to {negative_limit:.3f}\n')
 
 print(
     ' commanded,   target 1,   target 2,   target 3'
@@ -96,6 +98,9 @@ print(
     ',    motor 1,    motor 2,    motor 3'
     ',     actual,      delta,   reported,      delta'
 )
+
+negative_limit = software_limits['negative_limit']
+positive_limit = software_limits['positive_limit']
 
 while trials > 0:
     focus = round(random.uniform(negative_limit, positive_limit), 3)

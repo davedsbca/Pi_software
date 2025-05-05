@@ -52,6 +52,8 @@ def report(msg: str) -> None:
 status = http_get('status')
 print(f"Connected to {hostname}, software version {status['software']}")
 
+software_limits = http_get('m2/config')['m2']['software_limits']
+
 nsum = 0
 nmin = POLE_LENGTH_MM / 2
 nmax = -POLE_LENGTH_MM / 2
@@ -117,8 +119,8 @@ print('')
 print(f'Beginning {positioning_trials} trials of random positioning\n')
 print('old (mm)    requested   new (mm)    Threshold   Delta       Errors')
 print('position    position    position    (mm)        (mm)        (count)')
-plimit = round(psum / trial, 3) - 0.5
-nlimit = round(nsum / trial, 3) + 0.5
+plimit = software_limits['positive_limit']
+nlimit = software_limits['negative_limit']
 errors = 0
 oldpos = http_get('m2/focus')['m2']['focus']
 trial = 0
