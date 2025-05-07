@@ -24,7 +24,7 @@ if address < 0 or address > 0xff:
     sys.exit()
 
 
-mc = serial.Serial('/dev/ttyAMA1', 115200, timeout=0.1)
+mc = serial.Serial('/dev/pmd', 115200, timeout=0.1)
 cmd = [0x00, 0x00, 0x00, 0x83, 0x00, address]
 cmd[1] = checksum(cmd)
 mc.write(cmd)

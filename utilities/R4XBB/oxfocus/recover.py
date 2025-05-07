@@ -25,7 +25,7 @@ def get_filter_position() -> int:
 
 fpga = FPGAInterface()
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
 axis = PMDAxis(1)
 motor = Motor(pmd, axis, FW_MOTOR_DRIVE_CURRENT_AMPS, FW_MOTOR_HOLD_CURRENT_AMPS, FW_MOTOR_MICROSTEPPING)
 

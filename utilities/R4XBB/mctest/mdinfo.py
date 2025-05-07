@@ -29,7 +29,7 @@ MOTOR_RESPONSE_IO_BASE_ADDR = 0x06
 
 
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
 
 mres_to_microstep_map = {
     0b1000: 1,

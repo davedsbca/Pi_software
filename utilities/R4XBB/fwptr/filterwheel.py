@@ -72,7 +72,7 @@ class Filterwheel:
         self._min_position_delta = -self._max_position_delta
         Filterwheel._fpga = FPGAInterface()
         pmd = Filterwheel._pmd = PMDAxisInterface()
-        pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+        pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
         axis = PMDAxis(fwid.value)
         pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
         pmd.SetSignalSense(axis, PMDSignalSense(0x1805))

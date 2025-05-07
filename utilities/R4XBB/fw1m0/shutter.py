@@ -46,7 +46,7 @@ class Shutter:
 
     def __init__(self):
         pmd = Shutter._pmd = PMDAxisInterface()
-        pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+        pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
         axis = PMDAxis(3)
         pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
         pmd.SetSignalSense(axis, PMDSignalSense(0x1805))

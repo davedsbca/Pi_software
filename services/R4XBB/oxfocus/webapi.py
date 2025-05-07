@@ -28,7 +28,7 @@ logging.getLogger('werkzeug').disabled = True
 
 fpga = FPGAInterface()
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
 
 focus = Focus.get_focus(pmd)
 filterwheel = Filterwheel.get_filterwheels(pmd, fpga)[0]
