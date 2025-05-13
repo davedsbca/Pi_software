@@ -27,7 +27,7 @@ To deploy:
   * Install puppet-bolt
   * ssh-copy-id eng@172.16.4.22
   * cd deploy
-  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=0.12.0 --env-var HARDWARE=M2 --env-var APPLICATION=
+  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=1.0.0 --env-var HARDWARE=M2 --env-var APPLICATION=
 
 # Upgrade
 
