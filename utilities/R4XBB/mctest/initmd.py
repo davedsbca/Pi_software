@@ -24,7 +24,7 @@ MOTOR_STALLGRD_IO_BASE_ADDR = 0x03
 MOTOR_CONFIG_IO_BASE_ADDR = 0x04
 
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
 pmd.WriteIO(MOTOR_CONTROL_IO_BASE_ADDR + 8 * motor, 0)
 pmd.WriteIO(MOTOR_CHOPPER_IO_BASE_ADDR + 8 * motor, 0x8264)
 pmd.WriteIO(MOTOR_COOLSTEP_IO_BASE_ADDR + 8 * motor, 0)

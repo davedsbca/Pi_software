@@ -62,7 +62,7 @@ class AGUWheel:
         self._min_position_delta = -self._max_position_delta
         AGUWheel._fpga = FPGAInterface()
         pmd = AGUWheel._pmd = PMDAxisInterface()
-        pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+        pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
         axis = PMDAxis(1)
         pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
         pmd.SetSignalSense(axis, PMDSignalSense(0x1805))

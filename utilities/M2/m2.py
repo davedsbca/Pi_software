@@ -43,7 +43,7 @@ class M2:
             print("Do 'sudo systemctl stop lco-webapi' first.\n")
             sys.exit()
         pmd = self._pmd = PMDAxisInterface()
-        pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+        pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
         try:
             with open(M2_CONFIG_FILE, 'rb') as config_file:
                 config = json.load(config_file)['m2']

@@ -65,7 +65,7 @@ sudo mkdir -p /lco/{bin,etc,log,state,www} &&
 if [ ${HARDWARE} == 'backplane' ]; then
   sudo wget -O "/boot/overlays/spi0-3cs.dtbo" "http://packagerepo.lco.gtn/repos/rpi/spi0-3cs.dtbo" &&
   sudo wget -O "/etc/udev/rules.d/90-w1-gpio.rules" "http://packagerepo.lco.gtn/repos/rpi/90-w1-gpio.rules"; else
-  # Remove these files for non-backplane applications
+  sudo wget -O "/etc/udev/rules.d/99-pmd-alias.rules" "http://packagerepo.lco.gtn/repos/rpi/99-pmd-alias.rules"
   sudo rm -f /boot/overlays/spi0-3cs.dtbo /etc/udev/rules.d/90-w1-gpio.rules; fi &&
 
 sudo wget -O "/lco/etc/uwsgi.ini" "http://packagerepo.lco.gtn/repos/rpi/uwsgi.ini" &&

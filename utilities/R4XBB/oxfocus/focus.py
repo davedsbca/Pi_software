@@ -45,7 +45,7 @@ class Focus:
 
     def __init__(self):
         pmd = Focus._pmd = PMDAxisInterface()
-        pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+        pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
         axis = PMDAxis(0)
         pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
         pmd.SetSignalSense(axis, PMDSignalSense(0x0835))

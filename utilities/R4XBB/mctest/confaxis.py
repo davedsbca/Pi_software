@@ -17,7 +17,7 @@ CYCLE_TIME_USECS = 256
 
 
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
 
 
 def show_usage() -> int:

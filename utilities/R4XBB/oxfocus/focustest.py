@@ -25,7 +25,7 @@ if trials < 1 or trials > 999:
     sys.exit()
 
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
 axis = PMDAxis(0)
 pmd.SetOperatingMode(axis, PMDOperatingMode(0x23))
 pmd.SetSignalSense(axis, PMDSignalSense(0x0835))

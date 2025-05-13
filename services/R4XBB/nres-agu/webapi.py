@@ -27,7 +27,7 @@ logging.getLogger('werkzeug').disabled = True
 
 fpga = FPGAInterface()
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
 
 aguwheel = AGUWheel.get_wheel(pmd, fpga)
 

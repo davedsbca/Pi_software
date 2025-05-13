@@ -28,7 +28,7 @@ logging.getLogger('werkzeug').disabled = True
 
 fpga = FPGAInterface()
 pmd = PMDAxisInterface()
-pmd.SetupAxisInterface_Serial('/dev/ttyAMA1', 115200)
+pmd.SetupAxisInterface_Serial('/dev/pmd', 115200)
 
 m2 = M2.get_m2(pmd, fpga)
 m2_focus_nlimit, m2_focus_plimit, m2_max_tilt = m2.get_software_limits()
