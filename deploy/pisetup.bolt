@@ -19,6 +19,9 @@ sudo systemctl disable hciuart && sudo systemctl stop hciuart &&
 sudo wget -O "/boot/config_default.txt" "http://packagerepo.lco.gtn/repos/rpi/config_default.txt" &&
 sudo wget -O "/boot/config_backplane.txt" "http://packagerepo.lco.gtn/repos/rpi/config_backplane.txt" &&
 
+# Install vm parameters to prevent filesystem caching bringing down the pi.
+sudo wget -O "/etc/sysctl.d/local.conf" "http://packagerepo.lco.gtn/repos/rpi/local.conf" &&
+
 # Common boot configuration
 sudo sed -i "/^dtparam=audio=on/ s/^#*/#/" /boot/config.txt &&
 sudo sed -i "/^camera_auto_detect=1/ s/^#*/#/" /boot/config.txt &&
