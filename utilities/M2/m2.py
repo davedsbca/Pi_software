@@ -48,6 +48,7 @@ class M2:
             with open(M2_CONFIG_FILE, 'rb') as config_file:
                 config = json.load(config_file)['m2']
             self._fan_volts = 10 if int(config['fan_volts']) == 10 else 5
+            self._focus_tolerance = float(config['focus_tolerance'])
             pole_motor_drive_current_amps = float(config['pole']['motor_drive_current'])
             pole_motor_hold_current_amps = float(config['pole']['motor_hold_current'])
             pole_mechanical_zero_offset = round(float(config['pole']['mechanical_zero_offset']) * POLE_USTEPS_PER_MM)
@@ -59,6 +60,7 @@ class M2:
             poleR_mechanical_zero_offset = round(float(config['pole_right']['mechanical_zero_offset']) * POLE_USTEPS_PER_MM)
         except FileNotFoundError:
             self._fan_volts = 5
+            self._focus_tolerance = 0.001
             pole_motor_drive_current_amps = poleL_motor_drive_current_amps = poleR_motor_drive_current_amps = 1.0
             pole_motor_hold_current_amps = poleL_motor_hold_current_amps = poleR_motor_hold_current_amps = 0.1
             pole_mechanical_zero_offset = poleL_mechanical_zero_offset = poleR_mechanical_zero_offset = 0
@@ -66,6 +68,7 @@ class M2:
                 config_file.write(json.dumps(
                     {'m2': {
                         'fan_volts': 5,
+                        'focus_tolerance': 0.001,
                         'pole': {
                             'motor_drive_current': pole_motor_drive_current_amps,
                             'motor_hold_current': pole_motor_hold_current_amps,

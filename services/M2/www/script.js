@@ -408,6 +408,7 @@ $(document).ready(function() {
     $('td.m2_plm', $softLimitTable).html(formatToFixed3(software_limits.positive_limit));
     $('td.m2_mtl', $softLimitTable).html(formatToFixed3(software_limits.maximum_tilt));
     $('td.fan_volts', $fanTable).html(m2.fan_volts);
+    $('td.m2_foctol', $softLimitTable).html(formatToFixed3(m2.focus_tolerance));
     const pole = m2.pole;
     $('td.pole_drv', $poleTable).html(formatToFixed2(pole.motor_drive_current));
     $('td.pole_hld', $poleTable).html(formatToFixed2(pole.motor_hold_current));

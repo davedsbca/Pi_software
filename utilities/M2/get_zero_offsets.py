@@ -118,6 +118,7 @@ try:
     with open(M2_CONFIG_FILE, 'rb') as config_file:
         config = json.load(config_file)['m2']
     fan_volts = 10 if int(config['fan_volts']) == 10 else 5
+    focus_tolerance = float(config['focus_tolerance'])
     pole_motor_drive_current_amps = float(config['pole']['motor_drive_current'])
     pole_motor_hold_current_amps = float(config['pole']['motor_hold_current'])
     poleL_motor_drive_current_amps = float(config['pole_left']['motor_drive_current'])
@@ -126,12 +127,14 @@ try:
     poleR_motor_hold_current_amps = float(config['pole_right']['motor_hold_current'])
 except FileNotFoundError:
     fan_volts = 5
+    focus_tolerance = 0.001
     pole_motor_drive_current_amps = poleL_motor_drive_current_amps = poleR_motor_drive_current_amps = 1.0
     pole_motor_hold_current_amps = poleL_motor_hold_current_amps = poleR_motor_hold_current_amps = 0.1
 with open(M2_CONFIG_FILE, 'w') as config_file:
     config_file.write(json.dumps(
         {'m2': {
             'fan_volts': fan_volts,
+            'focus_tolerance': focus_tolerance,
             'pole': {
                 'motor_drive_current': pole_motor_drive_current_amps,
                 'motor_hold_current': pole_motor_hold_current_amps,

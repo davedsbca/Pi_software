@@ -31,7 +31,6 @@ M2_CONFIG_FILE = '/lco/etc/m2.conf'
 M2_FAN_LEVEL_FILE = '/lco/state/fan_level'
 M2_HOMED_STATE_DIRECTORY = '/tmp/lco/state'
 M2_HOMED_STATE_FILE = M2_HOMED_STATE_DIRECTORY + '/homed'
-M2_FOCUS_TOLERANCE = 0.001
 M2_TILT_TOLERANCE = 19.0
 
 # constants, calculated
@@ -97,6 +96,7 @@ class M2:
             with open(M2_CONFIG_FILE, 'rb') as config_file:
                 config = json.load(config_file)['m2']
             self._fan_volts = 10 if int(config['fan_volts']) == 10 else 5
+            self._focus_tolerance = float(config['focus_tolerance'])
             pole_motor_drive_current_amps = float(config['pole']['motor_drive_current'])
             pole_motor_hold_current_amps = float(config['pole']['motor_hold_current'])
             pole_mechanical_zero_offset = round(float(config['pole']['mechanical_zero_offset']) * POLE_USTEPS_PER_MM)
@@ -122,6 +122,7 @@ class M2:
                 config_file.write(json.dumps(
                     {'m2': {
                         'fan_volts': 5,
+                        'focus_tolerance': 0.001,
                         'pole': {
                             'motor_drive_current': pole_motor_drive_current_amps,
                             'motor_hold_current': pole_motor_hold_current_amps,
@@ -493,7 +494,7 @@ class M2:
         at_pitch = PITCH_ARCSECS_PER_USTEP * (at_steps - 0.5 * at_stepsL - 0.5 * at_stepsR)
         at_roll = ROLL_ARCSECS_PER_USTEP * (at_stepsR - at_stepsL)
         in_tolerance = True
-        if abs(at_focus - focus) > M2_FOCUS_TOLERANCE:
+        if abs(at_focus - focus) > self._focus_tolerance:
             self._focus = at_focus
             in_tolerance = False
         if abs(at_pitch - pitch) > M2_TILT_TOLERANCE:
@@ -531,7 +532,7 @@ class M2:
         self._focus = at_focus
         self._pitch = at_pitch
         self._roll = at_roll
-        if abs(position_reached - position) <= M2_FOCUS_TOLERANCE:
+        if abs(position_reached - position) <= self._focus_tolerance:
             log.info(f'{pole.name} position is now {position_reached} ({steps_reached})')
         else:
             log.warning(f'MotionError: {pole.name} stopped at position {position_reached} ({steps_reached})')

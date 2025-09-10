@@ -22,12 +22,12 @@ To deploy:
     * Add eng account
     * Set local timezone to UTC and keyboard to US
     * Find IP address assigned to Pi, e.g. 172.16.4.22
-    * Look up the latest tag value under 'Releases' (to the right of this README on GitHub), e.g., 0.11.0
+    * Look up the latest tag value under 'Releases' (to the right of this README on GitHub), e.g., 1.0.2
 * On build server
   * Install puppet-bolt
   * ssh-copy-id eng@172.16.4.22
   * cd deploy
-  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=1.0.0 --env-var HARDWARE=M2 --env-var APPLICATION=
+  * bolt command run @pisetup.bolt --targets eng@172.16.4.22 --env-var TAG=1.0.2 --env-var HARDWARE=M2 --env-var APPLICATION=
 
 # Upgrade
 
